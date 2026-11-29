@@ -78,14 +78,6 @@ import EventsController from "./components/events/EventsController";
 import EventsPage from "./components/events/EventsPage";
 
 // =========================================================
-// COMMUNITY TREE — PUBLIC 2027
-// =========================================================
-
-const CommunityTreePage = lazy(
-    () => import("./features/communityTree/pages/CommunityTreePage")
-);
-
-// =========================================================
 // AUTH SERVICE
 // =========================================================
 
@@ -143,6 +135,19 @@ import Snowfall from "./features/newYear/components/Snowfall";
 // =========================================================
 
 import WinterBackground from "./components/ui/winter/WinterBackground";
+
+// =========================================================
+// COMMUNITY TREE — PUBLIC 2027
+// =========================================================
+//
+// Lazy component declaration is placed after
+// ALL static imports to satisfy ESLint import/first.
+//
+// =========================================================
+
+const CommunityTreePage = lazy(
+    () => import("./features/communityTree/pages/CommunityTreePage")
+);
 
 // =========================================================
 // FSOCIETY — APPLICATION ARCHITECTURE
