@@ -1,8 +1,7 @@
 
- // src/components/events/EventCard.jsx
-
 import React, {
     memo,
+    useCallback,
     useEffect,
     useId,
     useMemo,
@@ -31,32 +30,17 @@ import {
 
 import EventCountdown from "./EventCountdown";
 import { getEventGiftMode } from "../../utils/eventGift";
+
 import DailyGiftCard from "./DailyGiftCard";
 import SeasonalGiftCard from "./SeasonalGiftCard";
-
-// =========================================================
-// EXPORTS
-// =========================================================
-
-export { formatEventDate };
+import EventDetailsDialog from "./EventDetailsDialog";
 
 // =========================================================
 // FSOCIETY — EVENT CARD
 // =========================================================
-//
-// Features:
-// - Featured and standard layouts
-// - Admin banner images
-// - Dynamic event themes
-// - Django gift_mode: daily / seasonal / both
-// - Uzbek date formatting
-// - Event-local timezone
-// - Countdown
-// - Light / Dark mode
-// - Responsive
-//
-// =========================================================
 
+export { formatEventDate };
+export { getEventGiftMode };
 
 // =========================================================
 // EVENT THEMES
@@ -66,8 +50,10 @@ const EVENT_THEMES = {
     winter: {
         label: "WINTER DROP",
         Icon: Snowflake,
-        background: "from-[#111b40] via-[#30205e] to-[#111a3e]",
-        art: "from-[#172a55] via-[#35206e] to-[#101a35]",
+        background:
+            "from-[#111b40] via-[#30205e] to-[#111a3e]",
+        art:
+            "from-[#172a55] via-[#35206e] to-[#101a35]",
         glow: "bg-cyan-400/30",
         accent: "text-cyan-300",
     },
@@ -75,8 +61,10 @@ const EVENT_THEMES = {
     spring: {
         label: "SPRING DROP",
         Icon: Sprout,
-        background: "from-[#103b3b] via-[#176453] to-[#153049]",
-        art: "from-[#0e4b52] via-[#187763] to-[#17415d]",
+        background:
+            "from-[#103b3b] via-[#176453] to-[#153049]",
+        art:
+            "from-[#0e4b52] via-[#187763] to-[#17415d]",
         glow: "bg-emerald-300/30",
         accent: "text-emerald-300",
     },
@@ -84,8 +72,10 @@ const EVENT_THEMES = {
     ramadan: {
         label: "SPECIAL NIGHT",
         Icon: MoonStar,
-        background: "from-[#101b40] via-[#352d63] to-[#15294f]",
-        art: "from-[#122856] via-[#39306b] to-[#18264a]",
+        background:
+            "from-[#101b40] via-[#352d63] to-[#15294f]",
+        art:
+            "from-[#122856] via-[#39306b] to-[#18264a]",
         glow: "bg-amber-300/25",
         accent: "text-amber-300",
     },
@@ -93,16 +83,17 @@ const EVENT_THEMES = {
     default: {
         label: "SPECIAL EVENT",
         Icon: Sparkles,
-        background: "from-[#211644] via-[#422267] to-[#142950]",
-        art: "from-[#22195a] via-[#50277a] to-[#142d58]",
+        background:
+            "from-[#211644] via-[#422267] to-[#142950]",
+        art:
+            "from-[#22195a] via-[#50277a] to-[#142d58]",
         glow: "bg-fuchsia-400/25",
         accent: "text-fuchsia-300",
     },
 };
 
-
 // =========================================================
-// EVENT STATUS CONFIG
+// EVENT STATUS
 // =========================================================
 
 const STATUS_CONFIG = {
@@ -137,9 +128,8 @@ const STATUS_CONFIG = {
     },
 };
 
-
 // =========================================================
-// GIFT MODE CONFIG
+// GIFT MODE
 // =========================================================
 
 const GIFT_MODE_TEXT = {
@@ -160,9 +150,8 @@ const GIFT_MODE_TEXT = {
     },
 };
 
-
 // =========================================================
-// GET EVENT STATUS
+// DATA HELPERS
 // =========================================================
 
 export const getEventStatus = (event) => {
@@ -174,7 +163,9 @@ export const getEventStatus = (event) => {
         event?.event_status ??
         event?.status ??
         ""
-    ).trim().toLowerCase();
+    )
+        .trim()
+        .toLowerCase();
 
     if (
         raw === "active" ||
@@ -209,26 +200,15 @@ export const getEventStatus = (event) => {
     return "unknown";
 };
 
-
-// =========================================================
-// GET EVENT NAME
-// =========================================================
-
 export const getEventName = (event) => {
-    const name = event?.name ?? event?.title;
+    const name =
+        event?.name ??
+        event?.title;
 
-    return (
-        typeof name === "string" &&
-        name.trim()
-    )
+    return typeof name === "string" && name.trim()
         ? name.trim()
         : "Maxsus bayram";
 };
-
-
-// =========================================================
-// GET EVENT OPENING DATE
-// =========================================================
 
 export const getEventOpeningAt = (event) =>
     event?.opens_at ??
@@ -237,25 +217,13 @@ export const getEventOpeningAt = (event) =>
     event?.start_at ??
     null;
 
-
-// =========================================================
-// GET EVENT TIMEZONE
-// =========================================================
-
 export const getEventTimezone = (event) =>
     event?.timezone ??
     event?.timezone_name ??
     DEFAULT_EVENT_TIMEZONE;
 
-
 // =========================================================
-// GET EVENT GIFT MODE
-// =========================================================
-
-export { getEventGiftMode };
-
-// =========================================================
-// GET EVENT THEME
+// THEME SELECTOR
 // =========================================================
 
 const getEventTheme = (event) => {
@@ -295,9 +263,8 @@ const getEventTheme = (event) => {
     return EVENT_THEMES.default;
 };
 
-
 // =========================================================
-// GET EVENT BANNER
+// EVENT BANNER
 // =========================================================
 
 export const getEventBanner = (event) => {
@@ -320,9 +287,8 @@ export const getEventBanner = (event) => {
     );
 };
 
-
 // =========================================================
-// EVENT STATE BADGE
+// STATUS BADGE
 // =========================================================
 
 const EventStateBadge = memo(
@@ -334,9 +300,12 @@ const EventStateBadge = memo(
         return (
             <span
                 className={`
-                    inline-flex shrink-0 items-center gap-2
-                    rounded-full border px-3 py-1.5
-                    text-[11px] font-bold backdrop-blur-md
+                    inline-flex shrink-0
+                    items-center gap-2
+                    rounded-full border
+                    px-3 py-1.5
+                    text-[11px] font-bold
+                    backdrop-blur-md
                     ${config.styles}
                 `}
             >
@@ -357,7 +326,6 @@ const EventStateBadge = memo(
     }
 );
 
-
 // =========================================================
 // EVENT ARTWORK
 // =========================================================
@@ -376,8 +344,7 @@ const EventArtwork = memo(
             useState(null);
 
         const imageFailed = Boolean(
-            image &&
-            failedImage === image
+            image && failedImage === image
         );
 
         return (
@@ -392,8 +359,6 @@ const EventArtwork = memo(
                     }
                 `}
             >
-                {/* ADMIN BANNER */}
-
                 {image && !imageFailed && (
                     <img
                         src={image}
@@ -403,13 +368,12 @@ const EventArtwork = memo(
                             setFailedImage(image)
                         }
                         className="
-                            absolute inset-0 h-full w-full
+                            absolute inset-0
+                            h-full w-full
                             object-cover opacity-80
                         "
                     />
                 )}
-
-                {/* ARTWORK OVERLAY */}
 
                 <div
                     className="
@@ -420,8 +384,6 @@ const EventArtwork = memo(
                         to-[#0a1028]/10
                     "
                 />
-
-                {/* GLOW */}
 
                 <div
                     className={`
@@ -438,11 +400,10 @@ const EventArtwork = memo(
                         pointer-events-none
                         absolute -bottom-20 -left-14
                         h-44 w-44 rounded-full
-                        bg-violet-400/20 blur-[60px]
+                        bg-violet-400/20
+                        blur-[60px]
                     "
                 />
-
-                {/* FALLBACK ARTWORK */}
 
                 {(!image || imageFailed) && (
                     <>
@@ -465,16 +426,16 @@ const EventArtwork = memo(
                             <div
                                 className="
                                     absolute h-52 w-52
-                                    rounded-full border
-                                    border-white/15
+                                    rounded-full
+                                    border border-white/15
                                 "
                             />
 
                             <div
                                 className="
                                     absolute h-40 w-40
-                                    rounded-full border
-                                    border-white/10
+                                    rounded-full
+                                    border border-white/10
                                     bg-white/[0.035]
                                     shadow-[0_0_80px_rgba(139,92,246,0.2)]
                                     backdrop-blur-sm
@@ -485,7 +446,8 @@ const EventArtwork = memo(
                                 size={featured ? 108 : 80}
                                 strokeWidth={1.1}
                                 className="
-                                    relative z-10 text-white
+                                    relative z-10
+                                    text-white
                                     drop-shadow-[0_0_22px_rgba(168,85,247,0.65)]
                                 "
                                 aria-hidden="true"
@@ -495,7 +457,8 @@ const EventArtwork = memo(
                                 size={22}
                                 className="
                                     absolute right-[18%]
-                                    top-[20%] text-white/75
+                                    top-[20%]
+                                    text-white/75
                                 "
                                 aria-hidden="true"
                             />
@@ -513,17 +476,17 @@ const EventArtwork = memo(
                     </>
                 )}
 
-                {/* THEME LABEL */}
-
                 <div
                     className="
                         absolute bottom-4 left-4
                         inline-flex items-center gap-2
                         rounded-full
                         border border-white/15
-                        bg-slate-950/45 px-3 py-1.5
+                        bg-slate-950/45
+                        px-3 py-1.5
                         text-[10px] font-bold
-                        tracking-[0.16em] text-white
+                        tracking-[0.16em]
+                        text-white
                         backdrop-blur-xl
                     "
                 >
@@ -539,9 +502,8 @@ const EventArtwork = memo(
     }
 );
 
-
 // =========================================================
-// GIFT TOGGLE BUTTON
+// GIFT BUTTON
 // =========================================================
 
 const GiftToggleButton = memo(
@@ -557,11 +519,12 @@ const GiftToggleButton = memo(
             return (
                 <div
                     className="
-                        flex min-h-12 items-center
-                        justify-center gap-2
-                        rounded-2xl border
-                        border-slate-200 bg-slate-100
-                        px-4 text-sm font-semibold
+                        flex min-h-12
+                        items-center justify-center
+                        gap-2 rounded-2xl
+                        border border-slate-200
+                        bg-slate-100 px-4
+                        text-sm font-semibold
                         text-slate-500
                         dark:border-white/10
                         dark:bg-white/5
@@ -569,7 +532,6 @@ const GiftToggleButton = memo(
                     "
                 >
                     <LockKeyhole size={17} />
-
                     Sovg‘a mavjud emas
                 </div>
             );
@@ -579,13 +541,16 @@ const GiftToggleButton = memo(
             <button
                 type="button"
                 onClick={onClick}
+                aria-haspopup="dialog"
                 aria-expanded={open}
                 aria-controls={panelId}
                 className={`
-                    group/btn inline-flex min-h-12
-                    items-center justify-center gap-2
+                    group/btn inline-flex
+                    min-h-12 items-center
+                    justify-center gap-2
                     rounded-2xl px-5 py-3
-                    text-sm font-extrabold text-white
+                    text-sm font-extrabold
+                    text-white
                     transition-[filter,transform,box-shadow]
                     duration-200
                     hover:brightness-110
@@ -603,18 +568,13 @@ const GiftToggleButton = memo(
                     }
                 `}
             >
-                <Gift
-                    size={18}
-                    aria-hidden="true"
-                />
+                <Gift size={18} aria-hidden="true" />
 
                 <span>
                     {open
                         ? "Sovg‘ani yashirish"
-                        : (
-                            GIFT_MODE_TEXT[mode]?.button ??
-                            "Sovg‘alarni ko‘rish"
-                        )}
+                        : GIFT_MODE_TEXT[mode]?.button ??
+                          "Sovg‘alarni ko‘rish"}
                 </span>
 
                 {open ? (
@@ -640,15 +600,8 @@ const GiftToggleButton = memo(
     }
 );
 
-
 // =========================================================
-// EVENT GIFT PANELS
-// =========================================================
-//
-// daily    -> DailyGiftCard
-// seasonal -> SeasonalGiftCard
-// both     -> Both cards
-//
+// EVENT-SCOPED GIFT PANELS
 // =========================================================
 
 const EventGiftPanels = memo(
@@ -670,9 +623,7 @@ const EventGiftPanels = memo(
         return (
             <div
                 className={
-                    daily &&
-                    seasonal &&
-                    featured
+                    daily && seasonal && featured
                         ? "grid min-w-0 gap-4 xl:grid-cols-2 xl:items-start"
                         : "grid min-w-0 gap-4"
                 }
@@ -701,7 +652,6 @@ const EventGiftPanels = memo(
     }
 );
 
-
 // =========================================================
 // MAIN EVENT CARD
 // =========================================================
@@ -715,8 +665,12 @@ function EventCard({
 }) {
     const panelId = useId();
 
-    const [giftOpen, setGiftOpen] =
-        useState(Boolean(defaultGiftOpen));
+    // Faqat shu card uchun ochilgan tab.
+    const [activeTab, setActiveTab] = useState(
+        defaultGiftOpen ? "gift" : null
+    );
+
+    const giftOpen = activeTab === "gift";
 
     // =====================================================
     // EVENT DATA
@@ -735,7 +689,6 @@ function EventCard({
     const { Icon } = theme;
 
     const status = getEventStatus(event);
-
     const eventName = getEventName(event);
 
     const description =
@@ -744,34 +697,28 @@ function EventCard({
         "";
 
     const giftMode = getEventGiftMode(event);
-
     const openingAt = getEventOpeningAt(event);
-
-    const timezone = getEventTimezone(event);
-
-    // =====================================================
-    // FORMATTED EVENT DATE
-    // =====================================================
+    const eventTimezone = getEventTimezone(event);
 
     const formattedOpeningAt = useMemo(
         () =>
             formatEventDate(
                 openingAt,
-                timezone
+                eventTimezone
             ),
         [
             openingAt,
-            timezone,
+            eventTimezone,
         ]
     );
 
     // =====================================================
-    // EVENT CHANGE
+    // RESET WHEN EVENT CHANGES
     // =====================================================
 
     useEffect(() => {
-        setGiftOpen(
-            Boolean(defaultGiftOpen)
+        setActiveTab(
+            defaultGiftOpen ? "gift" : null
         );
     }, [
         slug,
@@ -779,7 +726,7 @@ function EventCard({
     ]);
 
     // =====================================================
-    // GIFT VISIBILITY
+    // EVENT-SCOPED MODAL HANDLERS
     // =====================================================
 
     const canShowGift = Boolean(
@@ -788,18 +735,60 @@ function EventCard({
         giftMode
     );
 
-    const toggleGift = () => {
-        setGiftOpen(
-            (previous) => !previous
-        );
-    };
+    const openGift = useCallback(() => {
+        if (!canShowGift) {
+            return;
+        }
+
+        setActiveTab("gift");
+    }, [canShowGift]);
+
+    const openAbout = useCallback(() => {
+        setActiveTab("about");
+    }, []);
+
+    const closeDialog = useCallback(() => {
+        setActiveTab(null);
+    }, []);
 
     const giftDetail =
         GIFT_MODE_TEXT[giftMode]?.detail ??
         "Sovg‘a rejimi sozlanmagan";
 
     // =====================================================
-    // FEATURED EVENT CARD
+    // SHARED DIALOG
+    // =====================================================
+
+    const dialog = activeTab && (
+        <EventDetailsDialog
+            key={slug}
+            event={event}
+            eventName={eventName}
+            banner={getEventBanner(event)}
+            status={status}
+            giftMode={giftMode}
+            openingAt={openingAt}
+            timezoneName={eventTimezone}
+            canShowGift={canShowGift}
+            activeTab={activeTab}
+            onChangeTab={setActiveTab}
+            onClose={closeDialog}
+            dialogId={panelId}
+        >
+            {giftOpen && canShowGift && (
+                <EventGiftPanels
+                    event={event}
+                    slug={slug}
+                    mode={giftMode}
+                    openingAt={openingAt}
+                    featured={featured}
+                />
+            )}
+        </EventDetailsDialog>
+    );
+
+    // =====================================================
+    // FEATURED CARD
     // =====================================================
 
     if (featured) {
@@ -809,7 +798,8 @@ function EventCard({
                     relative isolate overflow-hidden
                     rounded-[30px]
                     border border-violet-300/25
-                    bg-gradient-to-br ${theme.background}
+                    bg-gradient-to-br
+                    ${theme.background}
                     p-4 text-white
                     shadow-[0_24px_90px_-42px_rgba(124,58,237,0.7)]
                     sm:p-6 lg:p-8
@@ -824,7 +814,8 @@ function EventCard({
                         pointer-events-none
                         absolute -left-20 -top-32
                         h-80 w-80 rounded-full
-                        blur-[90px] ${theme.glow}
+                        blur-[90px]
+                        ${theme.glow}
                     `}
                 />
 
@@ -836,25 +827,23 @@ function EventCard({
                     "
                 >
                     <div className="min-w-0">
-                        {/* STATUS + FEATURED */}
+                        {/* STATUS */}
 
                         <div className="flex flex-wrap items-center gap-2">
-                            <EventStateBadge
-                                status={status}
-                            />
+                            <EventStateBadge status={status} />
 
                             <span
                                 className="
                                     inline-flex items-center gap-1.5
                                     rounded-full
                                     border border-white/15
-                                    bg-white/10 px-3 py-1.5
+                                    bg-white/10
+                                    px-3 py-1.5
                                     text-[11px] font-bold
                                     text-white/85
                                 "
                             >
                                 <Sparkles size={13} />
-
                                 DIQQAT MARKAZIDA
                             </span>
                         </div>
@@ -871,7 +860,6 @@ function EventCard({
                             `}
                         >
                             <Icon size={18} />
-
                             {theme.label}
                         </div>
 
@@ -883,8 +871,7 @@ function EventCard({
                                 text-3xl font-black
                                 leading-[1.12]
                                 tracking-tight
-                                sm:text-4xl
-                                lg:text-5xl
+                                sm:text-4xl lg:text-5xl
                             "
                         >
                             {eventName}
@@ -906,13 +893,13 @@ function EventCard({
                             </p>
                         )}
 
-                        {/* FORMATTED DATE */}
+                        {/* DATE */}
 
                         <div
                             className="
-                                mt-5 inline-flex max-w-full
-                                items-center gap-2
-                                rounded-xl
+                                mt-5 inline-flex
+                                max-w-full items-center
+                                gap-2 rounded-xl
                                 border border-white/10
                                 bg-white/[0.07]
                                 px-3 py-2
@@ -948,25 +935,48 @@ function EventCard({
                             </div>
                         )}
 
-                        {/* GIFT TOGGLE BUTTON */}
+                        {/* ACTIONS */}
 
                         <div className="mt-5 flex flex-wrap gap-3">
                             <GiftToggleButton
                                 featured
                                 open={giftOpen}
-                                onClick={toggleGift}
+                                onClick={openGift}
                                 disabled={!canShowGift}
                                 panelId={panelId}
                                 mode={giftMode}
                             />
+
+                            <button
+                                type="button"
+                                onClick={openAbout}
+                                aria-haspopup="dialog"
+                                className="
+                                    inline-flex min-h-12
+                                    items-center justify-center
+                                    gap-2 rounded-2xl
+                                    border border-white/20
+                                    bg-white/10 px-5 py-3
+                                    text-sm font-bold
+                                    text-white transition
+                                    hover:bg-white/20
+                                    focus-visible:outline-none
+                                    focus-visible:ring-2
+                                    focus-visible:ring-cyan-400
+                                "
+                            >
+                                <ShieldCheck size={18} />
+                                Tadbir haqida
+                            </button>
                         </div>
 
-                        {/* GIFT MODE */}
+                        {/* GIFT DETAILS */}
 
                         <p
                             className="
-                                mt-4 flex items-center gap-2
-                                text-xs text-slate-300/90
+                                mt-4 flex items-center
+                                gap-2 text-xs
+                                text-slate-300/90
                             "
                         >
                             <ShieldCheck
@@ -978,35 +988,30 @@ function EventCard({
                         </p>
                     </div>
 
-                    {/* EVENT ARTWORK */}
+                    {/* CLICKABLE EVENT BANNER */}
 
-                    <EventArtwork
-                        event={event}
-                        theme={theme}
-                        featured
-                    />
-                </div>
-
-                {/* FEATURED GIFT PANELS */}
-
-                {canShowGift && giftOpen && (
-                    <div
-                        id={panelId}
+                    <button
+                        type="button"
+                        onClick={openAbout}
+                        aria-label={`${eventName} haqida ma’lumot`}
+                        aria-haspopup="dialog"
                         className="
-                            relative z-10 mt-7
-                            border-t border-white/15
-                            pt-6
+                            block w-full min-w-0
+                            rounded-[26px] text-left
+                            focus-visible:outline-none
+                            focus-visible:ring-2
+                            focus-visible:ring-cyan-400
                         "
                     >
-                        <EventGiftPanels
+                        <EventArtwork
                             event={event}
-                            slug={slug}
-                            mode={giftMode}
-                            openingAt={openingAt}
+                            theme={theme}
                             featured
                         />
-                    </div>
-                )}
+                    </button>
+                </div>
+
+                {dialog}
             </article>
         );
     }
@@ -1018,8 +1023,9 @@ function EventCard({
     return (
         <article
             className={`
-                group/event relative flex h-full
-                min-w-0 flex-col overflow-hidden
+                group/event relative
+                flex h-full min-w-0
+                flex-col overflow-hidden
                 rounded-[27px]
                 border border-slate-200/80
                 bg-white/90 p-3
@@ -1040,16 +1046,28 @@ function EventCard({
             {/* ARTWORK */}
 
             <div className="relative">
-                <EventArtwork
-                    event={event}
-                    theme={theme}
-                    featured={false}
-                />
+                <button
+                    type="button"
+                    onClick={openAbout}
+                    aria-label={`${eventName} haqida ma’lumot`}
+                    aria-haspopup="dialog"
+                    className="
+                        block w-full
+                        rounded-[21px] text-left
+                        focus-visible:outline-none
+                        focus-visible:ring-2
+                        focus-visible:ring-violet-400
+                    "
+                >
+                    <EventArtwork
+                        event={event}
+                        theme={theme}
+                        featured={false}
+                    />
+                </button>
 
                 <div className="absolute right-3 top-3">
-                    <EventStateBadge
-                        status={status}
-                    />
+                    <EventStateBadge status={status} />
                 </div>
             </div>
 
@@ -1060,7 +1078,7 @@ function EventCard({
                     sm:px-3
                 "
             >
-                {/* EVENT THEME */}
+                {/* THEME */}
 
                 <div
                     className="
@@ -1072,17 +1090,17 @@ function EventCard({
                     "
                 >
                     <Icon size={15} />
-
                     {theme.label}
                 </div>
 
-                {/* EVENT NAME */}
+                {/* NAME */}
 
                 <h3
                     className="
                         mt-2 break-words
                         text-xl font-black
-                        tracking-tight text-slate-900
+                        tracking-tight
+                        text-slate-900
                         sm:text-2xl
                         dark:text-white
                     "
@@ -1105,12 +1123,12 @@ function EventCard({
                     </p>
                 )}
 
-                {/* FORMATTED EVENT DATE */}
+                {/* OPENING DATE */}
 
                 <div
                     className="
-                        mt-4 flex items-start gap-2
-                        rounded-xl
+                        mt-4 flex items-start
+                        gap-2 rounded-xl
                         border border-slate-200/70
                         bg-slate-50/80
                         px-3 py-3
@@ -1131,14 +1149,15 @@ function EventCard({
                     </span>
                 </div>
 
-                {/* GIFT MODE */}
+                {/* ACTIONS */}
 
                 <div className="mt-auto pt-5">
                     {giftMode && (
                         <p
                             className="
-                                mb-3 flex items-center gap-2
-                                text-xs font-semibold
+                                mb-3 flex items-center
+                                gap-2 text-xs
+                                font-semibold
                                 text-slate-500
                                 dark:text-slate-400
                             "
@@ -1152,47 +1171,54 @@ function EventCard({
                         </p>
                     )}
 
-                    {/* GIFT TOGGLE BUTTON */}
+                    <div className="flex flex-wrap items-center gap-2">
+                        <GiftToggleButton
+                            open={giftOpen}
+                            onClick={openGift}
+                            disabled={!canShowGift}
+                            panelId={panelId}
+                            featured={false}
+                            mode={giftMode}
+                        />
 
-                    <GiftToggleButton
-                        open={giftOpen}
-                        onClick={toggleGift}
-                        disabled={!canShowGift}
-                        panelId={panelId}
-                        featured={false}
-                        mode={giftMode}
-                    />
+                        <button
+                            type="button"
+                            onClick={openAbout}
+                            aria-haspopup="dialog"
+                            className="
+                                inline-flex min-h-12
+                                items-center justify-center
+                                gap-2 rounded-2xl
+                                border border-slate-200
+                                bg-white px-4 py-3
+                                text-sm font-bold
+                                text-slate-700
+                                transition
+                                hover:border-violet-300
+                                hover:bg-violet-50
+                                focus-visible:outline-none
+                                focus-visible:ring-2
+                                focus-visible:ring-violet-400
+                                dark:border-white/15
+                                dark:bg-white/10
+                                dark:text-slate-100
+                                dark:hover:bg-white/15
+                            "
+                        >
+                            <ShieldCheck size={18} />
+                            Tadbir haqida
+                        </button>
+                    </div>
                 </div>
 
-                {/* GIFT PANELS */}
-
-                {canShowGift && giftOpen && (
-                    <div
-                        id={panelId}
-                        className="
-                            mt-5 border-t
-                            border-slate-200
-                            pt-5
-                            dark:border-white/10
-                        "
-                    >
-                        <EventGiftPanels
-                            event={event}
-                            slug={slug}
-                            mode={giftMode}
-                            openingAt={openingAt}
-                            featured={false}
-                        />
-                    </div>
-                )}
-
-                {/* UNAVAILABLE EVENT */}
+                {/* UNAVAILABLE STATUS */}
 
                 {!canShowGift && (
                     <div
                         className="
-                            mt-3 flex items-center gap-2
-                            text-xs text-slate-500
+                            mt-3 flex items-center
+                            gap-2 text-xs
+                            text-slate-500
                             dark:text-slate-400
                         "
                     >
@@ -1207,6 +1233,8 @@ function EventCard({
                     </div>
                 )}
             </div>
+
+            {dialog}
         </article>
     );
 }
