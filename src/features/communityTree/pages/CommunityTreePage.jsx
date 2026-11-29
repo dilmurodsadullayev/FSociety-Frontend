@@ -13,6 +13,7 @@ import {
 } from "react-router-dom";
 
 import {
+  AnimatePresence,
   motion,
   useReducedMotion,
 } from "framer-motion";
@@ -24,20 +25,16 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock3,
-  Code2,
   Gift,
-  Heart,
   LockKeyhole,
   Pencil,
   RefreshCw,
-  Send,
   ShieldCheck,
   Snowflake,
   Sparkles,
   Star,
   TreePine,
   Users,
-  X,
 } from "lucide-react";
 
 import axiosInstance from "../../../services/api";
@@ -48,84 +45,42 @@ import {
 
 import TreeArtwork from "../components/TreeArtwork";
 
+import OrnamentForm, {
+  CommunityTreeDialog,
+  getOrnamentInfo,
+} from "../components/OrnamentForm";
+
 // =========================================================
 // FSOCIETY — COMMUNITY TREE PAGE
 // =========================================================
 //
-// - Complete responsive page
-// - Dark / Light theme
-// - Existing JWT cookie / CSRF API client
-// - Interactive 2D Christmas tree
-// - Public ornaments and wishes
-// - Create/edit ornament
-// - Owner's private ornament
-// - Pagination, loading and error handling
-// - Accessible dialogs
+// Features:
+// - Responsive Light / Dark mode
+// - Existing Axios API integration
+// - Interactive Christmas tree
+// - Create/edit ornament with preview
+// - Ornament placement celebration
+// - Public wishes and pagination
+// - Owner-only private/pending ornament
+// - Loading, empty and error states
 //
 // =========================================================
 
 const DEFAULT_EVENT_SLUG = "new-year-2027";
-
 const PAGE_SIZE = 24;
 
 const EMPTY_ORNAMENTS = [];
 
-const ORNAMENTS = [
-  {
-    value: "gold_star",
-    label: "Oltin yulduz",
-    Icon: Star,
-    color: "#eab308",
-  },
-  {
-    value: "red_bauble",
-    label: "Qizil shar",
-    Icon: Sparkles,
-    color: "#fb7185",
-  },
-  {
-    value: "blue_bauble",
-    label: "Ko‘k shar",
-    Icon: Sparkles,
-    color: "#38bdf8",
-  },
-  {
-    value: "snowflake",
-    label: "Muz kristali",
-    Icon: Snowflake,
-    color: "#38bdf8",
-  },
-  {
-    value: "gift",
-    label: "Sovg‘a",
-    Icon: Gift,
-    color: "#a78bfa",
-  },
-  {
-    value: "heart",
-    label: "Yurak",
-    Icon: Heart,
-    color: "#fb7185",
-  },
-  {
-    value: "code",
-    label: "Dasturchi",
-    Icon: Code2,
-    color: "#10b981",
-  },
-];
+const EMPTY_PAGE = {
+  count: 0,
+  results: [],
+  next: null,
+  previous: null,
+};
 
 // =========================================================
 // HELPERS
 // =========================================================
-
-const classes = (...items) =>
-  items.filter(Boolean).join(" ");
-
-const ornamentInfo = (type) =>
-  ORNAMENTS.find(
-    (item) => item.value === type
-  ) || ORNAMENTS[0];
 
 function formatDate(value) {
   if (!value) return "—";
@@ -145,491 +100,149 @@ function formatDate(value) {
   }).format(date);
 }
 
+function moderationLabel(status) {
+  switch (status) {
+    case "approved":
+      return "Tasdiqlangan";
+
+    case "pending":
+      return "Tekshiruvda";
+
+    case "hidden":
+      return "Moderator tomonidan yashirilgan";
+
+    default:
+      return "Noma’lum";
+  }
+}
+
 // =========================================================
-// TREE STATUS
+// STATUS PILL
 // =========================================================
 
 function StatusPill({ status }) {
-  const variants = {
-    active: [
-      "Bezatish davom etmoqda",
-      "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-    ],
+  const statuses = {
+    active: {
+      label: "Bezatish davom etmoqda",
+      color: "text-emerald-700 dark:text-emerald-300",
+      background: "bg-emerald-500/15",
+    },
 
-    scheduled: [
-      "Tez orada boshlanadi",
-      "bg-amber-500/15 text-amber-700 dark:text-amber-200",
-    ],
+    scheduled: {
+      label: "Tez orada boshlanadi",
+      color: "text-amber-700 dark:text-amber-300",
+      background: "bg-amber-500/15",
+    },
 
-    finished: [
-      "Bezatish yakunlangan",
-      "bg-slate-500/15 text-slate-600 dark:text-slate-300",
-    ],
+    finished: {
+      label: "Bezatish yakunlangan",
+      color: "text-slate-600 dark:text-slate-300",
+      background: "bg-slate-500/15",
+    },
 
-    disabled: [
-      "Hozircha yopiq",
-      "bg-slate-500/15 text-slate-600 dark:text-slate-300",
-    ],
+    disabled: {
+      label: "Hozircha yopiq",
+      color: "text-slate-600 dark:text-slate-300",
+      background: "bg-slate-500/15",
+    },
   };
 
-  const [label, color] =
-    variants[status] || variants.disabled;
+  const current = (
+    statuses[status] || statuses.disabled
+  );
 
   return (
     <span
-      className={classes(
-        "inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-bold",
-        color
-      )}
+      className={`
+        inline-flex items-center gap-2
+        rounded-full px-3 py-1.5
+        text-xs font-bold
+        ${current.color}
+        ${current.background}
+      `}
     >
       <span
-        className="h-1.5 w-1.5 rounded-full bg-current"
+        className="
+          h-1.5 w-1.5
+          rounded-full bg-current
+        "
         aria-hidden="true"
       />
 
-      {label}
+      {current.label}
     </span>
   );
 }
 
 // =========================================================
-// ACCESSIBLE DIALOG
+// STAT CARD
 // =========================================================
 
-function Overlay({
-  title,
-  onClose,
-  children,
+function StatCard({
+  icon: Icon,
+  value,
+  label,
+  color,
+  className = "",
 }) {
-  const closeRef = useRef(null);
-  const handleCloseRef = useRef(onClose);
-
-  handleCloseRef.current = onClose;
-
-  useEffect(() => {
-    const previousFocus =
-      document.activeElement;
-
-    const previousOverflow =
-      document.body.style.overflow;
-
-    document.body.style.overflow = "hidden";
-
-    closeRef.current?.focus();
-
-    function onKeyDown(event) {
-      if (event.key === "Escape") {
-        handleCloseRef.current();
-      }
-
-      if (event.key === "Tab") {
-        const dialog = closeRef.current?.closest(
-          '[role="dialog"]'
-        );
-
-        if (!dialog) return;
-
-        const focusables = Array.from(
-          dialog.querySelectorAll(
-            'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
-          )
-        ).filter(
-          (el) => el.getClientRects().length > 0
-        );
-
-        if (!focusables.length) return;
-
-        const first = focusables[0];
-        const last =
-          focusables[focusables.length - 1];
-
-        if (
-          event.shiftKey &&
-          document.activeElement === first
-        ) {
-          event.preventDefault();
-          last.focus();
-        } else if (
-          !event.shiftKey &&
-          document.activeElement === last
-        ) {
-          event.preventDefault();
-          first.focus();
-        }
-      }
-    }
-
-    window.addEventListener(
-      "keydown",
-      onKeyDown
-    );
-
-    return () => {
-      window.removeEventListener(
-        "keydown",
-        onKeyDown
-      );
-
-      document.body.style.overflow =
-        previousOverflow;
-
-      if (
-        previousFocus?.isConnected &&
-        typeof previousFocus.focus === "function"
-      ) {
-        previousFocus.focus();
-      }
-    };
-  }, []);
-
   return (
     <div
-      className="
-        fixed inset-0 z-[150]
-        flex items-center justify-center
-        bg-slate-950/75 p-3
-        backdrop-blur-md sm:p-6
-      "
-      onMouseDown={(event) => {
-        if (
-          event.target === event.currentTarget
-        ) {
-          onClose();
-        }
-      }}
+      className={`
+        rounded-2xl
+        border border-slate-200
+        bg-slate-50 p-4
+        dark:border-white/10
+        dark:bg-white/5
+        ${className}
+      `}
     >
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
+      <Icon
+        size={21}
+        className={`mb-2 ${color}`}
+        aria-hidden="true"
+      />
+
+      <p
         className="
-          max-h-[92dvh] w-full max-w-lg
-          overflow-y-auto rounded-3xl
-          border border-slate-200
-          bg-white p-5 text-slate-900
-          shadow-2xl
-          dark:border-cyan-400/20
-          dark:bg-[#101b30]
-          dark:text-slate-100
-          sm:p-7
+          text-2xl font-extrabold
+          tabular-nums
         "
       >
-        <div
-          className="
-            mb-5 flex items-center
-            justify-between gap-3
-          "
-        >
-          <h2 className="text-lg font-extrabold">
-            {title}
-          </h2>
+        {value}
+      </p>
 
-          <button
-            ref={closeRef}
-            type="button"
-            onClick={onClose}
-            className="
-              rounded-xl p-2 text-slate-500
-              hover:bg-slate-100
-              focus-visible:outline-none
-              focus-visible:ring-2
-              focus-visible:ring-cyan-500
-              dark:hover:bg-white/10
-            "
-            aria-label="Oynani yopish"
-          >
-            <X size={20} />
-          </button>
-        </div>
-
-        {children}
-      </section>
+      <p
+        className="
+          text-xs text-slate-500
+          dark:text-slate-400
+        "
+      >
+        {label}
+      </p>
     </div>
   );
 }
 
 // =========================================================
-// ORNAMENT CREATE / EDIT FORM
-// =========================================================
-
-function OrnamentForm({
-  ornament,
-  onClose,
-  onSubmit,
-  saving,
-  error,
-}) {
-  const [kind, setKind] = useState(
-    ornament?.ornament_type || "gold_star"
-  );
-
-  const [wish, setWish] = useState(
-    ornament?.wish || ""
-  );
-
-  const [isPublic, setIsPublic] = useState(
-    ornament?.is_public ?? true
-  );
-
-  const isEdit = Boolean(ornament);
-
-  function submit(event) {
-    event.preventDefault();
-
-    const cleaned = wish.trim();
-
-    if (
-      !cleaned ||
-      cleaned.length > 500 ||
-      saving
-    ) {
-      return;
-    }
-
-    onSubmit({
-      ornament_type: kind,
-      wish: cleaned,
-      is_public: isPublic,
-    });
-  }
-
-  return (
-    <Overlay
-      title={
-        isEdit
-          ? "Bezagimni tahrirlash"
-          : "Archaga bezak osish"
-      }
-      onClose={onClose}
-    >
-      <form
-        onSubmit={submit}
-        className="space-y-5"
-      >
-        <p
-          className="
-            text-sm leading-6
-            text-slate-600
-            dark:text-slate-300
-          "
-        >
-          Yoqtirgan bezagingizni tanlang va
-          2027-yil uchun tilak yozing.
-          Ommaviy tabrik admin tasdiqlagach
-          archada paydo bo‘ladi.
-        </p>
-
-        <fieldset>
-          <legend className="mb-3 text-sm font-bold">
-            Bezakni tanlang
-          </legend>
-
-          <div
-            className="
-              grid grid-cols-4 gap-2
-              sm:grid-cols-7
-            "
-          >
-            {ORNAMENTS.map(
-              ({
-                value,
-                label,
-                Icon,
-                color,
-              }) => (
-                <button
-                  key={value}
-                  type="button"
-                  title={label}
-                  aria-label={label}
-                  aria-pressed={kind === value}
-                  onClick={() => setKind(value)}
-                  className={classes(
-                    "flex aspect-square items-center justify-center rounded-xl border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500",
-                    kind === value
-                      ? "border-cyan-500 bg-cyan-500/15 ring-1 ring-cyan-500"
-                      : "border-slate-200 bg-slate-50 hover:border-cyan-400 dark:border-white/10 dark:bg-white/5"
-                  )}
-                >
-                  <Icon
-                    size={23}
-                    color={color}
-                    aria-hidden="true"
-                  />
-                </button>
-              )
-            )}
-          </div>
-
-          <p
-            className="
-              mt-2 text-xs
-              text-slate-500
-              dark:text-slate-400
-            "
-          >
-            Tanlangan: {ornamentInfo(kind).label}
-          </p>
-        </fieldset>
-
-        <label className="block">
-          <span
-            className="
-              mb-2 block text-sm font-bold
-            "
-          >
-            Yangi yil tilagim
-          </span>
-
-          <textarea
-            value={wish}
-            onChange={(event) =>
-              setWish(
-                event.target.value.slice(
-                  0,
-                  500
-                )
-              )
-            }
-            rows={4}
-            maxLength={500}
-            required
-            placeholder="2027-yilda sizga nimalarni tilaysiz?"
-            className="
-              w-full resize-y
-              rounded-2xl
-              border border-slate-200
-              bg-slate-50
-              px-4 py-3 text-sm
-              outline-none
-              focus:border-cyan-500
-              focus:ring-2
-              focus:ring-cyan-500/20
-              dark:border-white/15
-              dark:bg-slate-900/70
-            "
-          />
-
-          <span
-            className="
-              mt-1 block text-right
-              text-xs text-slate-500
-            "
-          >
-            {wish.length}/500
-          </span>
-        </label>
-
-        <label
-          className="
-            flex cursor-pointer
-            items-start gap-3
-            rounded-xl bg-slate-100 p-3
-            dark:bg-white/5
-          "
-        >
-          <input
-            type="checkbox"
-            checked={isPublic}
-            onChange={(event) =>
-              setIsPublic(event.target.checked)
-            }
-            className="mt-1 accent-cyan-600"
-          />
-
-          <span className="text-sm">
-            Mening bezagim va tilagim
-            boshqalarga ko‘rinsin.
-
-            <span
-              className="
-                mt-1 block text-xs
-                text-slate-500
-                dark:text-slate-400
-              "
-            >
-              Belgini olib tashlasangiz,
-              bezak faqat sizga ko‘rinadi.
-            </span>
-          </span>
-        </label>
-
-        {error && (
-          <p
-            role="alert"
-            className="
-              rounded-xl bg-red-500/10
-              p-3 text-sm text-red-600
-              dark:text-red-300
-            "
-          >
-            {error}
-          </p>
-        )}
-
-        <button
-          type="submit"
-          disabled={
-            saving ||
-            !wish.trim()
-          }
-          className="
-            flex w-full items-center
-            justify-center gap-2
-            rounded-2xl
-            bg-emerald-600 px-5 py-3
-            font-bold text-white
-            transition
-            hover:bg-emerald-500
-            disabled:cursor-not-allowed
-            disabled:opacity-50
-          "
-        >
-          {saving ? (
-            <RefreshCw
-              className="
-                animate-spin
-                motion-reduce:animate-none
-              "
-              size={18}
-            />
-          ) : isEdit ? (
-            <Pencil size={18} />
-          ) : (
-            <Send size={18} />
-          )}
-
-          {saving
-            ? "Saqlanmoqda..."
-            : isEdit
-              ? "Bezakni saqlash"
-              : "Archaga osish"}
-        </button>
-      </form>
-    </Overlay>
-  );
-}
-
-// =========================================================
-// ORNAMENT DETAIL MODAL
+// ORNAMENT DETAIL
 // =========================================================
 
 function OrnamentDetail({
   ornament,
   onClose,
 }) {
-  const info = ornamentInfo(
+  const info = getOrnamentInfo(
     ornament.ornament_type
   );
 
   const Icon = info.Icon;
 
-  const mine = Boolean(
+  const isMine = Boolean(
     ornament._isMine
   );
 
   return (
-    <Overlay
+    <CommunityTreeDialog
       title="Yangi yil tilagi"
       onClose={onClose}
     >
@@ -638,7 +251,9 @@ function OrnamentDetail({
           className="
             mx-auto flex h-20 w-20
             items-center justify-center
-            rounded-full bg-cyan-500/10
+            rounded-full
+            border border-emerald-500/25
+            bg-emerald-500/10
           "
         >
           <Icon
@@ -650,53 +265,66 @@ function OrnamentDetail({
 
         <p
           className="
-            break-words text-sm font-bold
+            break-words
+            text-sm font-bold
             text-cyan-700
             dark:text-cyan-300
           "
         >
           @
           {ornament.username ||
-            (mine ? "siz" : "developer")}
+            (isMine ? "siz" : "developer")}
         </p>
 
-        {mine &&
-          ornament.moderation_status !==
-            "approved" && (
-            <p
-              className="
-                rounded-xl bg-amber-500/10
-                px-3 py-2 text-xs
-                font-semibold text-amber-700
-                dark:text-amber-300
-              "
-            >
-              {ornament.moderation_status ===
-              "hidden"
-                ? "Bu bezak moderator tomonidan yashirilgan"
-                : "Tabrik tekshiruvda"}
-            </p>
-          )}
+        {isMine && (
+          <div className="space-y-2">
+            {ornament.moderation_status !==
+              "approved" && (
+              <p
+                className="
+                  rounded-xl
+                  bg-amber-500/10
+                  px-3 py-2
+                  text-xs font-semibold
+                  text-amber-700
+                  dark:text-amber-300
+                "
+              >
+                {moderationLabel(
+                  ornament.moderation_status
+                )}
+              </p>
+            )}
 
-        {mine &&
-          ornament.is_public === false && (
-            <p
-              className="
-                rounded-xl bg-slate-500/10
-                px-3 py-2 text-xs
-                font-semibold text-slate-500
-                dark:text-slate-300
-              "
-            >
-              Bu tilak faqat sizga ko‘rinadi
-            </p>
-          )}
+            {ornament.is_public === false && (
+              <p
+                className="
+                  rounded-xl
+                  bg-slate-500/10
+                  px-3 py-2
+                  text-xs font-semibold
+                  text-slate-600
+                  dark:text-slate-300
+                "
+              >
+                <LockKeyhole
+                  size={13}
+                  className="mr-1 inline"
+                />
+
+                Bu tilak faqat sizga
+                ko‘rinadi.
+              </p>
+            )}
+          </div>
+        )}
 
         <p
           className="
             whitespace-pre-wrap
-            break-words text-lg
-            leading-8 text-slate-800
+            break-words
+            text-lg leading-8
+            text-slate-800
             dark:text-slate-100
           "
         >
@@ -720,8 +348,9 @@ function OrnamentDetail({
           className="
             w-full rounded-xl
             border border-slate-200
-            px-4 py-3 text-sm
-            font-semibold
+            px-4 py-3
+            text-sm font-semibold
+            transition-colors
             hover:bg-slate-50
             dark:border-white/15
             dark:hover:bg-white/5
@@ -730,7 +359,7 @@ function OrnamentDetail({
           Yopish
         </button>
       </div>
-    </Overlay>
+    </CommunityTreeDialog>
   );
 }
 
@@ -744,17 +373,18 @@ function ErrorState({
 }) {
   return (
     <div
+      role="alert"
       className="
         mx-auto my-12 max-w-lg
         rounded-3xl
         border border-red-500/20
-        bg-red-500/5 p-8
-        text-center
+        bg-red-500/5
+        p-8 text-center
       "
     >
       <AlertCircle
-        className="mx-auto mb-4 text-red-500"
         size={38}
+        className="mx-auto mb-4 text-red-500"
       />
 
       <h2 className="mb-2 text-lg font-bold">
@@ -763,7 +393,8 @@ function ErrorState({
 
       <p
         className="
-          mb-5 text-sm text-slate-600
+          mb-5 text-sm leading-6
+          text-slate-600
           dark:text-slate-300
         "
       >
@@ -775,9 +406,10 @@ function ErrorState({
         onClick={onRetry}
         className="
           inline-flex items-center gap-2
-          rounded-xl bg-slate-900
-          px-5 py-3 text-sm
-          font-bold text-white
+          rounded-xl
+          bg-slate-900
+          px-5 py-3
+          text-sm font-bold text-white
           dark:bg-cyan-600
         "
       >
@@ -807,8 +439,9 @@ export default function CommunityTreePage({
 
   const reduceMotion = useReducedMotion();
 
-  // Existing Axios baseURL already ends with /api.
-  // Thus the relative path starts with /community-tree.
+  // =====================================================
+  // API
+  // =====================================================
 
   const api = useMemo(
     () =>
@@ -847,13 +480,13 @@ export default function CommunityTreePage({
   const [formOpen, setFormOpen] =
     useState(false);
 
-  const [
-    selectedOrnament,
-    setSelectedOrnament,
-  ] = useState(null);
+  const [selectedOrnament, setSelectedOrnament] =
+    useState(null);
 
   const [saving, setSaving] =
     useState(false);
+
+  const savingLockRef = useRef(false);
 
   const [formError, setFormError] =
     useState("");
@@ -861,21 +494,21 @@ export default function CommunityTreePage({
   const [notice, setNotice] =
     useState("");
 
+  const [placedAnimation, setPlacedAnimation] =
+    useState(null);
+
   // =====================================================
   // REFRESH
   // =====================================================
 
-  const refresh = useCallback(
-    () => {
-      setReloadCount(
-        (value) => value + 1
-      );
-    },
-    []
-  );
+  const refresh = useCallback(() => {
+    setReloadCount(
+      (value) => value + 1
+    );
+  }, []);
 
   // =====================================================
-  // FETCH TREE + ORNAMENTS
+  // FETCH DATA
   // =====================================================
 
   useEffect(() => {
@@ -885,52 +518,54 @@ export default function CommunityTreePage({
     setLoading(true);
     setError("");
 
-    (async () => {
-      const detail = await api.getTree(
-        slug,
-        {
-          signal: controller.signal,
+    const load = async () => {
+      try {
+        const detail = await api.getTree(
+          slug,
+          {
+            signal: controller.signal,
+          }
+        );
+
+        const list =
+          detail?.tree?.status === "disabled"
+            ? EMPTY_PAGE
+            : await api.listOrnaments(
+                slug,
+                {
+                  page,
+                  pageSize: PAGE_SIZE,
+                  signal: controller.signal,
+                }
+              );
+
+        if (controller.signal.aborted) {
+          return;
         }
-      );
 
-      const list =
-        detail?.tree?.status === "disabled"
-          ? {
-              count: 0,
-              results: [],
-              next: null,
-              previous: null,
-            }
-          : await api.listOrnaments(slug, {
-              page,
-              pageSize: PAGE_SIZE,
-              signal: controller.signal,
-            });
-
-      if (controller.signal.aborted) {
-        return;
-      }
-
-      setTreeData(detail);
-      setOrnamentPage(list);
-    })()
-      .catch((err) => {
+        setTreeData(detail);
+        setOrnamentPage(list);
+      } catch (err) {
         if (controller.signal.aborted) {
           return;
         }
 
         setError(
           err?.message ||
-            "Noma’lum xato yuz berdi."
+            "Ma’lumotlarni yuklashda xatolik yuz berdi."
         );
-      })
-      .finally(() => {
+      } finally {
         if (!controller.signal.aborted) {
           setLoading(false);
         }
-      });
+      }
+    };
 
-    return () => controller.abort();
+    load();
+
+    return () => {
+      controller.abort();
+    };
   }, [
     api,
     slug,
@@ -939,7 +574,7 @@ export default function CommunityTreePage({
   ]);
 
   // =====================================================
-  // RESET ON EVENT CHANGE
+  // RESET WHEN EVENT CHANGES
   // =====================================================
 
   useEffect(() => {
@@ -948,6 +583,7 @@ export default function CommunityTreePage({
     setOrnamentPage(null);
     setSelectedOrnament(null);
     setNotice("");
+    setPlacedAnimation(null);
   }, [slug]);
 
   // =====================================================
@@ -955,13 +591,9 @@ export default function CommunityTreePage({
   // =====================================================
 
   const tree = treeData?.tree;
-
   const stats = treeData?.stats;
-
   const mine = treeData?.my_ornament;
-
-  const permissions =
-    treeData?.permissions;
+  const permissions = treeData?.permissions;
 
   const publicOrnaments = Array.isArray(
     ornamentPage?.results
@@ -977,28 +609,49 @@ export default function CommunityTreePage({
     )
   );
 
+  const canCreate = Boolean(
+    permissions?.can_create
+  );
+
+  const canEdit = Boolean(
+    permissions?.can_edit
+  );
+
   // =====================================================
-  // OPEN FORM
+  // FORM ACTIONS
   // =====================================================
 
-  const openForm = () => {
+  const openForm = useCallback(() => {
     setFormError("");
     setNotice("");
     setFormOpen(true);
-  };
+  }, []);
+
+  const closeForm = useCallback(() => {
+    if (!savingLockRef.current) {
+      setFormOpen(false);
+      setFormError("");
+    }
+  }, []);
 
   // =====================================================
   // CREATE / UPDATE ORNAMENT
   // =====================================================
 
   const submitOrnament = async (payload) => {
-    if (saving) return;
+    if (savingLockRef.current) {
+      return;
+    }
+
+    savingLockRef.current = true;
 
     setSaving(true);
     setFormError("");
 
+    const editing = Boolean(mine);
+
     try {
-      if (mine) {
+      if (editing) {
         await api.updateMine(
           slug,
           payload
@@ -1011,14 +664,62 @@ export default function CommunityTreePage({
       }
 
       setFormOpen(false);
+      setSelectedOrnament(null);
 
       setNotice(
-        mine
-          ? "Bezak yangilandi. Admin qayta tekshiradi."
-          : "Bezak osildi! Admin tasdiqlagach archada paydo bo‘ladi."
+        editing
+          ? "Bezak yangilandi! Tabrik qayta tekshiruvga yuborildi."
+          : "Bezak archaga osildi! Admin tasdiqlagach boshqalarga ham ko‘rinadi."
       );
 
+      // An updated, previously approved wish must
+      // disappear from the cached public page.
+
+      if (editing && mine) {
+        setOrnamentPage((previous) => {
+          if (
+            !previous ||
+            !Array.isArray(previous.results)
+          ) {
+            return previous;
+          }
+
+          const results = previous.results.filter(
+            (item) =>
+              String(item.id) !== String(mine.id)
+          );
+
+          const removed =
+            previous.results.length -
+            results.length;
+
+          if (!removed) {
+            return previous;
+          }
+
+          return {
+            ...previous,
+            results,
+            count: Math.max(
+              0,
+              (previous.count || 0) - removed
+            ),
+          };
+        });
+      }
+
       setPage(1);
+
+      // Decorative placement animation.
+      // The actual ornament position is controlled
+      // by TreeArtwork using position_seed.
+
+      if (!reduceMotion) {
+        setPlacedAnimation({
+          key: `${Date.now()}-${Math.random()}`,
+          ornamentType: payload.ornament_type,
+        });
+      }
 
       refresh();
     } catch (err) {
@@ -1027,12 +728,13 @@ export default function CommunityTreePage({
           "Bezakni saqlab bo‘lmadi."
       );
     } finally {
+      savingLockRef.current = false;
       setSaving(false);
     }
   };
 
   // =====================================================
-  // ORNAMENT CLICK
+  // SELECT ORNAMENT
   // =====================================================
 
   const handleSelectOrnament = useCallback(
@@ -1071,10 +773,8 @@ export default function CommunityTreePage({
           pointer-events-none absolute
           left-1/2 top-0
           h-[500px] w-[900px]
-          max-w-full
-          -translate-x-1/2
-          rounded-full
-          bg-cyan-400/10
+          max-w-full -translate-x-1/2
+          rounded-full bg-cyan-400/10
           blur-[100px]
         "
       />
@@ -1086,7 +786,7 @@ export default function CommunityTreePage({
           px-4 sm:px-6 lg:px-8
         "
       >
-        {/* BACK TO EVENTS */}
+        {/* BACK LINK */}
 
         <Link
           to="/events"
@@ -1095,7 +795,7 @@ export default function CommunityTreePage({
             items-center gap-2
             text-sm font-semibold
             text-slate-500
-            transition
+            transition-colors
             hover:text-cyan-600
             dark:text-slate-400
             dark:hover:text-cyan-300
@@ -1105,9 +805,9 @@ export default function CommunityTreePage({
           Tadbirlar sahifasiga
         </Link>
 
-        {/* =============================================
+        {/* ===========================================
             HERO
-        ============================================= */}
+        =========================================== */}
 
         <section
           className="
@@ -1115,8 +815,7 @@ export default function CommunityTreePage({
             rounded-[28px]
             border border-cyan-200/70
             bg-white/80 p-6
-            shadow-xl
-            shadow-slate-900/5
+            shadow-xl shadow-slate-900/5
             backdrop-blur-xl
             dark:border-cyan-400/15
             dark:bg-white/[.035]
@@ -1143,7 +842,7 @@ export default function CommunityTreePage({
               lg:gap-12
             "
           >
-            {/* HERO CONTENT */}
+            {/* INTRODUCTION */}
 
             <div className="max-w-xl">
               <span
@@ -1218,8 +917,8 @@ export default function CommunityTreePage({
                 birgalikda bezating.
 
                 Har bir bezak ortida
-                bir dasturchining
-                samimiy tilagi bor. 🎄
+                bir dasturchining samimiy
+                tilagi bor. 🎄
               </p>
 
               {/* STATUS */}
@@ -1245,7 +944,6 @@ export default function CommunityTreePage({
                   "
                 >
                   <ShieldCheck size={15} />
-
                   Tilaklar moderatsiyadan
                   o‘tadi
                 </span>
@@ -1260,137 +958,60 @@ export default function CommunityTreePage({
                   sm:grid-cols-3
                 "
               >
-                <div
+                <StatCard
+                  icon={Users}
+                  value={
+                    stats?.total_ornaments ??
+                    "—"
+                  }
+                  label="Ishtirokchi"
+                  color="text-cyan-500"
+                />
+
+                <StatCard
+                  icon={Star}
+                  value={
+                    stats?.public_ornaments ??
+                    "—"
+                  }
+                  label="Ommaviy bezak"
+                  color="text-amber-500"
+                />
+
+                <StatCard
+                  icon={Sparkles}
+                  value="2027"
+                  label="Yangi yil"
+                  color="text-violet-500"
                   className="
-                    rounded-2xl
-                    border border-slate-200
-                    bg-slate-50 p-4
-                    dark:border-white/10
-                    dark:bg-white/5
-                  "
-                >
-                  <Users
-                    className="
-                      mb-2 text-cyan-500
-                    "
-                    size={21}
-                  />
-
-                  <p
-                    className="
-                      text-2xl font-extrabold
-                      tabular-nums
-                    "
-                  >
-                    {stats?.total_ornaments ??
-                      "—"}
-                  </p>
-
-                  <p
-                    className="
-                      text-xs text-slate-500
-                      dark:text-slate-400
-                    "
-                  >
-                    Ishtirokchi
-                  </p>
-                </div>
-
-                <div
-                  className="
-                    rounded-2xl
-                    border border-slate-200
-                    bg-slate-50 p-4
-                    dark:border-white/10
-                    dark:bg-white/5
-                  "
-                >
-                  <Star
-                    className="
-                      mb-2 text-amber-500
-                    "
-                    size={21}
-                  />
-
-                  <p
-                    className="
-                      text-2xl font-extrabold
-                      tabular-nums
-                    "
-                  >
-                    {stats?.public_ornaments ??
-                      "—"}
-                  </p>
-
-                  <p
-                    className="
-                      text-xs text-slate-500
-                      dark:text-slate-400
-                    "
-                  >
-                    Ommaviy bezak
-                  </p>
-                </div>
-
-                <div
-                  className="
-                    col-span-2 rounded-2xl
-                    border border-slate-200
-                    bg-slate-50 p-4
-                    dark:border-white/10
-                    dark:bg-white/5
+                    col-span-2
                     sm:col-span-1
                   "
-                >
-                  <Sparkles
-                    className="
-                      mb-2 text-violet-500
-                    "
-                    size={21}
-                  />
-
-                  <p
-                    className="
-                      text-2xl font-extrabold
-                    "
-                  >
-                    2027
-                  </p>
-
-                  <p
-                    className="
-                      text-xs text-slate-500
-                      dark:text-slate-400
-                    "
-                  >
-                    Yangi yil
-                  </p>
-                </div>
+                />
               </div>
 
               {/* ACTIONS */}
 
               <div
                 className="
-                  mt-7 flex flex-wrap gap-3
+                  mt-7 flex flex-wrap
+                  gap-3
                 "
               >
-                {permissions?.can_create ||
-                permissions?.can_edit ? (
+                {(canCreate || canEdit) && (
                   <button
                     type="button"
                     onClick={openForm}
                     className="
-                      inline-flex
-                      items-center gap-2
-                      rounded-2xl
+                      inline-flex items-center
+                      gap-2 rounded-2xl
                       bg-emerald-600
                       px-6 py-3.5
                       text-sm font-extrabold
                       text-white
                       shadow-lg
                       shadow-emerald-600/15
-                      transition
+                      transition-colors
                       hover:bg-emerald-500
                       focus-visible:outline-none
                       focus-visible:ring-2
@@ -1407,34 +1028,40 @@ export default function CommunityTreePage({
                       ? "Bezagimni tahrirlash"
                       : "Archaga bezak osish"}
                   </button>
-                ) : !mine &&
-                  tree?.status === "active" ? (
+                )}
+
+                {!mine &&
+                  tree?.status === "active" &&
+                  !canCreate && (
                   <Link
                     to="/login"
                     className="
-                      inline-flex items-center
-                      gap-2 rounded-2xl
+                      inline-flex
+                      items-center gap-2
+                      rounded-2xl
                       bg-emerald-600
                       px-6 py-3.5
                       text-sm font-bold
                       text-white
+                      transition-colors
                       hover:bg-emerald-500
                     "
                   >
                     <LockKeyhole size={17} />
                     Bezak osish uchun kirish
                   </Link>
-                ) : null}
+                )}
 
                 <a
                   href="#tree-wishes"
                   className="
-                    inline-flex items-center
-                    gap-2 rounded-2xl
+                    inline-flex
+                    items-center gap-2
+                    rounded-2xl
                     border border-slate-300
                     px-5 py-3.5
                     text-sm font-bold
-                    transition
+                    transition-colors
                     hover:bg-slate-100
                     dark:border-white/20
                     dark:hover:bg-white/10
@@ -1445,35 +1072,38 @@ export default function CommunityTreePage({
                 </a>
               </div>
 
-              {/* MY ORNAMENT */}
+              {/* OWN ORNAMENT STATUS */}
 
               {mine && (
-                <p
+                <div
                   className="
-                    mt-3 text-xs
-                    text-slate-500
+                    mt-4 flex flex-wrap
+                    items-center gap-2
+                    text-xs text-slate-500
                     dark:text-slate-400
                   "
                 >
-                  Mening bezagim:{" "}
+                  <ShieldCheck size={14} />
 
-                  <span className="font-semibold">
-                    {mine.moderation_status ===
-                    "approved"
-                      ? "tasdiqlangan"
-                      : mine.moderation_status ===
-                          "pending"
-                        ? "tekshiruvda"
-                        : "yashirilgan"}
+                  <span>
+                    Mening bezagim:{" "}
+
+                    <strong>
+                      {moderationLabel(
+                        mine.moderation_status
+                      )}
+                    </strong>
                   </span>
 
-                  {!mine.is_public
-                    ? " · faqat menga ko‘rinadi"
-                    : ""}
-                </p>
+                  {!mine.is_public && (
+                    <span>
+                      · Shaxsiy tilak
+                    </span>
+                  )}
+                </div>
               )}
 
-              {/* EVENT WINDOW */}
+              {/* TREE WINDOW */}
 
               {tree && (
                 <p
@@ -1485,27 +1115,27 @@ export default function CommunityTreePage({
                   "
                 >
                   <Clock3
-                    className="
-                      mt-0.5 shrink-0
-                    "
                     size={14}
+                    className="mt-0.5 shrink-0"
                   />
 
-                  Bezatish muddati:{" "}
-                  {formatDate(
-                    tree.starts_at
-                  )}
-                  {" — "}
-                  {formatDate(
-                    tree.ends_at
-                  )}
+                  <span>
+                    Bezatish muddati:{" "}
+                    {formatDate(
+                      tree.starts_at
+                    )}
+                    {" — "}
+                    {formatDate(
+                      tree.ends_at
+                    )}
+                  </span>
                 </p>
               )}
             </div>
 
-            {/* =========================================
-                INTERACTIVE TREE
-            ========================================= */}
+            {/* =======================================
+                INTERACTIVE CHRISTMAS TREE
+            ======================================= */}
 
             <div
               className="
@@ -1528,6 +1158,98 @@ export default function CommunityTreePage({
                 }
               />
 
+              {/* DECORATIVE PLACEMENT ANIMATION */}
+
+              <AnimatePresence>
+                {placedAnimation &&
+                  !reduceMotion &&
+                  (() => {
+                    const info =
+                      getOrnamentInfo(
+                        placedAnimation.ornamentType
+                      );
+
+                    const Icon = info.Icon;
+
+                    return (
+                      <motion.div
+                        key={placedAnimation.key}
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="
+                          pointer-events-none
+                          absolute inset-0 z-30
+                          overflow-hidden
+                          rounded-3xl
+                        "
+                      >
+                        <motion.div
+                          initial={{
+                            opacity: 0,
+                            x: "-50%",
+                            y: 160,
+                            rotate: -25,
+                            scale: 0.45,
+                          }}
+                          animate={{
+                            opacity: 1,
+                            x: "-50%",
+                            y: 0,
+                            rotate: 0,
+                            scale: 1,
+                          }}
+                          transition={{
+                            type: "spring",
+                            stiffness: 110,
+                            damping: 15,
+                          }}
+                          onAnimationComplete={() => {
+                            setPlacedAnimation(
+                              (current) =>
+                                current?.key ===
+                                placedAnimation.key
+                                  ? null
+                                  : current
+                            );
+                          }}
+                          className="
+                            absolute left-1/2
+                            top-[34%]
+                            flex h-14 w-14
+                            items-center justify-center
+                            rounded-full
+                            border-2
+                            border-amber-200/70
+                            bg-gradient-to-br
+                            from-emerald-500
+                            to-slate-900
+                            shadow-[0_0_45px_rgba(250,204,21,.55)]
+                          "
+                        >
+                          <Icon
+                            size={30}
+                            color={info.color}
+                            aria-hidden="true"
+                          />
+                        </motion.div>
+
+                        <div
+                          className="
+                            absolute inset-x-4
+                            bottom-[12%]
+                            text-center text-sm
+                            font-bold text-white
+                            drop-shadow-lg
+                          "
+                        >
+                          ✨ Bezak archaga osildi!
+                        </div>
+                      </motion.div>
+                    );
+                  })()}
+              </AnimatePresence>
+
               {(ornamentPage?.count || 0) >
                 publicOrnaments.length && (
                 <p
@@ -1536,24 +1258,24 @@ export default function CommunityTreePage({
                     text-xs text-emerald-100/70
                   "
                 >
-                  Boshqa bezaklar
-                  pastdagi sahifalar orqali
-                  ko‘rsatiladi.
+                  Qolgan bezaklarni
+                  pastdagi sahifalardan
+                  ko‘rishingiz mumkin.
                 </p>
               )}
             </div>
           </div>
         </section>
 
-        {/* =============================================
+        {/* ===========================================
             SUCCESS NOTICE
-        ============================================= */}
+        =========================================== */}
 
         {notice && (
           <div
             role="status"
             className="
-              mt-6 flex items-center
+              mt-6 flex items-start
               gap-2 rounded-2xl
               border border-emerald-500/25
               bg-emerald-500/10
@@ -1563,14 +1285,17 @@ export default function CommunityTreePage({
               dark:text-emerald-300
             "
           >
-            <Check size={18} />
+            <Check
+              size={18}
+              className="shrink-0"
+            />
             {notice}
           </div>
         )}
 
-        {/* =============================================
+        {/* ===========================================
             COMMUNITY WISHES
-        ============================================= */}
+        =========================================== */}
 
         <section
           id="tree-wishes"
@@ -1578,6 +1303,7 @@ export default function CommunityTreePage({
             scroll-mt-24
             pt-12 sm:pt-16
           "
+          aria-busy={loading}
         >
           <div
             className="
@@ -1589,8 +1315,9 @@ export default function CommunityTreePage({
             <div>
               <p
                 className="
-                  mb-1 text-xs font-bold
-                  uppercase tracking-widest
+                  mb-1 text-xs
+                  font-bold uppercase
+                  tracking-widest
                   text-emerald-600
                   dark:text-emerald-400
                 "
@@ -1604,10 +1331,7 @@ export default function CommunityTreePage({
                   sm:text-3xl
                 "
               >
-                Archamizdagi tilaklar{" "}
-                <span aria-hidden="true">
-                  💌
-                </span>
+                Archamizdagi tilaklar 💌
               </h2>
 
               <p
@@ -1618,7 +1342,8 @@ export default function CommunityTreePage({
                 "
               >
                 Faqat tasdiqlangan,
-                ommaviy tabriklar ko‘rsatiladi.
+                ommaviy tabriklar
+                ko‘rsatiladi.
               </p>
             </div>
 
@@ -1632,6 +1357,7 @@ export default function CommunityTreePage({
                 border border-slate-200
                 px-4 py-2
                 text-sm font-semibold
+                transition-colors
                 hover:bg-slate-100
                 disabled:opacity-50
                 dark:border-white/10
@@ -1646,7 +1372,6 @@ export default function CommunityTreePage({
                     : ""
                 }
               />
-
               Yangilash
             </button>
           </div>
@@ -1669,12 +1394,9 @@ export default function CommunityTreePage({
                 sm:grid-cols-2
                 lg:grid-cols-3
               "
-              aria-label="Bezaklar yuklanmoqda"
             >
               {Array.from(
-                {
-                  length: 6,
-                },
+                { length: 6 },
                 (_, index) => (
                   <div
                     key={index}
@@ -1692,7 +1414,7 @@ export default function CommunityTreePage({
 
           ) : publicOrnaments.length ? (
 
-            /* ORNAMENT CARDS */
+            /* WISH CARDS */
 
             <div
               className="
@@ -1703,9 +1425,10 @@ export default function CommunityTreePage({
             >
               {publicOrnaments.map(
                 (ornament) => {
-                  const info = ornamentInfo(
-                    ornament.ornament_type
-                  );
+                  const info =
+                    getOrnamentInfo(
+                      ornament.ornament_type
+                    );
 
                   const Icon = info.Icon;
 
@@ -1723,7 +1446,7 @@ export default function CommunityTreePage({
                         border border-slate-200
                         bg-white/80 p-5
                         text-left shadow-sm
-                        transition
+                        transition-all duration-200
                         hover:-translate-y-1
                         hover:border-emerald-400/50
                         hover:shadow-lg
@@ -1816,15 +1539,16 @@ export default function CommunityTreePage({
               "
             >
               <Snowflake
+                size={40}
                 className="
                   mx-auto mb-4
                   text-cyan-500
                 "
-                size={40}
               />
 
               <h3 className="text-lg font-bold">
-                Hozircha ommaviy bezak yo‘q
+                Hozircha ommaviy
+                bezak yo‘q
               </h3>
 
               <p
@@ -1834,29 +1558,28 @@ export default function CommunityTreePage({
                   dark:text-slate-400
                 "
               >
-                Birinchi tasdiqlangan tilak
-                shu yerda paydo bo‘ladi.
+                Birinchi tasdiqlangan
+                tilak shu yerda
+                paydo bo‘ladi.
               </p>
             </div>
           )}
 
-          {/* =========================================
-              PAGINATION
-          ========================================= */}
+          {/* PAGINATION */}
 
           {!error && totalPages > 1 && (
             <nav
               aria-label="Bezaklar sahifalari"
               className="
-                mt-8 flex items-center
-                justify-center gap-4
+                mt-8 flex
+                items-center justify-center
+                gap-4
               "
             >
               <button
                 type="button"
                 disabled={
-                  page <= 1 ||
-                  loading
+                  page <= 1 || loading
                 }
                 onClick={() =>
                   setPage(
@@ -1867,6 +1590,7 @@ export default function CommunityTreePage({
                       )
                   )
                 }
+                aria-label="Oldingi sahifa"
                 className="
                   rounded-xl
                   border border-slate-300
@@ -1874,7 +1598,6 @@ export default function CommunityTreePage({
                   disabled:opacity-35
                   dark:border-white/15
                 "
-                aria-label="Oldingi sahifa"
               >
                 <ChevronLeft size={20} />
               </button>
@@ -1896,9 +1619,11 @@ export default function CommunityTreePage({
                 }
                 onClick={() =>
                   setPage(
-                    (value) => value + 1
+                    (value) =>
+                      value + 1
                   )
                 }
+                aria-label="Keyingi sahifa"
                 className="
                   rounded-xl
                   border border-slate-300
@@ -1906,7 +1631,6 @@ export default function CommunityTreePage({
                   disabled:opacity-35
                   dark:border-white/15
                 "
-                aria-label="Keyingi sahifa"
               >
                 <ChevronRight size={20} />
               </button>
@@ -1916,26 +1640,22 @@ export default function CommunityTreePage({
       </div>
 
       {/* ==============================================
-          CREATE / EDIT MODAL
+          CREATE / EDIT FORM
       ============================================== */}
 
       {formOpen && (
         <OrnamentForm
-          key={mine?.id || "new"}
+          key={`${slug}-${mine?.id || "new"}`}
           ornament={mine}
           saving={saving}
           error={formError}
-          onClose={() => {
-            if (!saving) {
-              setFormOpen(false);
-            }
-          }}
+          onClose={closeForm}
           onSubmit={submitOrnament}
         />
       )}
 
       {/* ==============================================
-          ORNAMENT DETAIL MODAL
+          ORNAMENT DETAIL
       ============================================== */}
 
       {selectedOrnament && (
