@@ -2,6 +2,8 @@
  // src/App.js
 
 import React, {
+    lazy,
+    Suspense,
     useContext,
     useEffect,
     useRef,
@@ -59,7 +61,7 @@ import MyFrames from "./components/frame-shop/MyFrames";
 import FrameVaultNavigation from "./components/frame-shop/FrameVaultNavigation";
 
 // =========================================================
-// UNIVERSAL EVENTS — NEW
+// UNIVERSAL EVENTS
 // =========================================================
 //
 // Events are public.
@@ -74,6 +76,14 @@ import FrameVaultNavigation from "./components/frame-shop/FrameVaultNavigation";
 import EventsController from "./components/events/EventsController";
 
 import EventsPage from "./components/events/EventsPage";
+
+// =========================================================
+// COMMUNITY TREE — PUBLIC 2027
+// =========================================================
+
+const CommunityTreePage = lazy(
+    () => import("./features/communityTree/pages/CommunityTreePage")
+);
 
 // =========================================================
 // AUTH SERVICE
@@ -150,6 +160,7 @@ import WinterBackground from "./components/ui/winter/WinterBackground";
 //                 │   ├── Public authentication
 //                 │   ├── Public Frame Shop
 //                 │   ├── Public Events
+//                 │   ├── Public Community Tree
 //                 │   └── Protected application
 //                 └── Snowfall
 //
@@ -301,6 +312,7 @@ const PublicAuthPage = ({ children }) => {
 //
 // /frames/shop
 // /events
+// /community-tree
 //
 // Existing private routes remain protected.
 //
@@ -689,6 +701,37 @@ function AppContent() {
                     index
                     element={
                         <EventsPage />
+                    }
+                />
+            </Route>
+
+            {/* =========================================
+                COMMUNITY TREE — PUBLIC
+            ========================================= */}
+            {/*
+                Everyone can view approved public ornaments.
+                Creating and editing ornaments requires
+                Django's authenticated API permissions.
+
+                AppLayout already renders Navbar + Footer.
+                Do not wrap CommunityTreePage in an extra
+                CommunityTreeRoute layout.
+            */}
+
+            <Route
+                path="/community-tree"
+                element={
+                    <AppLayout
+                        requireAuth={false}
+                    />
+                }
+            >
+                <Route
+                    index
+                    element={
+                        <Suspense fallback={<AppLoader />}>
+                            <CommunityTreePage />
+                        </Suspense>
                     }
                 />
             </Route>
