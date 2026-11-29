@@ -17,6 +17,9 @@ import {
   Sparkles,
   Image as ImageIcon,
   Flame,
+  Timer,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 
 // =========================================================
@@ -43,6 +46,8 @@ import VolumeControl from "./VolumeControl";
 import {
   useWinterAudio,
 } from "../hooks/useWinterAudio";
+
+import { fireworksAudio } from "../utils/fireworksAudio";
 
 // =========================================================
 // FSOCIETY — WINTER EXPERIENCE FLOATING CARD
@@ -86,6 +91,114 @@ import {
 // =========================================================
 
 const EFFECTS_COUNT = 4;
+
+const FIREWORK_COOLDOWN_MS = 5_000;
+
+const FIREWORK_COOLDOWN_KEY =
+  "fsociety:fireworks-cooldown-until";
+
+const FIREWORKS_AUDIO_KEY =
+  "fsociety:fireworks-audio-prefs";
+
+// Shared across component remounts.
+let sharedFireworksCooldownUntil = 0;
+
+const clampVolume = (value) => {
+  const number = Number(value);
+
+  return Number.isFinite(number)
+    ? Math.min(1, Math.max(0, number))
+    : 0.35;
+};
+
+const readCooldownUntil = () => {
+  const now = Date.now();
+  let saved = 0;
+
+  if (typeof window !== "undefined") {
+    try {
+      saved =
+        Number(
+          window.sessionStorage.getItem(
+            FIREWORK_COOLDOWN_KEY
+          )
+        ) || 0;
+    } catch {
+      saved = 0;
+    }
+  }
+
+  const validSaved =
+    saved > now &&
+    saved <= now + FIREWORK_COOLDOWN_MS
+      ? saved
+      : 0;
+
+  return Math.max(
+    sharedFireworksCooldownUntil,
+    validSaved
+  );
+};
+
+const persistCooldownUntil = (until) => {
+  sharedFireworksCooldownUntil = until;
+
+  try {
+    window.sessionStorage.setItem(
+      FIREWORK_COOLDOWN_KEY,
+      String(until)
+    );
+  } catch {
+    // In-memory cooldown continues working.
+  }
+};
+
+const readAudioPreferences = () => {
+  const defaults = {
+    enabled: true,
+    volume: 0.35,
+  };
+
+  if (typeof window === "undefined") {
+    return defaults;
+  }
+
+  try {
+    const saved = JSON.parse(
+      window.localStorage.getItem(
+        FIREWORKS_AUDIO_KEY
+      ) || "null"
+    );
+
+    if (!saved || typeof saved !== "object") {
+      return defaults;
+    }
+
+    return {
+      enabled:
+        typeof saved.enabled === "boolean"
+          ? saved.enabled
+          : true,
+      volume: clampVolume(saved.volume),
+    };
+  } catch {
+    return defaults;
+  }
+};
+
+const persistAudioPreferences = (
+  enabled,
+  volume
+) => {
+  try {
+    window.localStorage.setItem(
+      FIREWORKS_AUDIO_KEY,
+      JSON.stringify({ enabled, volume })
+    );
+  } catch {
+    // Sound works even without storage.
+  }
+};
 
 const FOCUSABLE_SELECTOR = [
   "button:not([disabled])",
@@ -704,6 +817,7 @@ function WinterSettingsSidebar({
 
   const {
     settings,
+    setSetting,
     toggleSetting,
     triggerFireworks,
   } = useNewYear();
@@ -723,6 +837,159 @@ function WinterSettingsSidebar({
   const [isFiring, setIsFiring] = useState(false);
 
   const fireworksTimerRef = useRef(null);
+
+  const [cooldownUntil, setCooldownUntil] =
+    useState(readCooldownUntil);
+
+  const [clockNow, setClockNow] =
+    useState(Date.now);
+
+  const cooldownRef = useRef(cooldownUntil);
+
+  const [localSound, setLocalSound] =
+    useState(readAudioPreferences);
+
+  const hasSharedAudioSettings =
+    typeof setSetting === "function" &&
+    typeof settings?.fireworksSoundEnabled === "boolean" &&
+    typeof settings?.fireworksVolume === "number";
+
+  const fireworksSoundEnabled = hasSharedAudioSettings
+    ? settings.fireworksSoundEnabled
+    : localSound.enabled;
+
+  const fireworksVolume = hasSharedAudioSettings
+    ? clampVolume(settings.fireworksVolume)
+    : localSound.volume;
+
+  const remainingSeconds = Math.max(
+    0,
+    Math.ceil(
+      (cooldownUntil - clockNow) / 1000
+    )
+  );
+
+  const isCoolingDown = remainingSeconds > 0;
+
+  // Restore cooldown when sidebar reopens.
+  useEffect(() => {
+    if (!isOpen) return undefined;
+
+    setClockNow(Date.now());
+
+    const until = Math.max(
+      cooldownRef.current,
+      readCooldownUntil()
+    );
+
+    if (until > cooldownRef.current) {
+      cooldownRef.current = until;
+      setCooldownUntil(until);
+    }
+
+    return undefined;
+  }, [isOpen]);
+
+  // Run timer only while necessary.
+  useEffect(() => {
+    if (
+      !isOpen ||
+      cooldownUntil <= Date.now()
+    ) {
+      return undefined;
+    }
+
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+
+      setClockNow(now);
+
+      if (now >= cooldownUntil) {
+        window.clearInterval(timer);
+      }
+    }, 250);
+
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [isOpen, cooldownUntil]);
+
+  // Synchronize shared audio engine.
+  useEffect(() => {
+    fireworksAudio.setEnabled(
+      fireworksSoundEnabled
+    );
+
+    fireworksAudio.setVolume(
+      fireworksVolume
+    );
+  }, [
+    fireworksSoundEnabled,
+    fireworksVolume,
+  ]);
+
+  const handleFireworksSoundToggle =
+    useCallback(() => {
+      const next = !fireworksSoundEnabled;
+
+      fireworksAudio.setEnabled(next);
+
+      if (hasSharedAudioSettings) {
+        setSetting(
+          "fireworksSoundEnabled",
+          next
+        );
+      } else {
+        setLocalSound((previous) => ({
+          ...previous,
+          enabled: next,
+        }));
+
+        persistAudioPreferences(
+          next,
+          fireworksVolume
+        );
+      }
+
+      if (next && fireworksVolume > 0) {
+        void fireworksAudio.unlock();
+      }
+    }, [
+      fireworksSoundEnabled,
+      fireworksVolume,
+      hasSharedAudioSettings,
+      setSetting,
+    ]);
+
+  const handleFireworksVolumeChange =
+    useCallback((event) => {
+      const value = clampVolume(
+        Number(event.target.value) / 100
+      );
+
+      fireworksAudio.setVolume(value);
+
+      if (hasSharedAudioSettings) {
+        setSetting(
+          "fireworksVolume",
+          value
+        );
+      } else {
+        setLocalSound((previous) => ({
+          ...previous,
+          volume: value,
+        }));
+
+        persistAudioPreferences(
+          fireworksSoundEnabled,
+          value
+        );
+      }
+    }, [
+      fireworksSoundEnabled,
+      hasSharedAudioSettings,
+      setSetting,
+    ]);
 
 
   // =======================================================
@@ -764,33 +1031,96 @@ function WinterSettingsSidebar({
   // =======================================================
 
   const handleLaunchFireworks = useCallback(() => {
-    if (typeof triggerFireworks === "function") {
+    if (
+      typeof window === "undefined" ||
+      document.hidden
+    ) {
+      return;
+    }
+
+    if (
+      window.matchMedia?.(
+        "(prefers-reduced-motion: reduce)"
+      ).matches
+    ) {
+      return;
+    }
+
+    // Protect against rapid repeated clicks.
+    const now = Date.now();
+
+    const nextAllowedAt = Math.max(
+      cooldownRef.current,
+      readCooldownUntil()
+    );
+
+    if (isFiring || now < nextAllowedAt) {
+      setCooldownUntil(nextAllowedAt);
+      setClockNow(now);
+      return;
+    }
+
+    // Reserve the next 10 seconds immediately.
+    const until =
+      now + FIREWORK_COOLDOWN_MS;
+
+    cooldownRef.current = until;
+
+    persistCooldownUntil(until);
+
+    setCooldownUntil(until);
+    setClockNow(now);
+    setIsFiring(true);
+
+    // Browser audio unlock must happen on click.
+    if (
+      fireworksSoundEnabled &&
+      fireworksVolume > 0
+    ) {
+      fireworksAudio.setEnabled(true);
+      fireworksAudio.setVolume(
+        fireworksVolume
+      );
+
+      void fireworksAudio.unlock();
+    }
+
+    // Preserve current trigger channels.
+    if (
+      typeof triggerFireworks === "function"
+    ) {
       triggerFireworks();
     }
 
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(
-        new CustomEvent("fsociety:launch-fireworks", {
+    window.dispatchEvent(
+      new CustomEvent(
+        "fsociety:launch-fireworks",
+        {
           detail: {
             source: "winter-card",
-            timestamp: Date.now(),
+            timestamp: now,
           },
-        })
+        }
+      )
+    );
+
+    // Visual feedback only (not the cooldown).
+    if (fireworksTimerRef.current) {
+      window.clearTimeout(
+        fireworksTimerRef.current
       );
     }
 
-    setIsFiring(true);
-
-    if (fireworksTimerRef.current) {
-      window.clearTimeout(fireworksTimerRef.current);
-    }
-
-    fireworksTimerRef.current = window.setTimeout(() => {
-      setIsFiring(false);
-      fireworksTimerRef.current = null;
-    }, 950);
+    fireworksTimerRef.current =
+      window.setTimeout(() => {
+        setIsFiring(false);
+        fireworksTimerRef.current = null;
+      }, 950);
   }, [
+    isFiring,
     triggerFireworks,
+    fireworksSoundEnabled,
+    fireworksVolume,
   ]);
 
 
@@ -1426,7 +1756,17 @@ function WinterSettingsSidebar({
                 <button
                   type="button"
                   onClick={handleLaunchFireworks}
-                  aria-label="Saytda salyut otish"
+                  disabled={isFiring || isCoolingDown}
+                  aria-label={
+                    isCoolingDown
+                      ? `Salyut uchun ${remainingSeconds} soniya kuting`
+                      : "Saytda salyut otish"
+                  }
+                  title={
+                    isCoolingDown
+                      ? `${remainingSeconds} soniya kuting`
+                      : "Salyut otish"
+                  }
                   className={`
                     inline-flex
                     shrink-0
@@ -1447,6 +1787,9 @@ function WinterSettingsSidebar({
                     focus-visible:ring-2
                     focus-visible:ring-cyan-400
                     motion-reduce:transition-none
+                    disabled:cursor-not-allowed
+                    disabled:opacity-70
+                    disabled:active:scale-100
                     ${
                       isFiring
                         ? "border-amber-300/60 bg-gradient-to-r from-cyan-500 via-violet-500 to-rose-500 shadow-[0_0_20px_rgba(244,63,94,0.45)]"
@@ -1460,6 +1803,12 @@ function WinterSettingsSidebar({
                       className="shrink-0 text-amber-200 motion-safe:animate-pulse"
                       aria-hidden="true"
                     />
+                  ) : isCoolingDown ? (
+                    <Timer
+                      size={15}
+                      className="shrink-0 text-cyan-100"
+                      aria-hidden="true"
+                    />
                   ) : (
                     <Sparkles
                       size={15}
@@ -1469,9 +1818,141 @@ function WinterSettingsSidebar({
                   )}
 
                   <span>
-                    {isFiring ? "Otilmoqda!" : "Salyut otish"}
+                    {isFiring
+                      ? "Otilmoqda!"
+                      : isCoolingDown
+                        ? `Kutish: ${remainingSeconds}s`
+                        : "Salyut otish"}
                   </span>
                 </button>
+              </div>
+
+              <p
+                className="
+                  relative mt-2
+                  flex items-center gap-1.5
+                  text-[10px] font-medium
+                  text-cyan-800
+                  dark:text-cyan-200/85
+                "
+              >
+                <Timer size={12} aria-hidden="true" />
+
+                {isCoolingDown
+                  ? `Keyingi salyut ${remainingSeconds} soniyadan keyin ochiladi.`
+                  : "Salyutni har 5 soniyada bir marta otish mumkin."}
+              </p>
+            </section>
+
+            {/* ==========================================
+                FIREWORKS SOUND SETTINGS
+            ========================================== */}
+
+            <section
+              aria-label="Salyut ovozi"
+              className="space-y-2.5"
+            >
+              <WinterSettingToggle
+                label="Salyut ovozlari"
+                description={
+                  fireworksSoundEnabled
+                    ? "Raketa uchishi va portlash ovozlari"
+                    : "Salyut ovozi o‘chirilgan"
+                }
+                icon={
+                  fireworksSoundEnabled
+                    ? Volume2
+                    : VolumeX
+                }
+                checked={fireworksSoundEnabled}
+                onChange={
+                  handleFireworksSoundToggle
+                }
+              />
+
+              <div
+                className="
+                  rounded-2xl
+                  border border-cyan-500/20
+                  bg-white/65
+                  px-3.5 py-3
+                  shadow-sm
+                  dark:border-cyan-400/15
+                  dark:bg-white/[0.035]
+                "
+              >
+                <div
+                  className="
+                    flex items-center
+                    justify-between gap-3
+                  "
+                >
+                  <label
+                    htmlFor="fs-fireworks-volume"
+                    className="
+                      flex items-center gap-2
+                      text-xs font-bold
+                      text-slate-700
+                      dark:text-slate-200
+                    "
+                  >
+                    <Volume2
+                      size={15}
+                      aria-hidden="true"
+                    />
+                    Salyut balandligi
+                  </label>
+
+                  <output
+                    htmlFor="fs-fireworks-volume"
+                    className="
+                      font-mono text-xs
+                      font-extrabold tabular-nums
+                      text-cyan-700
+                      dark:text-cyan-300
+                    "
+                  >
+                    {fireworksSoundEnabled
+                      ? Math.round(
+                          fireworksVolume * 100
+                        )
+                      : 0}%
+                  </output>
+                </div>
+
+                <input
+                  id="fs-fireworks-volume"
+                  type="range"
+                  min="0"
+                  max="100"
+                  step="5"
+                  value={Math.round(
+                    fireworksVolume * 100
+                  )}
+                  disabled={!fireworksSoundEnabled}
+                  onChange={
+                    handleFireworksVolumeChange
+                  }
+                  aria-label="Salyut ovozi balandligi"
+                  className="
+                    mt-3 w-full
+                    cursor-pointer
+                    accent-cyan-500
+                    disabled:cursor-not-allowed
+                    disabled:opacity-40
+                  "
+                />
+
+                <p
+                  className="
+                    mt-1 text-[10px]
+                    leading-4 text-slate-500
+                    dark:text-slate-400
+                  "
+                >
+                  Musiqa ovozidan mustaqil.
+                  Sozlamalar saqlanadi.
+                </p>
               </div>
             </section>
 
