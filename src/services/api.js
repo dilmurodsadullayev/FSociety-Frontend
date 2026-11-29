@@ -1,31 +1,29 @@
 
+import axios from "axios";
+
+import { API_URL } from "./config";
+
 // =========================================================
 // FSOCIETY — AXIOS API CLIENT
 // =========================================================
 //
-// Location: src/services/api.js
-//
 // Features:
 // - Django / DRF API
-// - HttpOnly JWT cookie support
-// - CSRF support
+// - HttpOnly JWT cookie authentication
+// - Cross-site CSRF token bootstrap
+// - Single-flight CSRF requests
+// - Automatic CSRF headers
 // - FormData compatibility
-// - Automatic access-token refresh
-// - Single-flight refresh requests
-// - Retry original request once
+// - Automatic JWT refresh
+// - Single-flight JWT refresh
 // - Concurrent 401 handling
+// - Retry original request once
 // - Safe logout notifications
+// - OAuth / Login / Register exclusions
 // - No logout for temporary network errors
-// - OAuth / Login / Register refresh exclusions
 //
-// Existing API endpoints remain unchanged.
 // =========================================================
 
-import axios from "axios";
-
-import {
-  API_URL,
-} from "./config";
 
 // =========================================================
 // API CONFIGURATION
@@ -45,17 +43,24 @@ const normalizeBaseURL = (url) => {
 
 const BASE_URL = normalizeBaseURL(API_URL);
 
+
 // =========================================================
 // AXIOS OPTIONS
 // =========================================================
 //
-// Do not set a global Content-Type.
-// The browser must provide the multipart
-// boundary automatically for FormData.
+// IMPORTANT:
 //
-// withXSRFToken helps Axios 1.x send Django's
-// CSRF header when using a trusted cross-origin
-// API with credentials.
+// Django CSRF cookie belongs to the backend
+// domain, not the frontend domain.
+//
+// Therefore Axios cannot reliably read it
+// from document.cookie when the domains differ.
+//
+// We obtain the CSRF token from Django's
+// GET /api/csrf/ endpoint instead.
+//
+// Do not set global Content-Type.
+// FormData must retain its multipart boundary.
 //
 // =========================================================
 
@@ -65,10 +70,14 @@ const AXIOS_OPTIONS = {
   withCredentials: true,
 
   xsrfCookieName: "csrftoken",
+
   xsrfHeaderName: "X-CSRFToken",
 
-  withXSRFToken: true,
+  // CSRF header is added explicitly below.
+  // Do not overwrite it using a frontend cookie.
+  withXSRFToken: false,
 };
+
 
 // =========================================================
 // MAIN API INSTANCE
@@ -78,20 +87,182 @@ const instance = axios.create(
   AXIOS_OPTIONS
 );
 
+
 // =========================================================
-// REFRESH INSTANCE
+// JWT REFRESH CLIENT
 // =========================================================
 //
-// Separate instance avoids recursive
-// execution of the main response interceptor.
-//
-// Cookies and CSRF settings are identical.
+// Separate instance prevents recursive
+// response interceptor execution.
 //
 // =========================================================
 
 const refreshClient = axios.create(
   AXIOS_OPTIONS
 );
+
+
+// =========================================================
+// CSRF CLIENT
+// =========================================================
+//
+// Separate instance without interceptors.
+//
+// GET /api/csrf/:
+// - Django generates a CSRF token
+// - Django sets csrftoken cookie
+// - JSON response contains csrfToken
+//
+// Browser must allow the backend cookie.
+// A CSRF header cannot replace the cookie.
+//
+// =========================================================
+
+const csrfClient = axios.create(
+  AXIOS_OPTIONS
+);
+
+
+// =========================================================
+// CSRF STATE
+// =========================================================
+
+let csrfToken = null;
+
+let csrfPromise = null;
+
+
+// =========================================================
+// CLEAR CSRF TOKEN
+// =========================================================
+
+const clearCsrfToken = () => {
+  csrfToken = null;
+};
+
+
+// =========================================================
+// GET CSRF TOKEN
+// =========================================================
+//
+// Only one CSRF request runs at a time.
+//
+// Concurrent POST requests reuse the
+// same pending CSRF promise.
+//
+// =========================================================
+
+const getCsrfToken = () => {
+  if (csrfToken) {
+    return Promise.resolve(csrfToken);
+  }
+
+  if (csrfPromise) {
+    return csrfPromise;
+  }
+
+  csrfPromise = csrfClient
+    .get("/csrf/")
+    .then(({ data }) => {
+      const token = data?.csrfToken;
+
+      if (
+        typeof token !== "string" ||
+        !token.trim()
+      ) {
+        throw new Error(
+          "Django CSRF endpoint token qaytarmadi."
+        );
+      }
+
+      csrfToken = token;
+
+      return token;
+    })
+    .finally(() => {
+      csrfPromise = null;
+    });
+
+  return csrfPromise;
+};
+
+
+// =========================================================
+// UNSAFE HTTP METHODS
+// =========================================================
+//
+// GET, HEAD and OPTIONS do not modify data.
+//
+// POST, PUT, PATCH and DELETE require
+// a valid CSRF token.
+//
+// =========================================================
+
+const isUnsafeMethod = (method) =>
+  ![
+    "get",
+    "head",
+    "options",
+    "trace",
+  ].includes(
+    String(method || "get").toLowerCase()
+  );
+
+
+// =========================================================
+// BACKEND REQUEST VALIDATION
+// =========================================================
+//
+// Never attach our CSRF token to an unrelated
+// third-party origin.
+//
+// =========================================================
+
+const isBackendRequest = (config) => {
+  if (typeof window === "undefined") {
+    return false;
+  }
+
+  try {
+    const expectedOrigin = new URL(
+      BASE_URL,
+      window.location.origin
+    ).origin;
+
+    const requestBaseOrigin = new URL(
+      config.baseURL || BASE_URL,
+      window.location.origin
+    ).origin;
+
+    if (
+      requestBaseOrigin !== expectedOrigin
+    ) {
+      return false;
+    }
+
+    const url = String(
+      config.url || ""
+    );
+
+    if (url.startsWith("//")) {
+      return false;
+    }
+
+    if (
+      /^[a-z][a-z\d+.-]*:\/\//i.test(url)
+    ) {
+      return (
+        new URL(url).origin ===
+        expectedOrigin
+      );
+    }
+
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 
 // =========================================================
 // AUTH ENDPOINTS
@@ -106,6 +277,7 @@ const AUTH_ENDPOINTS = [
   "/users/auth/github/",
 ];
 
+
 // =========================================================
 // LOGIN SUCCESS ENDPOINTS
 // =========================================================
@@ -117,6 +289,7 @@ const AUTH_SUCCESS_ENDPOINTS = [
   "/users/auth/github/",
 ];
 
+
 // =========================================================
 // GET REQUEST PATH
 // =========================================================
@@ -124,10 +297,7 @@ const AUTH_SUCCESS_ENDPOINTS = [
 // Supports:
 // /users/login/
 // /api/users/login/
-// https://domain.com/api/users/login/?next=/
-//
-// Query parameters cannot accidentally
-// trigger an auth endpoint match.
+// https://backend.example/api/users/login/
 //
 // =========================================================
 
@@ -154,6 +324,7 @@ const getRequestPath = (url = "") => {
   }
 };
 
+
 // =========================================================
 // MATCH ENDPOINT
 // =========================================================
@@ -165,9 +336,11 @@ const matchesEndpoint = (
   const path = getRequestPath(url);
 
   return endpoints.some(
-    (endpoint) => path.endsWith(endpoint)
+    (endpoint) =>
+      path.endsWith(endpoint)
   );
 };
+
 
 // =========================================================
 // AUTH ENDPOINT CHECK
@@ -179,6 +352,7 @@ const isAuthEndpoint = (url) =>
     AUTH_ENDPOINTS
   );
 
+
 // =========================================================
 // AUTH SUCCESS CHECK
 // =========================================================
@@ -189,22 +363,20 @@ const isAuthSuccessEndpoint = (url) =>
     AUTH_SUCCESS_ENDPOINTS
   );
 
+
 // =========================================================
-// REFRESH / SESSION STATE
+// JWT REFRESH STATE
 // =========================================================
 //
 // refreshPromise:
-// All concurrent 401 requests await the
-// same refresh instead of sending several
-// independent refresh requests.
+// Prevent multiple concurrent refresh calls.
 //
 // authRevision:
-// Detects requests sent before a successful
-// refresh or login.
+// Detect stale 401 responses.
 //
 // sessionInvalidated:
-// Prevents repeated refresh attempts after
-// the server confirms an invalid session.
+// Avoid repeated refresh attempts after
+// confirmed session expiration.
 //
 // =========================================================
 
@@ -214,19 +386,91 @@ let authRevision = 0;
 
 let sessionInvalidated = false;
 
+
+// =========================================================
+// PREPARE REQUEST
+// =========================================================
+//
+// Called before a request is sent.
+//
+// 1. Preserve auth revision.
+// 2. Skip CSRF for safe methods.
+// 3. Verify request origin.
+// 4. Obtain CSRF token.
+// 5. Add X-CSRFToken header.
+//
+// =========================================================
+
+const prepareRequest = async (config) => {
+  // ================================================
+  // AUTH REVISION
+  // ================================================
+
+  if (
+    config._authRevision === undefined
+  ) {
+    config._authRevision = authRevision;
+  }
+
+  // ================================================
+  // SAFE REQUEST
+  // ================================================
+
+  if (!isUnsafeMethod(config.method)) {
+    return config;
+  }
+
+  // ================================================
+  // BACKEND ORIGIN
+  // ================================================
+
+  if (!isBackendRequest(config)) {
+    return config;
+  }
+
+  // ================================================
+  // CSRF TOKEN
+  // ================================================
+
+  const token = await getCsrfToken();
+
+  // ================================================
+  // ATTACH HEADER
+  // ================================================
+
+  if (!config.headers) {
+    config.headers = {};
+  }
+
+  if (
+    typeof config.headers.set ===
+    "function"
+  ) {
+    config.headers.set(
+      "X-CSRFToken",
+      token
+    );
+  } else {
+    config.headers["X-CSRFToken"] =
+      token;
+  }
+
+  return config;
+};
+
+
 // =========================================================
 // AUTH STORAGE CLEANUP
 // =========================================================
 //
-// Do not call sessionStorage.clear().
-//
-// Other FSociety components may store their
-// own unrelated state there.
+// Do not clear unrelated application storage.
 //
 // =========================================================
 
 const clearLegacyAuthStorage = () => {
-  if (typeof window === "undefined") {
+  if (
+    typeof window === "undefined"
+  ) {
     return;
   }
 
@@ -251,25 +495,20 @@ const clearLegacyAuthStorage = () => {
         storage.removeItem(key);
       }
     } catch {
-      // Storage may be blocked.
+      // Browser storage may be blocked.
     }
   }
 };
 
+
 // =========================================================
-// NOTIFY SESSION LOGOUT
+// NOTIFY SESSION EXPIRED
 // =========================================================
 //
-// App.js already listens for:
+// App.js listens for "auth:logout".
 //
-// window.addEventListener(
-//   "auth:logout",
-//   handler
-// )
-//
-// PrivateRoute handles navigation to Login.
-//
-// No window.location.href reload is needed.
+// Redux and WebSocket cleanup are handled
+// by the application's existing listeners.
 //
 // =========================================================
 
@@ -284,30 +523,30 @@ const notifySessionExpired = () => {
 
   clearLegacyAuthStorage();
 
-  if (typeof window !== "undefined") {
+  clearCsrfToken();
+
+  if (
+    typeof window !== "undefined"
+  ) {
     window.dispatchEvent(
       new Event("auth:logout")
     );
   }
 };
 
+
 // =========================================================
 // REFRESH FAILURE CLASSIFICATION
 // =========================================================
 //
-// 400 / 401 from the refresh endpoint
-// generally indicates an invalid or
-// expired refresh token.
+// Only confirmed invalid sessions trigger
+// application logout.
 //
-// Do not log the user out because of:
-// - Network Error
-// - Request timeout
-// - Server 500 / 502 / 503 / 504
-// - Rate limiting
+// Network errors and 5xx responses must
+// not invalidate the current session.
 //
-// 403 can also be a CSRF or configuration
-// issue, so it is not treated as definitive
-// session expiration here.
+// HTTP 403 can indicate a CSRF failure;
+// do not interpret it as session expiration.
 //
 // =========================================================
 
@@ -317,19 +556,21 @@ const isInvalidRefreshSession = (
   const status =
     error?.response?.status;
 
-  return status === 400 ||
-    status === 401;
+  return (
+    status === 400 ||
+    status === 401
+  );
 };
 
+
 // =========================================================
-// REFRESH SESSION
+// REFRESH JWT SESSION
 // =========================================================
 //
-// Only one refresh request may be in
-// progress at a time.
+// Only one refresh request at a time.
 //
-// Every request waiting for a refresh
-// receives the same promise.
+// The refresh client uses the same
+// CSRF preparation interceptor.
 //
 // =========================================================
 
@@ -352,8 +593,6 @@ const refreshSession = () => {
       {}
     )
     .then((response) => {
-      // New access cookie should now be
-      // available to subsequent requests.
       ++authRevision;
 
       sessionInvalidated = false;
@@ -367,8 +606,6 @@ const refreshSession = () => {
         notifySessionExpired();
       }
 
-      // Preserve the original Axios error
-      // including status, code and response.
       throw error;
     })
     .finally(() => {
@@ -378,35 +615,48 @@ const refreshSession = () => {
   return refreshPromise;
 };
 
+
 // =========================================================
-// REQUEST INTERCEPTOR
+// MAIN REQUEST INTERCEPTOR
 // =========================================================
 //
-// Attach an internal auth revision so that
-// a late 401 response from an older request
-// does not cause a redundant refresh.
+// Applies to:
+// - POST
+// - PUT
+// - PATCH
+// - DELETE
 //
-// Do not change Content-Type or payload.
+// Does not modify request payloads
+// or multipart Content-Type.
 //
 // =========================================================
 
 instance.interceptors.request.use(
-  (config) => {
-    if (
-      config._authRevision === undefined
-    ) {
-      config._authRevision =
-        authRevision;
-    }
+  prepareRequest,
 
-    return config;
-  },
-
-  (error) => Promise.reject(error)
+  (error) =>
+    Promise.reject(error)
 );
 
+
 // =========================================================
-// RESPONSE INTERCEPTOR
+// REFRESH REQUEST INTERCEPTOR
+// =========================================================
+//
+// JWT refresh also uses a POST request.
+//
+// =========================================================
+
+refreshClient.interceptors.request.use(
+  prepareRequest,
+
+  (error) =>
+    Promise.reject(error)
+);
+
+
+// =========================================================
+// MAIN RESPONSE INTERCEPTOR
 // =========================================================
 
 instance.interceptors.response.use(
@@ -418,19 +668,26 @@ instance.interceptors.response.use(
     const url =
       response?.config?.url || "";
 
-    // Login / Register / OAuth success
-    // can establish a new session.
-    //
-    // Re-enable refresh for the new session
-    // after a previous logout.
-    if (isAuthSuccessEndpoint(url)) {
+    // ================================================
+    // LOGIN / REGISTER / OAUTH SUCCESS
+    // ================================================
+
+    if (
+      isAuthSuccessEndpoint(url)
+    ) {
       sessionInvalidated = false;
+
+      // Django may rotate the CSRF secret on login.
+      // Fetch a fresh token for the next unsafe call.
+      clearCsrfToken();
 
       ++authRevision;
     }
 
-    // A successful logout invalidates
-    // the previous browser session.
+    // ================================================
+    // LOGOUT SUCCESS
+    // ================================================
+
     if (
       matchesEndpoint(
         url,
@@ -438,6 +695,8 @@ instance.interceptors.response.use(
       )
     ) {
       sessionInvalidated = true;
+
+      clearCsrfToken();
 
       ++authRevision;
     }
@@ -459,30 +718,25 @@ instance.interceptors.response.use(
     const url =
       originalRequest?.url || "";
 
-    // ===================================================
-    // NO REQUEST CONFIG
-    // ===================================================
+    // ================================================
+    // MISSING REQUEST CONFIG
+    // ================================================
 
     if (!originalRequest) {
       return Promise.reject(error);
     }
 
-    // ===================================================
+    // ================================================
     // ONLY HANDLE HTTP 401
-    // ===================================================
+    // ================================================
 
     if (status !== 401) {
       return Promise.reject(error);
     }
 
-    // ===================================================
+    // ================================================
     // SKIP AUTH ENDPOINTS
-    //
-    // Login errors must reach LoginForm.
-    // Register errors must reach RegisterForm.
-    // OAuth errors must reach SocialCallback.
-    // Logout/refresh must not recurse.
-    // ===================================================
+    // ================================================
 
     if (
       isAuthEndpoint(url)
@@ -490,50 +744,41 @@ instance.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    // ===================================================
-    // OPTIONAL EXPLICIT OPT-OUT
-    // ===================================================
+    // ================================================
+    // EXPLICIT OPT-OUT
+    // ================================================
 
     if (
-      originalRequest.skipAuthRefresh === true
+      originalRequest.skipAuthRefresh ===
+      true
     ) {
       return Promise.reject(error);
     }
 
-    // ===================================================
+    // ================================================
     // DO NOT RETRY TWICE
-    // ===================================================
+    // ================================================
 
     if (
-      originalRequest._retry === true
+      originalRequest._retry ===
+      true
     ) {
       return Promise.reject(error);
     }
 
-    // ===================================================
-    // SESSION ALREADY INVALIDATED
-    // ===================================================
+    // ================================================
+    // INVALIDATED SESSION
+    // ================================================
 
     if (sessionInvalidated) {
       return Promise.reject(error);
     }
 
-    // ===================================================
-    // MARK RETRY
-    // ===================================================
-
     originalRequest._retry = true;
 
-    // ===================================================
-    // LATE 401 RESPONSE
-    //
-    // Another request may have already
-    // refreshed the access token.
-    //
-    // If this request was sent before that
-    // refresh, retry with the new cookie
-    // without refreshing a second time.
-    // ===================================================
+    // ================================================
+    // HANDLE STALE 401
+    // ================================================
 
     const requestRevision =
       originalRequest._authRevision ??
@@ -542,30 +787,27 @@ instance.interceptors.response.use(
     if (
       requestRevision < authRevision
     ) {
-      return instance(originalRequest);
+      return instance(
+        originalRequest
+      );
     }
 
-    // ===================================================
+    // ================================================
     // REFRESH ACCESS TOKEN
-    // ===================================================
+    // ================================================
 
     try {
       await refreshSession();
 
-      // Cookies are automatically sent by
-      // Axios because withCredentials=true.
-      //
-      // Retry original request exactly once.
-      return instance(originalRequest);
+      // Axios sends HttpOnly cookies
+      // because withCredentials is enabled.
+
+      return instance(
+        originalRequest
+      );
     } catch (refreshError) {
-      // If refresh failed with a confirmed
-      // invalid session, notifySessionExpired
-      // has already dispatched auth:logout.
-      //
-      // Temporary network/server failures
-      // do not clear authentication state.
-      //
-      // All callers receive the error.
+      // Preserve error information.
+      // Do not clear auth on network errors.
 
       return Promise.reject(
         refreshError
@@ -573,6 +815,7 @@ instance.interceptors.response.use(
     }
   }
 );
+
 
 // =========================================================
 // EXPORT
