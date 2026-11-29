@@ -1,3 +1,4 @@
+
 import React, {
   memo,
   useCallback,
@@ -17,6 +18,10 @@ import {
   useNavigate,
 } from "react-router-dom";
 
+import {
+  TreePine,
+} from "lucide-react";
+
 // =========================================================
 // NAVBAR COMPONENTS
 // =========================================================
@@ -24,6 +29,10 @@ import {
 import NavbarBrand from "./navbar/NavbarBrand";
 
 import NavbarLinks from "./navbar/NavbarLinks";
+
+import CommunityTreeNavLink, {
+  COMMUNITY_TREE_PATH,
+} from "./navbar/CommunityTreeNavLink";
 
 import NavbarActions from "./navbar/NavbarActions";
 
@@ -69,6 +78,7 @@ import {
 // ├── ChristmasLights
 // ├── NavbarBrand
 // ├── NavbarLinks
+// ├── CommunityTreeNavLink (desktop)
 // ├── NavbarActions
 // │   ├── NavbarCoin
 // │   ├── ThemeToggle
@@ -77,11 +87,15 @@ import {
 // │   └── NavbarUserMenu
 // │
 // ├── MobileNavbarSidebar
+// │   └── Community Tree navigation
+// │
 // └── WinterSettingsSidebar
 //
 // Features:
 //
 // - Responsive navbar
+// - Community Tree desktop/mobile link
+// - No duplicate navigation items
 // - Light / Dark mode
 // - FSociety / Fix Society brand
 // - Mr. Robot-inspired logo glitch
@@ -98,6 +112,7 @@ import {
 // - Keyboard accessibility
 //
 // =========================================================
+
 
 // =========================================================
 // PATH HELPERS
@@ -117,11 +132,51 @@ const normalizePath = (path) => {
   return normalized || "/";
 };
 
+
+// =========================================================
+// COMMUNITY TREE NAVIGATION
+// =========================================================
+//
+// MobileNavbarSidebar expects navigation items with:
+//
+// {
+//   path: string,
+//   text: string,
+//   Icon: React component
+// }
+//
+// Preserve NAV_LINKS from navConfig.
+//
+// If Community Tree already exists in navConfig,
+// do not create a duplicate.
+//
+// =========================================================
+
+const hasCommunityTreeLink = NAV_LINKS.some(
+  (item) =>
+    normalizePath(item.path) ===
+    COMMUNITY_TREE_PATH
+);
+
+const mobileNavLinks = hasCommunityTreeLink
+  ? NAV_LINKS
+  : [
+      ...NAV_LINKS,
+
+      {
+        path: COMMUNITY_TREE_PATH,
+        text: "Community Tree",
+        Icon: TreePine,
+      },
+    ];
+
+
 // =========================================================
 // MAIN COMPONENT
 // =========================================================
 
 function Navbar() {
+
   // =====================================================
   // HOOKS
   // =====================================================
@@ -132,17 +187,21 @@ function Navbar() {
 
   const location = useLocation();
 
+
   // =====================================================
   // AUTH STATE
   // =====================================================
 
-  const isLoggedIn = useSelector((state) =>
-    Boolean(state.auth?.isLoggedIn)
+  const isLoggedIn = useSelector(
+    (state) =>
+      Boolean(state.auth?.isLoggedIn)
   );
 
   const user = useSelector(
-    (state) => state.auth?.user ?? null
+    (state) =>
+      state.auth?.user ?? null
   );
+
 
   // =====================================================
   // LOCAL UI STATE
@@ -155,12 +214,14 @@ function Navbar() {
     setOpenUserMenu,
   ] = useState(false);
 
+
   // NOTIFICATIONS
 
   const [
     openNotifications,
     setOpenNotifications,
   ] = useState(false);
+
 
   // MOBILE NAVIGATION SIDEBAR
 
@@ -169,12 +230,14 @@ function Navbar() {
     setIsMobileMenuOpen,
   ] = useState(false);
 
+
   // WINTER EXPERIENCE SIDEBAR
 
   const [
     isWinterSettingsOpen,
     setIsWinterSettingsOpen,
   ] = useState(false);
+
 
   // =====================================================
   // REFS
@@ -189,6 +252,7 @@ function Navbar() {
   const logoutInFlightRef =
     useRef(false);
 
+
   // =====================================================
   // USER AVATAR
   // =====================================================
@@ -197,6 +261,7 @@ function Navbar() {
     () => getUserAvatarUrl(user),
     [user]
   );
+
 
   // =====================================================
   // ACTIVE ROUTE
@@ -226,7 +291,9 @@ function Navbar() {
         return true;
       }
 
-      // Project detail route
+      // =================================================
+      // PROJECT DETAIL ROUTE
+      // =================================================
 
       if (targetPath === "/projects") {
         return (
@@ -237,7 +304,9 @@ function Navbar() {
         );
       }
 
-      // Problem routes
+      // =================================================
+      // PROBLEM ROUTES
+      // =================================================
 
       if (targetPath === "/problems") {
         return (
@@ -250,7 +319,9 @@ function Navbar() {
         );
       }
 
-      // FCoin history
+      // =================================================
+      // FCOIN HISTORY
+      // =================================================
 
       if (targetPath === "/fcoin") {
         return (
@@ -258,10 +329,14 @@ function Navbar() {
         );
       }
 
+      // Community Tree requires no special condition:
+      // direct/nested route matching already handles it.
+
       return false;
     },
     [currentPath]
   );
+
 
   // =====================================================
   // CLOSE WINTER SETTINGS
@@ -273,6 +348,7 @@ function Navbar() {
     },
     []
   );
+
 
   // =====================================================
   // CLOSE ALL MENUS
@@ -291,6 +367,7 @@ function Navbar() {
     []
   );
 
+
   // =====================================================
   // CLOSE MENUS ON ROUTE CHANGE
   // =====================================================
@@ -304,6 +381,7 @@ function Navbar() {
     closeAllMenus,
   ]);
 
+
   // =====================================================
   // CLICK OUTSIDE
   // =====================================================
@@ -313,7 +391,9 @@ function Navbar() {
       const target =
         event.target;
 
+      // =================================================
       // USER MENU
+      // =================================================
 
       if (
         userMenuRef.current &&
@@ -322,7 +402,9 @@ function Navbar() {
         setOpenUserMenu(false);
       }
 
+      // =================================================
       // NOTIFICATION DROPDOWN
+      // =================================================
 
       if (
         notificationsRef.current &&
@@ -344,6 +426,7 @@ function Navbar() {
       );
     };
   }, []);
+
 
   // =====================================================
   // ESCAPE KEY
@@ -373,6 +456,7 @@ function Navbar() {
     closeAllMenus,
   ]);
 
+
   // =====================================================
   // CLOSE MENUS WHEN AUTH CHANGES
   // =====================================================
@@ -385,6 +469,7 @@ function Navbar() {
     isLoggedIn,
     closeAllMenus,
   ]);
+
 
   // =====================================================
   // LOGOUT
@@ -402,6 +487,7 @@ function Navbar() {
 
       try {
         await AuthService.userLogout();
+
       } catch {
         // Logout API may fail due to a network
         // issue. Do not leave the frontend
@@ -411,6 +497,7 @@ function Navbar() {
         // Do not log full Axios errors,
         // because request configuration
         // may contain sensitive information.
+
       } finally {
         dispatch(logoutUser());
 
@@ -427,6 +514,7 @@ function Navbar() {
       closeAllMenus,
     ]
   );
+
 
   // =====================================================
   // MOBILE MENU TOGGLE
@@ -447,6 +535,7 @@ function Navbar() {
     []
   );
 
+
   // =====================================================
   // WINTER EXPERIENCE TOGGLE
   // =====================================================
@@ -465,6 +554,7 @@ function Navbar() {
     },
     []
   );
+
 
   // =====================================================
   // RENDER
@@ -513,6 +603,7 @@ function Navbar() {
 
         <ChristmasLights />
 
+
         {/* ======================================
             BOTTOM ACCENT LINE
         ====================================== */}
@@ -536,6 +627,7 @@ function Navbar() {
             dark:via-cyan-400/10
           "
         />
+
 
         {/* ======================================
             NAVBAR CONTAINER
@@ -588,6 +680,7 @@ function Navbar() {
 
             <NavbarBrand />
 
+
             {/* ================================
                 DESKTOP NAVIGATION
             ================================ */}
@@ -595,6 +688,26 @@ function Navbar() {
             <NavbarLinks
               isActive={isActive}
             />
+
+
+            {/* ================================
+                COMMUNITY TREE — DESKTOP
+            ================================ */}
+
+            {!hasCommunityTreeLink && (
+              <div
+                className="
+                  hidden
+                  shrink-0
+                  lg:block
+                "
+              >
+                <CommunityTreeNavLink
+                  variant="compact"
+                />
+              </div>
+            )}
+
 
             {/* ================================
                 RIGHT ACTIONS
@@ -609,6 +722,7 @@ function Navbar() {
 
               avatarUrl={avatarUrl}
 
+
               // USER MENU
 
               openUserMenu={openUserMenu}
@@ -618,6 +732,7 @@ function Navbar() {
               }
 
               userMenuRef={userMenuRef}
+
 
               // NOTIFICATIONS
 
@@ -633,6 +748,7 @@ function Navbar() {
                 notificationsRef
               }
 
+
               // WINTER EXPERIENCE
 
               winterSettingsOpen={
@@ -642,6 +758,7 @@ function Navbar() {
               toggleWinterSettings={
                 toggleWinterSettings
               }
+
 
               // MOBILE SIDEBAR
 
@@ -653,6 +770,7 @@ function Navbar() {
                 toggleMobileMenu
               }
 
+
               // LOGOUT
 
               handleLogout={
@@ -662,6 +780,7 @@ function Navbar() {
           </div>
         </div>
       </header>
+
 
       {/* ==========================================
           MOBILE NAVIGATION SIDEBAR
@@ -674,7 +793,7 @@ function Navbar() {
           setIsMobileMenuOpen
         }
 
-        navLinks={NAV_LINKS}
+        navLinks={mobileNavLinks}
 
         isActive={isActive}
 
@@ -689,6 +808,7 @@ function Navbar() {
         }
       />
 
+
       {/* ==========================================
           WINTER SETTINGS SIDEBAR
       ========================================== */}
@@ -701,6 +821,7 @@ function Navbar() {
     </>
   );
 }
+
 
 // =========================================================
 // EXPORT
