@@ -1,6 +1,11 @@
+
 <!DOCTYPE html>
 <html lang="uz" class="scroll-smooth">
 <head>
+    <!-- =========================================
+         FSOCIETY — META CONFIGURATION
+    ========================================== -->
+
     <meta charset="UTF-8" />
 
     <meta
@@ -10,7 +15,7 @@
 
     <meta
         name="description"
-        content="F.Society - Muammolarni yechimga aylantiring"
+        content="FSociety — Muammolarni yechimga aylantiring. Dasturchilar uchun muammolar, yechimlar va hamkorlik platformasi."
     />
 
     <meta
@@ -20,22 +25,31 @@
 
     <meta
         name="color-scheme"
-        content="dark"
+        content="dark light"
     />
 
-    <title>
-        FSociety | Fix Society
-    </title>
+    <!-- =========================================
+         PAGE TITLE
+    ========================================== -->
 
+    <title>FSociety | Fix Society</title>
 
     <!-- =========================================
-         FAVICON
+         FSOCIETY — FAVICON
+
+         Optimized WebP favicon.
+
+         Location:
+         public/images/logo/f_society-navbar.webp
+
+         Apple Touch Icon:
+         PNG fallback for compatibility.
     ========================================== -->
 
     <link
         rel="icon"
-        type="image/png"
-        href="/f_society.png"
+        type="image/webp"
+        href="/images/logo/f_society-navbar.webp"
     />
 
     <link
@@ -43,9 +57,27 @@
         href="/f_society.png"
     />
 
+    <!-- =========================================
+         LOGO LOADING STRATEGY
+
+         Navbar's WebP image is imported directly
+         from src/assets/logo in React components.
+
+         No manual image preload here because
+         Webpack manages imported assets.
+
+         Avoid duplicate image downloads.
+    ========================================== -->
 
     <!-- =========================================
-         PREVENT WHITE FLASH
+         PREVENT INITIAL WHITE FLASH
+
+         React ishga tushguncha sayt
+         qorong'i fon bilan ochiladi.
+
+         React yuklangandan keyin
+         ThemeContext va WinterBackground
+         kerakli fonni boshqaradi.
     ========================================== -->
 
     <style>
@@ -53,27 +85,35 @@
         body,
         #root {
             min-height: 100%;
-            background: #0d1117;
+            background-color: #0d1117;
         }
 
         html {
             color-scheme: dark;
         }
 
+        html:not(.dark) {
+            color-scheme: light;
+        }
+
         body {
             margin: 0;
+            padding: 0;
+        }
+
+        #root {
+            isolation: isolate;
         }
     </style>
 
-
     <!-- =========================================
-         FONT AWESOME
-         TEMPORARY
-         
-         Hozircha qoldiramiz, chunki projectda
-         hali eski fa-* iconlar ishlatilmoqda.
-         
-         Lucide migration tugagach DELETE qilamiz.
+         FONT AWESOME — LEGACY SUPPORT
+
+         Eski fa-* ikonlar hali ishlatilayotgani
+         uchun vaqtincha saqlanadi.
+
+         Lucide migratsiyasi tugagach
+         olib tashlash mumkin.
     ========================================== -->
 
     <link
@@ -85,23 +125,20 @@
     />
 </head>
 
-
 <body>
-
     <!-- =========================================
          JAVASCRIPT DISABLED
     ========================================== -->
 
     <noscript>
-        Ushbu ilovani ishga tushirish uchun JavaScript-ni yoqing.
+        Ushbu ilovani ishga tushirish uchun
+        JavaScript-ni yoqing.
     </noscript>
 
-
     <!-- =========================================
-         REACT ROOT
+         REACT APPLICATION ROOT
     ========================================== -->
 
     <div id="root"></div>
-
 </body>
 </html>

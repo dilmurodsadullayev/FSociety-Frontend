@@ -9,7 +9,19 @@ import {
   Terminal,
 } from "lucide-react";
 
-import FSocietyLogo from "../../../assests/logo/f_society.png";
+// =========================================================
+// FSOCIETY — OPTIMIZED LOGO
+// =========================================================
+//
+// Public WebP asset.
+//
+// File:
+// public/images/logo/f_society.webp
+//
+// No JavaScript import required.
+// =========================================================
+
+const FSOCIETY_LOGO = "/images/logo/f_society.webp";
 
 // =========================================================
 // FSOCIETY — LOGIN HEADER
@@ -19,7 +31,8 @@ import FSocietyLogo from "../../../assests/logo/f_society.png";
 // src/components/auth/login/LoginHeader.jsx
 //
 // Features:
-// - Existing FSociety brand logo
+// - Optimized FSociety WebP logo
+// - Custom logoSrc support
 // - Compact login heading
 // - Light / Dark mode
 // - Tailwind only
@@ -38,7 +51,7 @@ function LoginHeader({
     "Jamiyatga qaytganingiz bilan! " +
     "Hisobingizga kiring va davom eting.",
 
-  logoSrc = FSocietyLogo,
+  logoSrc = FSOCIETY_LOGO,
 
   className = "",
 }) {
@@ -53,7 +66,7 @@ function LoginHeader({
     >
       {/* ======================================
           BRAND
-         ====================================== */}
+      ====================================== */}
 
       <div
         className="
@@ -84,7 +97,10 @@ function LoginHeader({
             motion-reduce:transition-none
           "
         >
-          {/* LOGO */}
+          {/* ==================================
+              LOGO
+          ================================== */}
+
           <span
             className="
               relative
@@ -111,9 +127,11 @@ function LoginHeader({
             <img
               src={logoSrc}
               alt=""
-              width="36"
-              height="36"
+              width={36}
+              height={36}
+              loading="eager"
               decoding="async"
+              draggable={false}
               className="
                 h-9 w-9
                 object-contain
@@ -128,7 +146,10 @@ function LoginHeader({
               "
             />
 
-            {/* BRAND ACCENT */}
+            {/* ==================================
+                BRAND ACCENT
+            ================================== */}
+
             <span
               aria-hidden="true"
               className="
@@ -149,11 +170,17 @@ function LoginHeader({
                 dark:border-[#0b1220]
               "
             >
-              <Terminal size={9} />
+              <Terminal
+                size={9}
+                aria-hidden="true"
+              />
             </span>
           </span>
 
-          {/* BRAND NAME */}
+          {/* ==================================
+              BRAND NAME
+          ================================== */}
+
           <span
             className="
               min-w-0
@@ -180,7 +207,10 @@ function LoginHeader({
             </span>
           </span>
 
-          {/* HOVER INDICATOR */}
+          {/* ==================================
+              HOVER INDICATOR
+          ================================== */}
+
           <ArrowUpRight
             size={14}
             aria-hidden="true"
@@ -206,7 +236,7 @@ function LoginHeader({
 
       {/* ======================================
           LOGIN STATUS BADGE
-         ====================================== */}
+      ====================================== */}
 
       <div
         className="
@@ -249,7 +279,7 @@ function LoginHeader({
 
       {/* ======================================
           PAGE TITLE
-         ====================================== */}
+      ====================================== */}
 
       <h1
         className="
@@ -274,7 +304,7 @@ function LoginHeader({
 
       {/* ======================================
           DESCRIPTION
-         ====================================== */}
+      ====================================== */}
 
       <p
         className="

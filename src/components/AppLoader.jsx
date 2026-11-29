@@ -2,31 +2,36 @@
 import React, { memo } from "react";
 
 import {
-    motion,
-    useReducedMotion,
+  motion,
+  useReducedMotion,
 } from "framer-motion";
-
-// =========================================================
-// FSOCIETY — SHARED BACKGROUND
-// =========================================================
 
 import WinterBackground from "./ui/winter/WinterBackground";
 
 // =========================================================
-// ASSETS
+// FSOCIETY — OPTIMIZED ASSETS
+// =========================================================
+//
+// Public assets are accessed directly by URL.
+//
+// File:
+// public/images/logo/f_society.webp
+//
+// No Webpack import is required.
 // =========================================================
 
-import FSocietyLogo from "../assests/logo/f_society.png";
+const FSOCIETY_LOGO = "/images/logo/f_society.webp";
 
 // =========================================================
 // FSOCIETY — GLOBAL APPLICATION LOADER
+// =========================================================
 //
 // Features:
 //
+// - Optimized WebP logo
 // - Shared WinterBackground
 // - Original PageGridBackground fallback
-// - Winter Forest Background
-// - Light / Dark Mode
+// - Light / Dark mode
 // - Responsive design
 // - Animated outer and inner rings
 // - Animated FSociety logo
@@ -37,1017 +42,929 @@ import FSocietyLogo from "../assests/logo/f_society.png";
 // - React.memo optimization
 // - Reduced-motion accessibility
 //
-// Background:
-// - Default: PageGridBackground
-// - Winter: WinterForestScene
-//
 // No API calls.
 // No timers.
 // No artificial loading delays.
 //
 // =========================================================
 
-
 // =========================================================
 // ANIMATION CONFIGURATION
-//
-// Static constants prevent creating unnecessary
-// animation configuration objects on every render.
 // =========================================================
 
 const OUTER_RING_ANIMATION = {
-    rotate: 360,
+  rotate: 360,
 };
 
 const INNER_RING_ANIMATION = {
-    rotate: -360,
+  rotate: -360,
 };
 
 const OUTER_RING_TRANSITION = {
-    duration: 12,
-    repeat: Infinity,
-    ease: "linear",
+  duration: 12,
+  repeat: Infinity,
+  ease: "linear",
 };
 
 const INNER_RING_TRANSITION = {
-    duration: 6,
-    repeat: Infinity,
-    ease: "linear",
+  duration: 6,
+  repeat: Infinity,
+  ease: "linear",
 };
 
 const LOGO_ANIMATION = {
-    opacity: 1,
-    scale: [1, 1.045, 1],
+  opacity: 1,
+  scale: [1, 1.045, 1],
 };
 
 const LOGO_STATIC_ANIMATION = {
-    opacity: 1,
-    scale: 1,
+  opacity: 1,
+  scale: 1,
 };
 
 const LOGO_INITIAL = {
-    opacity: 0,
-    scale: 0.9,
+  opacity: 0,
+  scale: 0.9,
 };
 
 const LOGO_TRANSITION = {
-    scale: {
-        duration: 3,
-        repeat: Infinity,
-        ease: "easeInOut",
-    },
-
-    opacity: {
-        duration: 0.45,
-        ease: "easeOut",
-    },
+  scale: {
+    duration: 3,
+    repeat: Infinity,
+    ease: "easeInOut",
+  },
+  opacity: {
+    duration: 0.45,
+    ease: "easeOut",
+  },
 };
 
 const STATIC_TRANSITION = {
-    duration: 0,
+  duration: 0,
 };
 
 const SCAN_ANIMATION = {
-    top: ["8%", "92%", "8%"],
+  top: ["8%", "92%", "8%"],
 };
 
 const SCAN_TRANSITION = {
-    duration: 3.5,
-    repeat: Infinity,
-    ease: "easeInOut",
+  duration: 3.5,
+  repeat: Infinity,
+  ease: "easeInOut",
 };
 
 const PROGRESS_INITIAL = {
-    x: "-100%",
+  x: "-100%",
 };
 
 const PROGRESS_ANIMATION = {
-    x: ["-100%", "100%"],
+  x: ["-100%", "100%"],
 };
 
 const PROGRESS_STATIC = {
-    x: "0%",
+  x: "0%",
 };
 
 const PROGRESS_TRANSITION = {
-    duration: 1.8,
-    repeat: Infinity,
-    ease: "easeInOut",
+  duration: 1.8,
+  repeat: Infinity,
+  ease: "easeInOut",
 };
 
 const TEXT_ANIMATION = {
-    opacity: [0.55, 1, 0.55],
+  opacity: [0.55, 1, 0.55],
 };
 
 const TEXT_TRANSITION = {
-    duration: 2.2,
-    repeat: Infinity,
-    ease: "easeInOut",
+  duration: 2.2,
+  repeat: Infinity,
+  ease: "easeInOut",
 };
 
 const TITLE_INITIAL = {
-    opacity: 0,
-    y: 12,
+  opacity: 0,
+  y: 12,
 };
 
 const TITLE_ANIMATION = {
-    opacity: 1,
-    y: 0,
+  opacity: 1,
+  y: 0,
 };
 
 const TITLE_TRANSITION = {
-    duration: 0.55,
-    ease: "easeOut",
+  duration: 0.55,
+  ease: "easeOut",
 };
-
 
 // =========================================================
 // 1. LOADER LOGO
+// =========================================================
 //
 // Preserves:
+//
 // - Outer rotating ring
 // - Inner rotating ring
 // - Glass background
-// - Logo pulse
+// - Logo pulse animation
 // - Scanning line
 // - Bottom system indicator
+//
 // =========================================================
 
 const LoaderLogo = memo(function LoaderLogo({
-    reducedMotion = false,
+  reducedMotion = false,
 }) {
-    return (
-        <div
-            className="
-                relative
-                mx-auto
+  return (
+    <div
+      className="
+        relative
+        mx-auto
+
+        flex
+        h-44
+        w-44
+
+        shrink-0
+
+        items-center
+        justify-center
+
+        sm:h-56
+        sm:w-56
+
+        md:h-60
+        md:w-60
+      "
+    >
+      {/* ======================================
+          OUTER ROTATING RING
+      ====================================== */}
+
+      <motion.div
+        aria-hidden="true"
+        initial={false}
+        animate={
+          reducedMotion
+            ? undefined
+            : OUTER_RING_ANIMATION
+        }
+        transition={
+          reducedMotion
+            ? STATIC_TRANSITION
+            : OUTER_RING_TRANSITION
+        }
+        className="
+          absolute
+          inset-0
+
+          rounded-full
+
+          border-2
+          border-transparent
+
+          border-t-indigo-500/60
+          border-b-cyan-500/40
+
+          dark:border-t-indigo-400/70
+          dark:border-b-cyan-400/50
+        "
+      />
+
+      {/* ======================================
+          OUTER RING DETAIL
+      ====================================== */}
+
+      <div
+        aria-hidden="true"
+        className="
+          absolute
+          inset-2
+
+          rounded-full
+
+          border
+          border-indigo-200/80
+
+          dark:border-indigo-400/15
+        "
+      />
+
+      {/* ======================================
+          INNER ROTATING RING
+      ====================================== */}
+
+      <motion.div
+        aria-hidden="true"
+        initial={false}
+        animate={
+          reducedMotion
+            ? undefined
+            : INNER_RING_ANIMATION
+        }
+        transition={
+          reducedMotion
+            ? STATIC_TRANSITION
+            : INNER_RING_TRANSITION
+        }
+        className="
+          absolute
+          inset-4
+
+          rounded-full
+
+          border-2
+          border-transparent
+
+          border-l-indigo-500
+          border-r-cyan-500
 
-                flex
-                h-44
-                w-44
+          shadow-[0_0_25px_rgba(99,102,241,0.12)]
 
-                shrink-0
+          dark:border-l-indigo-400
+          dark:border-r-cyan-400
 
-                items-center
-                justify-center
+          dark:shadow-[0_0_30px_rgba(99,102,241,0.20)]
+        "
+      />
 
-                sm:h-56
-                sm:w-56
+      {/* ======================================
+          INNER GLASS CIRCLE
+      ====================================== */}
 
-                md:h-60
-                md:w-60
-            "
-        >
+      <div
+        aria-hidden="true"
+        className="
+          absolute
+          inset-[18%]
 
-            {/* ======================================
-                OUTER ROTATING RING
-            ====================================== */}
+          rounded-full
 
-            <motion.div
-                aria-hidden="true"
+          border
+          border-white/90
 
-                initial={false}
+          bg-white/70
 
-                animate={
-                    reducedMotion
-                        ? undefined
-                        : OUTER_RING_ANIMATION
-                }
+          shadow-[0_0_45px_rgba(99,102,241,0.08)]
 
-                transition={
-                    reducedMotion
-                        ? STATIC_TRANSITION
-                        : OUTER_RING_TRANSITION
-                }
+          backdrop-blur-sm
 
-                className="
-                    absolute
-                    inset-0
+          dark:border-white/[0.08]
+          dark:bg-[#101629]/80
 
-                    rounded-full
+          dark:shadow-[0_0_45px_rgba(99,102,241,0.16)]
+        "
+      />
 
-                    border-2
-                    border-transparent
+      {/* ======================================
+          OPTIMIZED FSOCIETY WEBP LOGO
+      ====================================== */}
 
-                    border-t-indigo-500/60
-                    border-b-cyan-500/40
+      <motion.img
+        src={FSOCIETY_LOGO}
+        alt="FSociety logotipi"
 
-                    dark:border-t-indigo-400/70
-                    dark:border-b-cyan-400/50
-                "
-            />
+        width={1536}
+        height={1024}
 
+        loading="eager"
+        decoding="async"
+        fetchPriority="high"
 
-            {/* ======================================
-                OUTER RING DETAIL
-            ====================================== */}
+        draggable={false}
 
-            <div
-                aria-hidden="true"
+        initial={
+          reducedMotion
+            ? false
+            : LOGO_INITIAL
+        }
 
-                className="
-                    absolute
-                    inset-2
+        animate={
+          reducedMotion
+            ? LOGO_STATIC_ANIMATION
+            : LOGO_ANIMATION
+        }
+
+        transition={
+          reducedMotion
+            ? STATIC_TRANSITION
+            : LOGO_TRANSITION
+        }
 
-                    rounded-full
+        className="
+          relative
+          z-10
 
-                    border
-                    border-indigo-200/80
+          h-28
+          w-28
 
-                    dark:border-indigo-400/15
-                "
-            />
+          select-none
 
+          object-contain
 
-            {/* ======================================
-                INNER ROTATING RING
-            ====================================== */}
+          sm:h-36
+          sm:w-36
 
-            <motion.div
-                aria-hidden="true"
+          md:h-40
+          md:w-40
 
-                initial={false}
+          drop-shadow-[0_0_15px_rgba(99,102,241,0.18)]
 
-                animate={
-                    reducedMotion
-                        ? undefined
-                        : INNER_RING_ANIMATION
-                }
+          dark:drop-shadow-[0_0_20px_rgba(99,102,241,0.28)]
+        "
+      />
 
-                transition={
-                    reducedMotion
-                        ? STATIC_TRANSITION
-                        : INNER_RING_TRANSITION
-                }
+      {/* ======================================
+          SCANNING LINE
+      ====================================== */}
 
-                className="
-                    absolute
-                    inset-4
+      <div
+        aria-hidden="true"
+        className="
+          pointer-events-none
 
-                    rounded-full
+          absolute
+          inset-[18%]
+          z-20
 
-                    border-2
-                    border-transparent
+          overflow-hidden
 
-                    border-l-indigo-500
-                    border-r-cyan-500
+          rounded-full
+        "
+      >
+        <motion.div
+          initial={false}
+          animate={
+            reducedMotion
+              ? undefined
+              : SCAN_ANIMATION
+          }
+          transition={
+            reducedMotion
+              ? STATIC_TRANSITION
+              : SCAN_TRANSITION
+          }
+          className="
+            absolute
+            left-[10%]
+            right-[10%]
+            top-[8%]
 
-                    shadow-[0_0_25px_rgba(99,102,241,0.12)]
+            h-px
 
-                    dark:border-l-indigo-400
-                    dark:border-r-cyan-400
+            bg-gradient-to-r
 
-                    dark:shadow-[0_0_30px_rgba(99,102,241,0.20)]
-                "
-            />
+            from-transparent
+            via-indigo-500/75
+            to-transparent
 
+            shadow-[0_0_12px_rgba(99,102,241,0.55)]
 
-            {/* ======================================
-                INNER GLASS CIRCLE
-            ====================================== */}
+            dark:via-cyan-400/70
+          "
+        />
+      </div>
 
-            <div
-                aria-hidden="true"
+      {/* ======================================
+          BOTTOM SYSTEM INDICATOR
+      ====================================== */}
 
-                className="
-                    absolute
-                    inset-[18%]
+      <div
+        aria-hidden="true"
+        className="
+          absolute
+          -bottom-3
 
-                    rounded-full
+          flex
+          items-center
+          gap-2
+        "
+      >
+        <span
+          className="
+            h-1.5
+            w-1.5
 
-                    border
-                    border-white/90
+            rounded-full
 
-                    bg-white/70
+            bg-indigo-500
 
-                    shadow-[0_0_45px_rgba(99,102,241,0.08)]
+            dark:bg-indigo-400
+          "
+        />
 
-                    backdrop-blur-sm
+        <span
+          className="
+            h-1
+            w-8
 
-                    dark:border-white/[0.08]
-                    dark:bg-[#101629]/80
+            rounded-full
 
-                    dark:shadow-[0_0_45px_rgba(99,102,241,0.16)]
-                "
-            />
+            bg-gradient-to-r
 
+            from-indigo-500/60
+            to-cyan-500/60
+          "
+        />
 
-            {/* ======================================
-                CENTER LOGO
-            ====================================== */}
+        <span
+          className="
+            h-1.5
+            w-1.5
 
-            <motion.img
-                src={FSocietyLogo}
+            rounded-full
 
-                alt="FSociety logotipi"
+            bg-cyan-500
 
-                draggable={false}
-
-                initial={
-                    reducedMotion
-                        ? false
-                        : LOGO_INITIAL
-                }
-
-                animate={
-                    reducedMotion
-                        ? LOGO_STATIC_ANIMATION
-                        : LOGO_ANIMATION
-                }
-
-                transition={
-                    reducedMotion
-                        ? STATIC_TRANSITION
-                        : LOGO_TRANSITION
-                }
-
-                className="
-                    relative
-                    z-10
-
-                    h-28
-                    w-28
-
-                    select-none
-
-                    object-contain
-
-                    sm:h-36
-                    sm:w-36
-
-                    md:h-40
-                    md:w-40
-
-                    drop-shadow-[0_0_15px_rgba(99,102,241,0.18)]
-
-                    dark:drop-shadow-[0_0_20px_rgba(99,102,241,0.28)]
-                "
-            />
-
-
-            {/* ======================================
-                SCANNING LINE
-            ====================================== */}
-
-            <div
-                aria-hidden="true"
-
-                className="
-                    pointer-events-none
-
-                    absolute
-                    inset-[18%]
-
-                    z-20
-
-                    overflow-hidden
-
-                    rounded-full
-                "
-            >
-                <motion.div
-                    initial={false}
-
-                    animate={
-                        reducedMotion
-                            ? undefined
-                            : SCAN_ANIMATION
-                    }
-
-                    transition={
-                        reducedMotion
-                            ? STATIC_TRANSITION
-                            : SCAN_TRANSITION
-                    }
-
-                    className="
-                        absolute
-                        left-[10%]
-                        right-[10%]
-                        top-[8%]
-
-                        h-px
-
-                        bg-gradient-to-r
-
-                        from-transparent
-                        via-indigo-500/75
-                        to-transparent
-
-                        shadow-[0_0_12px_rgba(99,102,241,0.55)]
-
-                        dark:via-cyan-400/70
-                    "
-                />
-            </div>
-
-
-            {/* ======================================
-                BOTTOM INDICATOR
-            ====================================== */}
-
-            <div
-                aria-hidden="true"
-
-                className="
-                    absolute
-                    -bottom-3
-
-                    flex
-                    items-center
-                    gap-2
-                "
-            >
-                <span
-                    className="
-                        h-1.5
-                        w-1.5
-
-                        rounded-full
-
-                        bg-indigo-500
-
-                        dark:bg-indigo-400
-                    "
-                />
-
-                <span
-                    className="
-                        h-1
-                        w-8
-
-                        rounded-full
-
-                        bg-gradient-to-r
-
-                        from-indigo-500/60
-                        to-cyan-500/60
-                    "
-                />
-
-                <span
-                    className="
-                        h-1.5
-                        w-1.5
-
-                        rounded-full
-
-                        bg-cyan-500
-
-                        dark:bg-cyan-400
-                    "
-                />
-            </div>
-
-        </div>
-    );
+            dark:bg-cyan-400
+          "
+        />
+      </div>
+    </div>
+  );
 });
-
 
 // =========================================================
 // 2. LOADER TEXT
+// =========================================================
 //
 // Preserves:
+//
 // - FSociety system label
 // - Animated brand title
 // - Initializing system scan
 // - Loading description
+//
 // =========================================================
 
 const LoaderText = memo(function LoaderText({
-    reducedMotion = false,
+  reducedMotion = false,
 }) {
-    return (
-        <div
-            className="
-                mt-10
+  return (
+    <div
+      className="
+        mt-10
 
-                w-full
+        w-full
 
-                text-center
+        text-center
 
-                sm:mt-12
-            "
+        sm:mt-12
+      "
+    >
+      {/* ======================================
+          SYSTEM LABEL
+      ====================================== */}
+
+      <p
+        className="
+          mb-4
+
+          font-mono
+          text-[10px]
+          font-black
+
+          uppercase
+
+          tracking-[0.16em]
+
+          text-indigo-700
+
+          sm:text-xs
+
+          dark:text-indigo-300
+        "
+      >
+        fsociety://system.init
+      </p>
+
+      {/* ======================================
+          ANIMATED BRAND TITLE
+      ====================================== */}
+
+      <motion.h1
+        initial={
+          reducedMotion
+            ? false
+            : TITLE_INITIAL
+        }
+        animate={TITLE_ANIMATION}
+        transition={
+          reducedMotion
+            ? STATIC_TRANSITION
+            : TITLE_TRANSITION
+        }
+        className="
+          font-black
+
+          text-3xl
+
+          uppercase
+          italic
+
+          tracking-[0.12em]
+
+          text-slate-900
+
+          sm:text-4xl
+          sm:tracking-[0.16em]
+
+          md:text-5xl
+
+          dark:text-white
+        "
+      >
+        F.
+
+        <span
+          className="
+            bg-gradient-to-r
+
+            from-indigo-600
+            via-violet-600
+            to-cyan-600
+
+            bg-clip-text
+            text-transparent
+
+            dark:from-indigo-400
+            dark:via-violet-400
+            dark:to-cyan-400
+          "
         >
+          Society
+        </span>
+      </motion.h1>
 
-            {/* ======================================
-                SYSTEM LABEL
-            ====================================== */}
+      {/* ======================================
+          SYSTEM MESSAGE
+      ====================================== */}
 
-            <p
-                className="
-                    mb-4
+      <motion.p
+        initial={false}
+        animate={
+          reducedMotion
+            ? undefined
+            : TEXT_ANIMATION
+        }
+        transition={
+          reducedMotion
+            ? STATIC_TRANSITION
+            : TEXT_TRANSITION
+        }
+        className="
+          mx-auto
+          mt-5
 
-                    font-mono
-                    text-[10px]
-                    font-black
+          max-w-sm
 
-                    uppercase
+          font-mono
 
-                    tracking-[0.16em]
+          text-[11px]
+          font-semibold
 
-                    text-indigo-700
+          uppercase
 
-                    sm:text-xs
+          tracking-[0.10em]
 
-                    dark:text-indigo-300
-                "
-            >
-                fsociety://system.init
-            </p>
+          text-indigo-700
 
+          sm:text-sm
 
-            {/* ======================================
-                BRAND TITLE
-            ====================================== */}
+          dark:text-indigo-300
+        "
+      >
+        Initializing system scan...
+      </motion.p>
 
-            <motion.h1
-                initial={
-                    reducedMotion
-                        ? false
-                        : TITLE_INITIAL
-                }
+      {/* ======================================
+          DESCRIPTION
+      ====================================== */}
 
-                animate={TITLE_ANIMATION}
+      <p
+        className="
+          mx-auto
+          mt-3
 
-                transition={
-                    reducedMotion
-                        ? STATIC_TRANSITION
-                        : TITLE_TRANSITION
-                }
+          max-w-xs
 
-                className="
-                    font-black
+          text-xs
+          leading-6
 
-                    text-3xl
+          text-slate-600
 
-                    uppercase
-                    italic
+          sm:text-sm
 
-                    tracking-[0.12em]
-
-                    text-slate-900
-
-                    sm:text-4xl
-                    sm:tracking-[0.16em]
-
-                    md:text-5xl
-
-                    dark:text-white
-                "
-            >
-                F.
-
-                <span
-                    className="
-                        bg-gradient-to-r
-
-                        from-indigo-600
-                        via-violet-600
-                        to-cyan-600
-
-                        bg-clip-text
-                        text-transparent
-
-                        dark:from-indigo-400
-                        dark:via-violet-400
-                        dark:to-cyan-400
-                    "
-                >
-                    Society
-                </span>
-            </motion.h1>
-
-
-            {/* ======================================
-                SYSTEM MESSAGE
-            ====================================== */}
-
-            <motion.p
-                initial={false}
-
-                animate={
-                    reducedMotion
-                        ? undefined
-                        : TEXT_ANIMATION
-                }
-
-                transition={
-                    reducedMotion
-                        ? STATIC_TRANSITION
-                        : TEXT_TRANSITION
-                }
-
-                className="
-                    mx-auto
-                    mt-5
-
-                    max-w-sm
-
-                    font-mono
-
-                    text-[11px]
-                    font-semibold
-
-                    uppercase
-
-                    tracking-[0.10em]
-
-                    text-indigo-700
-
-                    sm:text-sm
-
-                    dark:text-indigo-300
-                "
-            >
-                Initializing system scan...
-            </motion.p>
-
-
-            {/* ======================================
-                DESCRIPTION
-            ====================================== */}
-
-            <p
-                className="
-                    mx-auto
-                    mt-3
-
-                    max-w-xs
-
-                    text-xs
-                    leading-6
-
-                    text-slate-600
-
-                    sm:text-sm
-
-                    dark:text-slate-400
-                "
-            >
-                FSociety tizimi yuklanmoqda.
-                Iltimos, biroz kuting.
-            </p>
-
-        </div>
-    );
+          dark:text-slate-400
+        "
+      >
+        FSociety tizimi yuklanmoqda.
+        Iltimos, biroz kuting.
+      </p>
+    </div>
+  );
 });
-
 
 // =========================================================
 // 3. LOADING PROGRESS
+// =========================================================
 //
 // Indeterminate progress indicator.
 //
 // Does not represent a real download percentage.
+//
 // =========================================================
 
 const LoaderProgress = memo(function LoaderProgress({
-    reducedMotion = false,
+  reducedMotion = false,
 }) {
-    return (
-        <div
-            className="
-                mx-auto
-                mt-7
+  return (
+    <div
+      className="
+        mx-auto
+        mt-7
 
-                w-full
-                max-w-64
+        w-full
+        max-w-64
 
-                sm:max-w-72
-            "
+        sm:max-w-72
+      "
+    >
+      {/* ======================================
+          PROGRESS TRACK
+      ====================================== */}
+
+      <div
+        role="progressbar"
+        aria-label="FSociety yuklanmoqda"
+        className="
+          relative
+
+          h-1.5
+          w-full
+
+          overflow-hidden
+
+          rounded-full
+
+          border
+          border-indigo-200
+
+          bg-slate-200/80
+
+          dark:border-white/[0.09]
+          dark:bg-white/[0.06]
+        "
+      >
+        {/* ==================================
+            PROGRESS ANIMATION
+        ================================== */}
+
+        <motion.div
+          initial={
+            reducedMotion
+              ? false
+              : PROGRESS_INITIAL
+          }
+          animate={
+            reducedMotion
+              ? PROGRESS_STATIC
+              : PROGRESS_ANIMATION
+          }
+          transition={
+            reducedMotion
+              ? STATIC_TRANSITION
+              : PROGRESS_TRANSITION
+          }
+          className="
+            h-full
+            w-full
+
+            bg-gradient-to-r
+
+            from-transparent
+            via-indigo-500
+            to-transparent
+
+            dark:via-indigo-400
+          "
+        />
+      </div>
+
+      {/* ======================================
+          PROGRESS LABELS
+      ====================================== */}
+
+      <div
+        aria-hidden="true"
+        className="
+          mt-3
+
+          flex
+          items-center
+          justify-between
+
+          font-mono
+          text-[10px]
+
+          uppercase
+          tracking-wider
+
+          text-slate-500
+
+          dark:text-slate-400
+        "
+      >
+        <span>
+          System startup
+        </span>
+
+        <span
+          className="
+            text-indigo-600
+
+            dark:text-indigo-400
+          "
         >
-
-            {/* ======================================
-                PROGRESS TRACK
-            ====================================== */}
-
-            <div
-                role="progressbar"
-
-                aria-label="FSociety yuklanmoqda"
-
-                className="
-                    relative
-
-                    h-1.5
-                    w-full
-
-                    overflow-hidden
-
-                    rounded-full
-
-                    border
-                    border-indigo-200
-
-                    bg-slate-200/80
-
-                    dark:border-white/[0.09]
-                    dark:bg-white/[0.06]
-                "
-            >
-
-                {/* ==================================
-                    PROGRESS ANIMATION
-                ================================== */}
-
-                <motion.div
-                    initial={
-                        reducedMotion
-                            ? false
-                            : PROGRESS_INITIAL
-                    }
-
-                    animate={
-                        reducedMotion
-                            ? PROGRESS_STATIC
-                            : PROGRESS_ANIMATION
-                    }
-
-                    transition={
-                        reducedMotion
-                            ? STATIC_TRANSITION
-                            : PROGRESS_TRANSITION
-                    }
-
-                    className="
-                        h-full
-                        w-full
-
-                        bg-gradient-to-r
-
-                        from-transparent
-                        via-indigo-500
-                        to-transparent
-
-                        dark:via-indigo-400
-                    "
-                />
-
-            </div>
-
-
-            {/* ======================================
-                PROGRESS LABELS
-            ====================================== */}
-
-            <div
-                aria-hidden="true"
-
-                className="
-                    mt-3
-
-                    flex
-                    items-center
-                    justify-between
-
-                    font-mono
-                    text-[10px]
-
-                    uppercase
-                    tracking-wider
-
-                    text-slate-500
-
-                    dark:text-slate-400
-                "
-            >
-                <span>
-                    System startup
-                </span>
-
-                <span
-                    className="
-                        text-indigo-600
-
-                        dark:text-indigo-400
-                    "
-                >
-                    Loading...
-                </span>
-            </div>
-
-        </div>
-    );
+          Loading...
+        </span>
+      </div>
+    </div>
+  );
 });
-
 
 // =========================================================
 // 4. DECORATIVE BINARY CODE
 // =========================================================
 
 const LoaderBinary = memo(function LoaderBinary() {
-    return (
-        <p
-            aria-hidden="true"
+  return (
+    <p
+      aria-hidden="true"
+      className="
+        mx-auto
+        mt-12
 
-            className="
-                mx-auto
-                mt-12
+        hidden
 
-                hidden
+        max-w-2xl
 
-                max-w-2xl
+        select-none
 
-                select-none
+        break-all
 
-                break-all
+        text-center
 
-                text-center
+        font-mono
+        text-[10px]
 
-                font-mono
-                text-[10px]
+        leading-6
 
-                leading-6
+        tracking-wider
 
-                tracking-wider
+        text-indigo-600/25
 
-                text-indigo-600/25
+        sm:block
 
-                sm:block
-
-                dark:text-indigo-400/20
-            "
-        >
-            01010100 01101000 01100101 00100000
-            01110111 01101111 01110010 01101100
-            01100100 00100000 01101001 01110011
-            00100000 01101111 01110101 01110010
-            01110011
-        </p>
-    );
+        dark:text-indigo-400/20
+      "
+    >
+      01010100 01101000 01100101 00100000
+      01110111 01101111 01110010 01101100
+      01100100 00100000 01101001 01110011
+      00100000 01101111 01110101 01110010
+      01110011
+    </p>
+  );
 });
-
 
 // =========================================================
 // 5. MAIN APPLICATION LOADER
+// =========================================================
 //
 // Shared background:
 //
-// Default:
-// - Original PageGridBackground
+// - WinterBackground
+// - PageGridBackground fallback when winter is disabled
 //
-// Winter:
-// - Snow-covered pine trees
-// - Snow accumulation
-// - Digital blueprint grid
-// - Northern lights
-// - 2026 -> 2027 Mr. Robot glitch
-//
-// All loader content stays above the background.
+// All loader content stays above background.
 //
 // =========================================================
 
 const AppLoader = () => {
+  // =======================================================
+  // REDUCED MOTION
+  // =======================================================
 
-    // =====================================================
-    // REDUCED MOTION
-    // =====================================================
+  const reducedMotion = Boolean(
+    useReducedMotion()
+  );
 
-    const reducedMotion = Boolean(
-        useReducedMotion()
-    );
+  // =======================================================
+  // RENDER
+  // =======================================================
 
+  return (
+    <main
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+      aria-label="FSociety yuklanmoqda"
+      className="
+        relative
+        isolate
 
-    // =====================================================
-    // RENDER
-    // =====================================================
+        flex
 
-    return (
-        <main
-            role="status"
+        min-h-screen
+        min-h-[100dvh]
 
-            aria-live="polite"
+        w-full
+        min-w-0
 
-            aria-busy="true"
+        items-center
+        justify-center
 
-            aria-label="FSociety yuklanmoqda"
+        overflow-x-hidden
 
-            className="
-                relative
-                isolate
+        bg-[#edf4ff]
 
-                flex
+        px-4
+        py-10
 
-                min-h-screen
-                min-h-[100dvh]
+        text-slate-900
 
-                w-full
-                min-w-0
+        sm:px-6
+        sm:py-12
 
-                items-center
-                justify-center
+        dark:bg-[#060b15]
+        dark:text-white
+      "
+    >
+      {/* ======================================
+          SHARED WINTER / DEFAULT BACKGROUND
+      ====================================== */}
 
-                overflow-x-hidden
+      <WinterBackground
+        showMonogram
+        showCubes
+      />
 
-                bg-[#edf4ff]
+      {/* ======================================
+          LOADER CONTENT
+      ====================================== */}
 
-                px-4
-                py-10
+      <div
+        className="
+          relative
+          z-10
 
-                text-slate-900
+          mx-auto
 
-                sm:px-6
-                sm:py-12
+          flex
 
-                dark:bg-[#060b15]
-                dark:text-white
-            "
-        >
+          w-full
+          min-w-0
+          max-w-2xl
 
-            {/* ======================================
-                SHARED WINTER / DEFAULT BACKGROUND
+          flex-col
 
-                Default:
-                PageGridBackground
+          items-center
+          justify-center
+        "
+      >
+        {/* ==================================
+            ANIMATED FSOCIETY LOGO
+        ================================== */}
 
-                Winter:
-                WinterForestScene
+        <LoaderLogo
+          reducedMotion={reducedMotion}
+        />
 
-                Controlled by NewYearContext.
+        {/* ==================================
+            BRAND AND LOADING TEXT
+        ================================== */}
 
-                - winterBackgroundEnabled
-                - snowfallEnabled
+        <LoaderText
+          reducedMotion={reducedMotion}
+        />
 
-                The original PageGridBackground
-                remains unchanged.
-            ====================================== */}
+        {/* ==================================
+            LOADING PROGRESS
+        ================================== */}
 
-            <WinterBackground
-                showMonogram
-                showCubes
-            />
+        <LoaderProgress
+          reducedMotion={reducedMotion}
+        />
 
+        {/* ==================================
+            BINARY CODE DECORATION
+        ================================== */}
 
-            {/* ======================================
-                LOADER CONTENT
-
-                relative z-10:
-                Keeps content above background.
-
-                max-w-2xl:
-                Responsive content container.
-            ====================================== */}
-
-            <div
-                className="
-                    relative
-                    z-10
-
-                    mx-auto
-
-                    flex
-
-                    w-full
-                    min-w-0
-                    max-w-2xl
-
-                    flex-col
-
-                    items-center
-                    justify-center
-                "
-            >
-
-                {/* ==================================
-                    ANIMATED FSOCIETY LOGO
-                ================================== */}
-
-                <LoaderLogo
-                    reducedMotion={reducedMotion}
-                />
-
-
-                {/* ==================================
-                    BRAND AND LOADING TEXT
-                ================================== */}
-
-                <LoaderText
-                    reducedMotion={reducedMotion}
-                />
-
-
-                {/* ==================================
-                    LOADING PROGRESS
-                ================================== */}
-
-                <LoaderProgress
-                    reducedMotion={reducedMotion}
-                />
-
-
-                {/* ==================================
-                    BINARY CODE DECORATION
-                ================================== */}
-
-                <LoaderBinary />
-
-            </div>
-
-        </main>
-    );
+        <LoaderBinary />
+      </div>
+    </main>
+  );
 };
-
 
 // =========================================================
 // EXPORT

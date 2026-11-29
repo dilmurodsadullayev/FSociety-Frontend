@@ -10,10 +10,16 @@ import {
 } from "lucide-react";
 
 // =========================================================
-// FSOCIETY — BRAND LOGO
+// FSOCIETY — OPTIMIZED WEBP LOGO
+// =========================================================
+//
+// File:
+// public/images/logo/f_society.webp
+//
+// Public assets do not require JavaScript imports.
 // =========================================================
 
-import FSocietyLogo from "../../../assests/logo/f_society.png";
+const FSOCIETY_LOGO = "/images/logo/f_society.webp";
 
 // =========================================================
 // FSOCIETY — REGISTER HEADER
@@ -23,13 +29,17 @@ import FSocietyLogo from "../../../assests/logo/f_society.png";
 // src/components/auth/register/RegisterHeader.jsx
 //
 // Features:
-// - Existing FSociety logo
+// - Optimized FSociety WebP logo
+// - Custom logoSrc support
 // - Light / Dark mode
 // - Tailwind CSS only
 // - Responsive 320px+
 // - Accessible brand navigation
 // - Compact register heading
 // - No API / Redux dependencies
+//
+// Visual consistency:
+// LoginHeader + AuthPageLayout
 //
 // =========================================================
 
@@ -40,7 +50,7 @@ function RegisterHeader({
     "Jamiyatimizga xush kelibsiz! " +
     "Dasturchilar hamjamiyatiga qo‘shiling.",
 
-  logoSrc = FSocietyLogo,
+  logoSrc = FSOCIETY_LOGO,
 
   className = "",
 }) {
@@ -49,13 +59,12 @@ function RegisterHeader({
       className={`
         relative w-full
         min-w-0 text-center
-
         ${className}
       `}
     >
       {/* ==========================================
           BRAND
-         ========================================== */}
+      ========================================== */}
 
       <div
         className="
@@ -86,13 +95,15 @@ function RegisterHeader({
             motion-reduce:transition-none
           "
         >
-          {/* LOGO */}
+          {/* ==================================
+              LOGO
+          ================================== */}
+
           <span
             className="
               relative flex
               h-11 w-11
               shrink-0
-
               items-center
               justify-center
 
@@ -111,9 +122,11 @@ function RegisterHeader({
             <img
               src={logoSrc}
               alt=""
-              width="36"
-              height="36"
+              width={36}
+              height={36}
+              loading="eager"
               decoding="async"
+              draggable={false}
               className="
                 h-9 w-9
                 object-contain
@@ -128,15 +141,18 @@ function RegisterHeader({
               "
             />
 
-            {/* SMALL DECORATION */}
+            {/* ==================================
+                SMALL DECORATION
+            ================================== */}
+
             <span
               aria-hidden="true"
               className="
                 absolute -right-1 -top-1
 
                 flex h-4 w-4
-
-                items-center justify-center
+                items-center
+                justify-center
 
                 rounded-full
                 border-2 border-white
@@ -147,11 +163,17 @@ function RegisterHeader({
                 dark:border-[#0b1220]
               "
             >
-              <Sparkles size={8} />
+              <Sparkles
+                size={8}
+                aria-hidden="true"
+              />
             </span>
           </span>
 
-          {/* BRAND NAME */}
+          {/* ==================================
+              BRAND NAME
+          ================================== */}
+
           <span
             className="
               min-w-0
@@ -162,7 +184,6 @@ function RegisterHeader({
               tracking-[-0.06em]
 
               text-slate-950
-
               dark:text-white
 
               sm:text-[23px]
@@ -179,12 +200,16 @@ function RegisterHeader({
             </span>
           </span>
 
+          {/* ==================================
+              HOVER INDICATOR
+          ================================== */}
+
           <ArrowUpRight
             size={14}
+            aria-hidden="true"
             className="
               shrink-0
               text-slate-400
-
               opacity-0
 
               transition-all
@@ -197,14 +222,13 @@ function RegisterHeader({
 
               motion-reduce:transition-none
             "
-            aria-hidden="true"
           />
         </Link>
       </div>
 
       {/* ==========================================
           EYEBROW
-         ========================================== */}
+      ========================================== */}
 
       <div
         className="
@@ -250,7 +274,7 @@ function RegisterHeader({
 
       {/* ==========================================
           TITLE
-         ========================================== */}
+      ========================================== */}
 
       <h1
         className="
@@ -267,7 +291,6 @@ function RegisterHeader({
           tracking-[-0.035em]
 
           text-slate-950
-
           dark:text-white
         "
       >
@@ -276,7 +299,7 @@ function RegisterHeader({
 
       {/* ==========================================
           DESCRIPTION
-         ========================================== */}
+      ========================================== */}
 
       <p
         className="
@@ -289,7 +312,6 @@ function RegisterHeader({
           leading-5
 
           text-slate-600
-
           dark:text-slate-400
 
           sm:text-[13px]

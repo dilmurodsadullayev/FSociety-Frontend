@@ -1,3 +1,4 @@
+
 import React, {
     memo,
     useCallback,
@@ -10,23 +11,31 @@ import {
 
 import NavbarLogoGlitch from "./NavbarLogoGlitch";
 
-import FSocietyLogo from "../../assests/logo/f_society.png";
+// =========================================================
+// FSOCIETY — NAVBAR BRAND CONFIGURATION
+// =========================================================
+
+const DEFAULT_LOGO =
+    "/images/logo/f_society-navbar.webp";
 
 // =========================================================
 // FSOCIETY — NAVBAR BRAND
 // =========================================================
 //
 // Features:
+// - Optimized WebP logo
 // - Bigger logo and text
 // - Hover text swap: FSociety -> Fix Society
 // - Mr. Robot vibe glitch logo
 // - Responsive
 // - Accessible home link
+// - Dark / Light mode
+//
 // =========================================================
 
 function NavbarBrand({
     className = "",
-    logoSrc = FSocietyLogo,
+    logoSrc = DEFAULT_LOGO,
     showText = true,
 }) {
     // =====================================================
@@ -94,6 +103,7 @@ function NavbarBrand({
             {/* ======================================
                 LOGO
                ====================================== */}
+
             <NavbarLogoGlitch
                 active={isGlitchActive}
                 logoSrc={logoSrc}
@@ -111,6 +121,7 @@ function NavbarBrand({
             {/* ======================================
                 BRAND TEXT
                ====================================== */}
+
             {showText && (
                 <div
                     className="
@@ -123,6 +134,7 @@ function NavbarBrand({
                     "
                 >
                     {/* Top mini label */}
+
                     <span
                         className="
                             mb-1
@@ -142,6 +154,7 @@ function NavbarBrand({
                     </span>
 
                     {/* Main brand swap */}
+
                     <div
                         className="
                             relative
@@ -151,6 +164,7 @@ function NavbarBrand({
                         "
                     >
                         {/* Default text */}
+
                         <span
                             className={`
                                 absolute
@@ -191,6 +205,7 @@ function NavbarBrand({
                         </span>
 
                         {/* Hover text */}
+
                         <span
                             className={`
                                 absolute
@@ -224,6 +239,7 @@ function NavbarBrand({
                             >
                                 Fix
                             </span>
+
                             <span className="ml-1">
                                 Society
                             </span>
@@ -231,6 +247,7 @@ function NavbarBrand({
                     </div>
 
                     {/* Sub text */}
+
                     <span
                         className="
                             mt-1

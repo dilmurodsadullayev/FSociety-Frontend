@@ -6,7 +6,18 @@ import {
   useReducedMotion,
 } from "framer-motion";
 
-import FSocietyLogo from "../../assests/logo/f_society.png";
+// =========================================================
+// FSOCIETY — OPTIMIZED WEBP LOGO
+// =========================================================
+//
+// Location:
+// public/images/logo/f_society-navbar.webp
+//
+// Public asset — no JavaScript import required.
+// =========================================================
+
+const FSOCIETY_LOGO =
+  "/images/logo/f_society-navbar.webp";
 
 // =========================================================
 // FSOCIETY — NAVBAR LOGO GLITCH
@@ -32,9 +43,12 @@ import FSocietyLogo from "../../assests/logo/f_society.png";
 // Desktop: 40x40
 //
 // Supports:
+// - Optimized WebP logo
+// - Custom logoSrc prop
 // - Dark / Light mode
 // - Reduced motion accessibility
 // - Mouse and keyboard activation
+//
 // =========================================================
 
 // =========================================================
@@ -288,7 +302,7 @@ const flashVariants = {
 
 function NavbarLogoGlitch({
   active = false,
-  logoSrc = FSocietyLogo,
+  logoSrc = FSOCIETY_LOGO,
   className = "",
 }) {
   // =====================================================
@@ -350,11 +364,16 @@ function NavbarLogoGlitch({
     >
       {/* ======================================
           BASE LOGO
-         ====================================== */}
+      ====================================== */}
 
       <motion.img
         src={logoSrc}
         alt=""
+        width={32}
+        height={32}
+        loading="eager"
+        decoding="async"
+        fetchPriority="high"
         draggable={false}
         variants={imageVariants}
         className="
@@ -371,7 +390,7 @@ function NavbarLogoGlitch({
 
       {/* ======================================
           CYAN RGB SLICE
-         ====================================== */}
+      ====================================== */}
 
       <span
         className="
@@ -386,6 +405,10 @@ function NavbarLogoGlitch({
         <motion.img
           src={logoSrc}
           alt=""
+          width={32}
+          height={32}
+          loading="eager"
+          decoding="async"
           draggable={false}
           variants={cyanVariants}
           style={{
@@ -407,7 +430,7 @@ function NavbarLogoGlitch({
 
       {/* ======================================
           RED RGB SLICE
-         ====================================== */}
+      ====================================== */}
 
       <span
         className="
@@ -422,6 +445,10 @@ function NavbarLogoGlitch({
         <motion.img
           src={logoSrc}
           alt=""
+          width={32}
+          height={32}
+          loading="eager"
+          decoding="async"
           draggable={false}
           variants={redVariants}
           style={{
@@ -443,7 +470,7 @@ function NavbarLogoGlitch({
 
       {/* ======================================
           CRT INTERFERENCE
-         ====================================== */}
+      ====================================== */}
 
       <motion.span
         variants={scanlineVariants}
@@ -466,7 +493,7 @@ function NavbarLogoGlitch({
 
       {/* ======================================
           SIGNAL DISTORTION BAR
-         ====================================== */}
+      ====================================== */}
 
       <motion.span
         variants={signalVariants}
@@ -490,7 +517,7 @@ function NavbarLogoGlitch({
 
       {/* ======================================
           SCREEN FLASH
-         ====================================== */}
+      ====================================== */}
 
       <motion.span
         variants={flashVariants}
@@ -508,7 +535,7 @@ function NavbarLogoGlitch({
 
       {/* ======================================
           CORNER STATUS PIXEL
-         ====================================== */}
+      ====================================== */}
 
       <span
         className="
