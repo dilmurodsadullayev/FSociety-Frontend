@@ -26,7 +26,17 @@ import {
 } from "./notificationUtils";
 
 // =========================================================
-// NOTIFICATION ITEM
+// FSOCIETY — NOTIFICATION ITEM
+// =========================================================
+//
+// Internal links:
+// - React Router
+//
+// Django Admin links:
+// - Native anchor
+// - New browser tab
+// - noopener noreferrer
+//
 // =========================================================
 
 const NotificationItem = ({
@@ -49,11 +59,35 @@ const NotificationItem = ({
             ? sender.username.trim()
             : "";
 
-    const avatarUrl = sender.image || sender.avatar || sender.image_url;
+    const avatarUrl =
+        sender.image ||
+        sender.avatar ||
+        sender.image_url;
+
+    // =====================================================
+    // NOTIFICATION DESTINATION
+    // =====================================================
 
     const notificationUrl = getNotificationUrl(
         notification
     );
+
+    const isExternalLink =
+        /^https?:\/\//i.test(notificationUrl);
+
+    const Navigation = isExternalLink
+        ? "a"
+        : Link;
+
+    const navigationProps = isExternalLink
+        ? {
+            href: notificationUrl,
+            target: "_blank",
+            rel: "noopener noreferrer",
+        }
+        : {
+            to: notificationUrl,
+        };
 
     const message = getNotificationText(
         notification
@@ -79,7 +113,7 @@ const NotificationItem = ({
             notification?.id &&
             isUnread
         ) {
-            onMarkRead(notification.id);
+            onMarkRead?.(notification.id);
         }
 
         onClose?.();
@@ -90,8 +124,8 @@ const NotificationItem = ({
     // =====================================================
 
     return (
-        <Link
-            to={notificationUrl}
+        <Navigation
+            {...navigationProps}
             onClick={handleClick}
             className={`
                 group
@@ -441,7 +475,7 @@ const NotificationItem = ({
                     </div>
                 </div>
             </div>
-        </Link>
+        </Navigation>
     );
 };
 

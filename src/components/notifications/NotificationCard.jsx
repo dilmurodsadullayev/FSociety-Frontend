@@ -2,11 +2,26 @@
 // src/components/notifications/NotificationCard.jsx
 
 import React, { memo } from "react";
-import { Link } from "react-router-dom";
-import { motion, useReducedMotion } from "framer-motion";
-import { Check, Clock3, Coins, UserRound } from "lucide-react";
 
-import { timeUntilDeadline } from "../../utils/timeUntilDeadline";
+import {
+    Link,
+} from "react-router-dom";
+
+import {
+    motion,
+    useReducedMotion,
+} from "framer-motion";
+
+import {
+    Check,
+    Clock3,
+    Coins,
+    UserRound,
+} from "lucide-react";
+
+import {
+    timeUntilDeadline,
+} from "../../utils/timeUntilDeadline";
 
 import {
     formatNotificationDateTime,
@@ -25,8 +40,30 @@ import {
 
 import PublicFramedAvatar from "../ui/PublicFramedAvatar";
 
+
 // =========================================================
-// NOTIFICATION TYPE COLORS — LIGHT / DARK MODE
+// FSOCIETY — NOTIFICATION CARD
+// =========================================================
+//
+// Features:
+// - Full Notifications page
+// - Internal navigation via React Router
+// - Django Admin links via native anchor
+// - New-tab external navigation
+// - Mark as read
+// - Public avatar frames
+// - FCoin amounts
+// - Problem deadlines
+// - Framer Motion animations
+// - Reduced-motion support
+// - Light and dark themes
+// - Responsive layout
+//
+// =========================================================
+
+
+// =========================================================
+// NOTIFICATION TYPE COLORS
 // =========================================================
 
 const TYPE_TONES = Object.freeze({
@@ -71,6 +108,7 @@ const TYPE_TONES = Object.freeze({
         "dark:!text-indigo-300",
 });
 
+
 // =========================================================
 // CARD ANIMATIONS
 // =========================================================
@@ -104,13 +142,15 @@ const CARD_VARIANTS = {
     },
 };
 
+
 // =========================================================
-// FULL COIN NUMBER FORMATTER
+// FULL FCoin FORMATTER
+// =========================================================
 //
-// 1000 → 1 000
-// 1250000 → 1 250 000
+// 1000 -> 1 000
+// 1250000 -> 1 250 000
 //
-// Never abbreviate transaction values.
+// Never abbreviate coin transaction values.
 // =========================================================
 
 const formatFullCoinAmount = (value) => {
@@ -126,6 +166,7 @@ const formatFullCoinAmount = (value) => {
         .format(number)
         .replace(/,/g, " ");
 };
+
 
 // =========================================================
 // NOTIFICATION CARD
@@ -146,35 +187,100 @@ const NotificationCard = ({
 
     const sender = notification?.sender || {};
 
-    const senderUsername = getSenderUsername(sender);
+    const senderUsername = getSenderUsername(
+        sender
+    );
 
-    const frameUsername = typeof sender === "string"
-        ? sender.trim()
-        : typeof sender.username === "string"
-            ? sender.username.trim()
-            : "";
+    const frameUsername =
+        typeof sender === "string"
+            ? sender.trim()
+            : typeof sender.username === "string"
+                ? sender.username.trim()
+                : "";
 
     const senderImage =
-        sender.image || sender.avatar || sender.image_url || getUserAvatarUrl(sender);
+        sender.image ||
+        sender.avatar ||
+        sender.image_url ||
+        getUserAvatarUrl(sender);
 
-    const meta = getNotificationMeta(notification);
+    const meta = getNotificationMeta(
+        notification
+    );
 
     const Icon = meta.Icon;
 
-    const type = getNotificationType(notification);
+    const type = getNotificationType(
+        notification
+    );
 
-    const tone = TYPE_TONES[type] || TYPE_TONES.info;
+    // =====================================================
+    // CATEGORY TONE
+    // =====================================================
+    //
+    // Community Tree notifications use the "info"
+    // content type in Django, but their visual
+    // status may be approved or hidden.
+    //
+    // The metadata helper returns the appropriate
+    // solution/problem tone for these statuses.
+    //
+    // =====================================================
 
-    const message = getNotificationText(notification);
+    const tone =
+        TYPE_TONES[meta.type || type] ||
+        TYPE_TONES.info;
+
+    const message = getNotificationText(
+        notification
+    );
+
+    // =====================================================
+    // DESTINATION
+    // =====================================================
 
     const url = getNotificationUrl(
         notification,
         currentUser?.username
     );
 
-    const coins = getNotificationCoins(notification);
+    // External Django Admin URL:
+    // - Native anchor
+    // - New tab
+    //
+    // Internal FSociety URL:
+    // - React Router
+    // - No page reload
 
-    const deadline = getNotificationDeadline(notification);
+    const isExternalUrl =
+        /^https?:\/\//i.test(url);
+
+    const NotificationNavigation =
+        isExternalUrl
+            ? "a"
+            : Link;
+
+    const navigationProps = isExternalUrl
+        ? {
+            href: url,
+            target: "_blank",
+            rel: "noopener noreferrer",
+        }
+        : {
+            to: url,
+        };
+
+    // =====================================================
+    // COINS AND DEADLINES
+    // =====================================================
+
+    const coins = getNotificationCoins(
+        notification
+    );
+
+    const deadline = getNotificationDeadline(
+        notification
+    );
 
     const hasCoins =
         coins !== null &&
@@ -182,6 +288,10 @@ const NotificationCard = ({
         Number(coins) > 0;
 
     const hasDeadline = Boolean(deadline);
+
+    // =====================================================
+    // NOTIFICATION ID
+    // =====================================================
 
     const notificationId = notification?.id;
 
@@ -195,7 +305,7 @@ const NotificationCard = ({
         typeof onMarkRead === "function";
 
     // =====================================================
-    // MARK NOTIFICATION AS READ
+    // MARK AS READ
     // =====================================================
 
     const handleMarkRead = (event) => {
@@ -219,9 +329,6 @@ const NotificationCard = ({
 
     // =====================================================
     // CARD SURFACE
-    //
-    // Stronger opacity prevents the winter background
-    // from reducing notification readability.
     // =====================================================
 
     const cardSurface = isUnread
@@ -308,8 +415,8 @@ const NotificationCard = ({
             <div
                 aria-hidden="true"
                 className="
-                    pointer-events-none absolute inset-0
-                    z-0
+                    pointer-events-none
+                    absolute inset-0 z-0
                 "
             >
                 <div
@@ -370,15 +477,17 @@ const NotificationCard = ({
             <div
                 aria-hidden="true"
                 className={`
-                    pointer-events-none absolute inset-0
-                    z-0
+                    pointer-events-none
+                    absolute inset-0 z-0
 
                     bg-gradient-to-r
                     ${meta.glow}
-                    via-transparent to-transparent
+                    via-transparent
+                    to-transparent
 
                     opacity-[0.04]
-                    transition-opacity duration-300
+                    transition-opacity
+                    duration-300
 
                     group-hover:opacity-[0.10]
 
@@ -396,7 +505,8 @@ const NotificationCard = ({
                     relative z-10 flex min-w-0
                     flex-col gap-4 p-4
 
-                    sm:flex-row sm:items-start sm:p-5
+                    sm:flex-row sm:items-start
+                    sm:p-5
                 "
             >
                 {/* =====================================
@@ -405,8 +515,10 @@ const NotificationCard = ({
 
                 <div
                     className="
-                        relative inline-flex h-[84px] w-[84px] shrink-0
-                        items-center justify-center
+                        relative inline-flex
+                        h-[84px] w-[84px]
+                        shrink-0 items-center
+                        justify-center
                     "
                 >
                     <PublicFramedAvatar
@@ -415,7 +527,9 @@ const NotificationCard = ({
                         displayName={senderUsername}
                         className="h-14 w-14"
                         plainClassName="rounded-2xl border-2 border-white dark:border-slate-600"
-                        showFrame={Boolean(frameUsername)}
+                        showFrame={Boolean(
+                            frameUsername
+                        )}
                         loading="lazy"
                     />
 
@@ -424,9 +538,11 @@ const NotificationCard = ({
                     <div
                         aria-hidden="true"
                         className={`
-                            absolute z-20 -bottom-1.5 -right-1.5
+                            absolute z-20
+                            -bottom-1.5 -right-1.5
 
-                            grid h-8 w-8 place-items-center
+                            grid h-8 w-8
+                            place-items-center
 
                             rounded-xl border-2
                             border-white shadow-md
@@ -452,8 +568,8 @@ const NotificationCard = ({
                 ====================================== */}
 
                 <div className="min-w-0 flex-1">
-                    <Link
-                        to={url}
+                    <NotificationNavigation
+                        {...navigationProps}
                         onClick={handleOpen}
                         className="
                             block min-w-0 rounded-lg
@@ -472,28 +588,41 @@ const NotificationCard = ({
 
                         <div
                             className="
-                                flex min-w-0 items-start
-                                justify-between gap-3
+                                flex min-w-0
+                                items-start
+                                justify-between
+                                gap-3
                             "
                         >
-                            <div className="min-w-0 flex-1">
+                            <div
+                                className="
+                                    min-w-0 flex-1
+                                "
+                            >
                                 {/* TYPE / STATUS BADGES */}
 
                                 <div
                                     className="
-                                        mb-2 flex flex-wrap
-                                        items-center gap-2
+                                        mb-2 flex
+                                        flex-wrap
+                                        items-center
+                                        gap-2
                                     "
                                 >
                                     <span
                                         className={`
-                                            inline-flex max-w-full
-                                            items-center rounded-full
+                                            inline-flex
+                                            max-w-full
+                                            items-center
+                                            rounded-full
 
-                                            border px-2.5 py-1
+                                            border
+                                            px-2.5 py-1
 
-                                            font-mono text-[9px]
-                                            font-extrabold uppercase
+                                            font-mono
+                                            text-[9px]
+                                            font-extrabold
+                                            uppercase
                                             tracking-[0.08em]
 
                                             shadow-sm
@@ -508,18 +637,20 @@ const NotificationCard = ({
                                     {isUnread && (
                                         <span
                                             className="
-                                                rounded-full border
+                                                rounded-full
+                                                border
                                                 border-indigo-300
 
                                                 bg-indigo-100
                                                 px-2.5 py-1
 
-                                                font-mono text-[9px]
-                                                font-extrabold uppercase
+                                                font-mono
+                                                text-[9px]
+                                                font-extrabold
+                                                uppercase
                                                 tracking-[0.08em]
 
                                                 text-indigo-800
-
                                                 shadow-sm
 
                                                 dark:border-indigo-400/35
@@ -536,10 +667,13 @@ const NotificationCard = ({
 
                                 <p
                                     className="
-                                        break-words text-[14px]
-                                        font-bold leading-6
+                                        break-words
+                                        text-[14px]
+                                        font-bold
+                                        leading-6
 
                                         text-slate-900
+
                                         transition-colors
 
                                         group-hover:text-indigo-950
@@ -552,6 +686,18 @@ const NotificationCard = ({
                                 >
                                     {message}
                                 </p>
+
+                                {isExternalUrl && (
+                                    <span
+                                        className="
+                                            sr-only
+                                        "
+                                    >
+                                        Admin sahifasi
+                                        yangi tabda
+                                        ochiladi.
+                                    </span>
+                                )}
                             </div>
 
                             {/* UNREAD DOT */}
@@ -560,9 +706,11 @@ const NotificationCard = ({
                                 <span
                                     aria-hidden="true"
                                     className="
-                                        mt-2 h-2.5 w-2.5 shrink-0
+                                        mt-2 h-2.5
+                                        w-2.5 shrink-0
 
-                                        rounded-full bg-indigo-600
+                                        rounded-full
+                                        bg-indigo-600
 
                                         shadow-[0_0_12px_rgba(79,70,229,0.45)]
 
@@ -579,10 +727,14 @@ const NotificationCard = ({
 
                         <div
                             className="
-                                mt-3 flex min-w-0 flex-wrap
-                                items-center gap-x-4 gap-y-2
+                                mt-3 flex
+                                min-w-0 flex-wrap
+                                items-center
 
-                                text-[11px] font-bold
+                                gap-x-4 gap-y-2
+
+                                text-[11px]
+                                font-bold
 
                                 text-slate-600
                                 dark:text-slate-300
@@ -592,8 +744,10 @@ const NotificationCard = ({
 
                             <span
                                 className="
-                                    inline-flex min-w-0
-                                    max-w-full items-center gap-1.5
+                                    inline-flex
+                                    min-w-0 max-w-full
+                                    items-center
+                                    gap-1.5
                                 "
                             >
                                 <UserRound
@@ -618,10 +772,13 @@ const NotificationCard = ({
                             {hasCoins && (
                                 <span
                                     className="
-                                        inline-flex min-w-0
-                                        items-center gap-1.5
+                                        inline-flex
+                                        min-w-0
+                                        items-center
+                                        gap-1.5
 
-                                        font-mono font-extrabold
+                                        font-mono
+                                        font-extrabold
                                         text-amber-700
 
                                         dark:text-amber-300
@@ -636,10 +793,13 @@ const NotificationCard = ({
 
                                     <span
                                         className="
-                                            break-all tabular-nums
+                                            break-all
+                                            tabular-nums
                                         "
                                     >
-                                        {formatFullCoinAmount(coins)} FCoin
+                                        {formatFullCoinAmount(
+                                            coins
+                                        )} FCoin
                                     </span>
                                 </span>
                             )}
@@ -649,8 +809,10 @@ const NotificationCard = ({
                             {hasDeadline && (
                                 <span
                                     className="
-                                        inline-flex min-w-0
-                                        items-center gap-1.5
+                                        inline-flex
+                                        min-w-0
+                                        items-center
+                                        gap-1.5
 
                                         font-bold
                                         text-red-700
@@ -666,7 +828,9 @@ const NotificationCard = ({
                                     />
 
                                     <span>
-                                        {timeUntilDeadline(deadline)}
+                                        {timeUntilDeadline(
+                                            deadline
+                                        )}
                                     </span>
                                 </span>
                             )}
@@ -682,7 +846,9 @@ const NotificationCard = ({
                                 undefined
                             }
                             className="
-                                mt-3 block font-mono text-[10px]
+                                mt-3 block
+                                font-mono
+                                text-[10px]
                                 font-semibold
 
                                 text-slate-500
@@ -693,14 +859,14 @@ const NotificationCard = ({
                                 notification?.created_at
                             )}
                         </time>
-                    </Link>
+                    </NotificationNavigation>
                 </div>
 
                 {/* =====================================
                     MARK AS READ BUTTON
 
-                    This stays outside Link to avoid
-                    nested interactive controls.
+                    Keep this outside the navigation
+                    link to avoid nested controls.
                 ====================================== */}
 
                 {isUnread && (
@@ -709,24 +875,26 @@ const NotificationCard = ({
                         onClick={handleMarkRead}
                         disabled={!canMarkRead}
                         title="O‘qildi deb belgilash"
-                        aria-label="
-                            Bildirishnomani o‘qildi deb belgilash
-                        "
+                        aria-label="Bildirishnomani o‘qildi deb belgilash"
                         className="
-                            inline-flex min-h-9 shrink-0
-                            items-center justify-center gap-1.5
-                            self-start rounded-xl border
+                            inline-flex min-h-9
+                            shrink-0 items-center
+                            justify-center gap-1.5
+                            self-start rounded-xl
+                            border
 
                             border-emerald-300
                             bg-emerald-50
                             px-3 py-2
 
-                            text-[11px] font-extrabold
+                            text-[11px]
+                            font-extrabold
                             text-emerald-800
 
                             shadow-sm
 
-                            transition-all duration-200
+                            transition-all
+                            duration-200
 
                             hover:-translate-y-0.5
                             hover:border-emerald-400

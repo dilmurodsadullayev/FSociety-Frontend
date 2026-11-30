@@ -9,6 +9,7 @@ import {
     MessageSquareText,
     Newspaper,
     Star,
+    TreePine,
 } from "lucide-react";
 
 import PlaceholderUserImage from "../../../assests/userImage.jpeg";
@@ -136,10 +137,77 @@ export const formatDateTime = (value) => {
 };
 
 // =========================================================
+// COMMUNITY TREE MODERATION LINKS
+// =========================================================
+//
+// Django Admin route:
+// /empire/community_tree/treeornament/ID/change/
+//
+// Never open an arbitrary URL from metadata.
+// Use only the expected Django Admin path.
+//
+// =========================================================
+
+const COMMUNITY_TREE_ADMIN_PATH =
+    /^\/empire\/community_tree\/treeornament\/[1-9]\d*\/change\/?$/;
+
+const TREE_ADMIN_SOURCES = new Set([
+    "community_tree_ornament_created",
+    "community_tree_ornament_updated",
+]);
+
+const getCommunityTreeUrl = (notification) => {
+    const metadata = notification?.metadata;
+
+    if (metadata?.category !== "community_tree") {
+        return null;
+    }
+
+    const adminPath = metadata?.admin_change_path;
+
+    // =====================================================
+    // ADMIN MODERATION REQUEST
+    // =====================================================
+
+    if (
+        TREE_ADMIN_SOURCES.has(metadata?.source) &&
+        typeof adminPath === "string" &&
+        COMMUNITY_TREE_ADMIN_PATH.test(adminPath)
+    ) {
+        try {
+            const backend = new URL(
+                normalizeBaseUrl(BACKEND_URL)
+            );
+
+            if (
+                backend.protocol === "https:" ||
+                backend.protocol === "http:"
+            ) {
+                return `${backend.origin}${adminPath}`;
+            }
+        } catch (_error) {
+            // Safe fallback below.
+        }
+    }
+
+    // =====================================================
+    // OWNER MODERATION RESULT / FALLBACK
+    // =====================================================
+
+    return "/community-tree";
+};
+
+// =========================================================
 // NOTIFICATION URL
 // =========================================================
 
 export const getNotificationUrl = (notification) => {
+    const treeUrl = getCommunityTreeUrl(notification);
+
+    if (treeUrl) {
+        return treeUrl;
+    }
+
     const type = getContentType(notification);
     const objectId = notification?.object_id;
 
@@ -190,81 +258,96 @@ export const getNotificationUrl = (notification) => {
 
 // =========================================================
 // TYPE COLORS
-//
-// All classes are literal Tailwind classes.
-// Dark and Light styles are defined separately.
 // =========================================================
 
 const TYPE_META = {
     problem: {
         Icon: AlertTriangle,
         label: "Problem",
-        iconBox: "border-red-400/25 bg-red-500/10 text-red-700 dark:text-red-300",
-        pill: "border-red-400/25 bg-red-500/[0.07] text-red-700 dark:text-red-300",
+        iconBox:
+            "border-red-400/25 bg-red-500/10 text-red-700 dark:text-red-300",
+        pill:
+            "border-red-400/25 bg-red-500/[0.07] text-red-700 dark:text-red-300",
         glow: "from-red-500/[0.10]",
     },
 
     solution: {
         Icon: CheckCircle2,
         label: "Yechim",
-        iconBox: "border-emerald-400/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-        pill: "border-emerald-400/25 bg-emerald-500/[0.07] text-emerald-700 dark:text-emerald-300",
+        iconBox:
+            "border-emerald-400/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+        pill:
+            "border-emerald-400/25 bg-emerald-500/[0.07] text-emerald-700 dark:text-emerald-300",
         glow: "from-emerald-500/[0.10]",
     },
 
     coin: {
         Icon: Coins,
         label: "FCoin",
-        iconBox: "border-amber-400/25 bg-amber-500/10 text-amber-800 dark:text-amber-300",
-        pill: "border-amber-400/25 bg-amber-500/[0.07] text-amber-800 dark:text-amber-300",
+        iconBox:
+            "border-amber-400/25 bg-amber-500/10 text-amber-800 dark:text-amber-300",
+        pill:
+            "border-amber-400/25 bg-amber-500/[0.07] text-amber-800 dark:text-amber-300",
         glow: "from-amber-500/[0.10]",
     },
 
     post: {
         Icon: Newspaper,
         label: "Post",
-        iconBox: "border-violet-400/25 bg-violet-500/10 text-violet-700 dark:text-violet-300",
-        pill: "border-violet-400/25 bg-violet-500/[0.07] text-violet-700 dark:text-violet-300",
+        iconBox:
+            "border-violet-400/25 bg-violet-500/10 text-violet-700 dark:text-violet-300",
+        pill:
+            "border-violet-400/25 bg-violet-500/[0.07] text-violet-700 dark:text-violet-300",
         glow: "from-violet-500/[0.10]",
     },
 
     task: {
         Icon: ListChecks,
         label: "Task",
-        iconBox: "border-blue-400/25 bg-blue-500/10 text-blue-700 dark:text-blue-300",
-        pill: "border-blue-400/25 bg-blue-500/[0.07] text-blue-700 dark:text-blue-300",
+        iconBox:
+            "border-blue-400/25 bg-blue-500/10 text-blue-700 dark:text-blue-300",
+        pill:
+            "border-blue-400/25 bg-blue-500/[0.07] text-blue-700 dark:text-blue-300",
         glow: "from-blue-500/[0.10]",
     },
 
     star: {
         Icon: Star,
         label: "Star",
-        iconBox: "border-yellow-400/25 bg-yellow-500/10 text-yellow-800 dark:text-yellow-300",
-        pill: "border-yellow-400/25 bg-yellow-500/[0.07] text-yellow-800 dark:text-yellow-300",
+        iconBox:
+            "border-yellow-400/25 bg-yellow-500/10 text-yellow-800 dark:text-yellow-300",
+        pill:
+            "border-yellow-400/25 bg-yellow-500/[0.07] text-yellow-800 dark:text-yellow-300",
         glow: "from-yellow-500/[0.10]",
     },
 
     badge: {
         Icon: Award,
         label: "Badge",
-        iconBox: "border-orange-400/25 bg-orange-500/10 text-orange-800 dark:text-orange-300",
-        pill: "border-orange-400/25 bg-orange-500/[0.07] text-orange-800 dark:text-orange-300",
+        iconBox:
+            "border-orange-400/25 bg-orange-500/10 text-orange-800 dark:text-orange-300",
+        pill:
+            "border-orange-400/25 bg-orange-500/[0.07] text-orange-800 dark:text-orange-300",
         glow: "from-orange-500/[0.10]",
     },
 
     feedback: {
         Icon: MessageSquareText,
         label: "Feedback",
-        iconBox: "border-cyan-400/25 bg-cyan-500/10 text-cyan-700 dark:text-cyan-300",
-        pill: "border-cyan-400/25 bg-cyan-500/[0.07] text-cyan-700 dark:text-cyan-300",
+        iconBox:
+            "border-cyan-400/25 bg-cyan-500/10 text-cyan-700 dark:text-cyan-300",
+        pill:
+            "border-cyan-400/25 bg-cyan-500/[0.07] text-cyan-700 dark:text-cyan-300",
         glow: "from-cyan-500/[0.10]",
     },
 
     info: {
         Icon: Info,
         label: "Info",
-        iconBox: "border-indigo-400/25 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300",
-        pill: "border-indigo-400/25 bg-indigo-500/[0.07] text-indigo-700 dark:text-indigo-300",
+        iconBox:
+            "border-indigo-400/25 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300",
+        pill:
+            "border-indigo-400/25 bg-indigo-500/[0.07] text-indigo-700 dark:text-indigo-300",
         glow: "from-indigo-500/[0.10]",
     },
 };
@@ -275,6 +358,46 @@ const TYPE_META = {
 
 export const getNotificationMeta = (notification) => {
     const type = getContentType(notification);
+
+    // =====================================================
+    // COMMUNITY TREE
+    // =====================================================
+
+    if (notification?.metadata?.category === "community_tree") {
+        const status =
+            notification?.metadata?.moderation_status;
+
+        const source =
+            notification?.metadata?.source;
+
+        if (source === "community_tree_moderation_result") {
+            if (status === "approved") {
+                return {
+                    ...TYPE_META.solution,
+                    Icon: TreePine,
+                    label: "Bezak tasdiqlandi",
+                };
+            }
+
+            if (status === "hidden") {
+                return {
+                    ...TYPE_META.problem,
+                    Icon: TreePine,
+                    label: "Bezak yashirildi",
+                };
+            }
+        }
+
+        return {
+            ...TYPE_META.info,
+            Icon: TreePine,
+            label: "Archa moderatsiyasi",
+        };
+    }
+
+    // =====================================================
+    // FEEDBACK
+    // =====================================================
 
     if (type === "feedback") {
         const status =
@@ -305,6 +428,30 @@ export const getNotificationMeta = (notification) => {
 export const getNotificationText = (notification) => {
     if (notification?.message) {
         return notification.message;
+    }
+
+    // =====================================================
+    // COMMUNITY TREE
+    // =====================================================
+
+    if (notification?.metadata?.category === "community_tree") {
+        const status =
+            notification?.metadata?.moderation_status;
+
+        const source =
+            notification?.metadata?.source;
+
+        if (source === "community_tree_moderation_result") {
+            if (status === "approved") {
+                return "Archadagi bezagingiz tasdiqlandi.";
+            }
+
+            if (status === "hidden") {
+                return "Archadagi bezagingiz yashirildi.";
+            }
+        }
+
+        return "Yangi archa bezagi tekshiruvni kutmoqda.";
     }
 
     const type = getContentType(notification);

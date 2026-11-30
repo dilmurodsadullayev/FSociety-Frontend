@@ -1,3 +1,4 @@
+
 import {
     AlertTriangle,
     Award,
@@ -11,6 +12,7 @@ import {
     ListChecks,
     Newspaper,
     Star,
+    TreePine,
 } from "lucide-react";
 
 import {
@@ -18,6 +20,24 @@ import {
 } from "../services/config";
 
 import PlaceholderUserImage from "../assests/userImage.jpeg";
+
+
+// =========================================================
+// FSOCIETY — NOTIFICATION UTILITIES
+// =========================================================
+//
+// Includes:
+// - Notification filters
+// - Avatar URLs
+// - Sender helpers
+// - Type metadata
+// - Community Tree moderation notifications
+// - Safe Django Admin navigation
+// - Existing notification destinations
+// - Date formatting
+// - Sorting, filtering, and counters
+//
+// =========================================================
 
 
 // =========================================================
@@ -46,13 +66,11 @@ export const NOTIFICATION_FILTERS = [
         label: "Hammasi",
         Icon: Layers,
     },
-
     {
         key: "unread",
         label: "O‘qilmagan",
         Icon: Bell,
     },
-
     {
         key: "read",
         label: "O‘qilgan",
@@ -65,24 +83,14 @@ export const NOTIFICATION_FILTERS = [
 // NORMALIZE BASE URL
 // =========================================================
 
-export const normalizeBaseUrl = (
-    url
-) => {
+export const normalizeBaseUrl = (url) => {
     if (!url) {
-        return (
-            typeof window !== "undefined"
-                ? window.location.origin
-                : ""
-        );
+        return typeof window !== "undefined"
+            ? window.location.origin
+            : "";
     }
 
-
-    return String(
-        url
-    ).replace(
-        /\/+$/,
-        ""
-    );
+    return String(url).replace(/\/+$/, "");
 };
 
 
@@ -98,66 +106,36 @@ export const getAbsoluteImageUrl = (
         return fallback;
     }
 
-
-    const value =
-        String(
-            image
-        ).trim();
-
+    const value = String(image).trim();
 
     if (!value) {
         return fallback;
     }
 
+    // Already an absolute URL.
 
-    // =====================================================
-    // ABSOLUTE HTTP URL
-    // =====================================================
+    if (/^https?:\/\//i.test(value)) {
+        return value;
+    }
+
+    // Browser-generated URL.
 
     if (
-        /^https?:\/\//i.test(
-            value
-        )
+        value.startsWith("blob:") ||
+        value.startsWith("data:")
     ) {
         return value;
     }
 
+    // Backend media URL.
 
-    // =====================================================
-    // BROWSER GENERATED URL
-    // =====================================================
+    const baseUrl = normalizeBaseUrl(BACKEND_URL);
 
-    if (
-        value.startsWith(
-            "blob:"
-        ) ||
-        value.startsWith(
-            "data:"
-        )
-    ) {
-        return value;
-    }
+    const path = value.startsWith("/")
+        ? value
+        : `/${value}`;
 
-
-    // =====================================================
-    // BACKEND MEDIA URL
-    // =====================================================
-
-    const baseUrl =
-        normalizeBaseUrl(
-            BACKEND_URL
-        );
-
-
-    const path =
-        value.startsWith("/")
-            ? value
-            : `/${value}`;
-
-
-    return (
-        `${baseUrl}${path}`
-    );
+    return `${baseUrl}${path}`;
 };
 
 
@@ -165,21 +143,14 @@ export const getAbsoluteImageUrl = (
 // SENDER USERNAME
 // =========================================================
 
-export const getSenderUsername = (
-    sender
-) => {
+export const getSenderUsername = (sender) => {
     if (!sender) {
         return "FSociety";
     }
 
-
-    if (
-        typeof sender ===
-        "string"
-    ) {
+    if (typeof sender === "string") {
         return sender;
     }
-
 
     return (
         sender.username ||
@@ -195,13 +166,10 @@ export const getSenderUsername = (
 // NOTIFICATION TYPE
 // =========================================================
 
-export const getNotificationType = (
-    notification
-) => {
+export const getNotificationType = (notification) => {
     if (!notification) {
         return "info";
     }
-
 
     const candidates = [
         notification.content_type,
@@ -210,20 +178,83 @@ export const getNotificationType = (
         notification.type,
     ];
 
-
-    const foundType =
-        candidates.find(
-            (type) =>
-                VALID_NOTIFICATION_TYPES.includes(
-                    type
-                )
-        );
-
-
-    return (
-        foundType ||
-        "info"
+    const foundType = candidates.find(
+        (type) =>
+            VALID_NOTIFICATION_TYPES.includes(type)
     );
+
+    return foundType || "info";
+};
+
+
+// =========================================================
+// COMMUNITY TREE NAVIGATION
+// =========================================================
+//
+// Backend routes Django Admin under:
+//
+// /empire/
+//
+// An admin notification is allowed to navigate
+// only to an exact TreeOrnament change path.
+//
+// We never use an arbitrary external URL
+// provided in notification metadata.
+//
+// =========================================================
+
+const TREE_ADMIN_SOURCES = new Set([
+    "community_tree_ornament_created",
+    "community_tree_ornament_updated",
+]);
+
+const TREE_ADMIN_CHANGE_PATH =
+    /^\/empire\/community_tree\/treeornament\/[1-9]\d*\/change\/?$/;
+
+
+const getCommunityTreeNotificationUrl = (
+    notification
+) => {
+    const metadata = notification?.metadata;
+
+    if (metadata?.category !== "community_tree") {
+        return null;
+    }
+
+    // =====================================================
+    // ADMIN MODERATION REQUEST
+    // =====================================================
+
+    if (
+        TREE_ADMIN_SOURCES.has(metadata.source) &&
+        typeof metadata.admin_change_path === "string" &&
+        TREE_ADMIN_CHANGE_PATH.test(
+            metadata.admin_change_path
+        )
+    ) {
+        try {
+            const backend = new URL(
+                normalizeBaseUrl(BACKEND_URL)
+            );
+
+            if (
+                backend.protocol === "http:" ||
+                backend.protocol === "https:"
+            ) {
+                return (
+                    `${backend.origin}` +
+                    `${metadata.admin_change_path}`
+                );
+            }
+        } catch (_error) {
+            // Invalid backend URL.
+            // Use the safe fallback below.
+        }
+    }
+
+    // Owner moderation result or invalid admin URL.
+
+    return "/community-tree";
 };
 
 
@@ -234,219 +265,190 @@ export const getNotificationType = (
 export const getNotificationMeta = (
     notification
 ) => {
-    const type =
-        getNotificationType(
-            notification
-        );
+    const type = getNotificationType(notification);
 
+    // =====================================================
+    // COMMUNITY TREE
+    // =====================================================
+    //
+    // Backend sends tree events as content_type="info".
+    // Their real meaning is stored in metadata.
+    //
+    // =====================================================
+
+    if (
+        notification?.metadata?.category ===
+        "community_tree"
+    ) {
+        const status =
+            notification.metadata.moderation_status;
+
+        const source =
+            notification.metadata.source;
+
+        if (
+            source ===
+            "community_tree_moderation_result"
+        ) {
+            if (status === "approved") {
+                return {
+                    type: "solution",
+                    label: "Bezak tasdiqlandi",
+                    Icon: TreePine,
+                    iconBox:
+                        "border-emerald-400/20 bg-emerald-500/10 text-emerald-300",
+                    pill:
+                        "border-emerald-400/20 bg-emerald-500/[0.07] text-emerald-300",
+                    glow:
+                        "from-emerald-500/[0.10]",
+                    dot:
+                        "bg-emerald-400",
+                };
+            }
+
+            if (status === "hidden") {
+                return {
+                    type: "problem",
+                    label: "Bezak yashirildi",
+                    Icon: TreePine,
+                    iconBox:
+                        "border-red-400/20 bg-red-500/10 text-red-300",
+                    pill:
+                        "border-red-400/20 bg-red-500/[0.07] text-red-300",
+                    glow:
+                        "from-red-500/[0.10]",
+                    dot:
+                        "bg-red-400",
+                };
+            }
+        }
+
+        return {
+            type: "info",
+            label: "Archa moderatsiyasi",
+            Icon: TreePine,
+            iconBox:
+                "border-indigo-400/20 bg-indigo-500/10 text-indigo-300",
+            pill:
+                "border-indigo-400/20 bg-indigo-500/[0.07] text-indigo-300",
+            glow:
+                "from-indigo-500/[0.10]",
+            dot:
+                "bg-indigo-400",
+        };
+    }
+
+    // =====================================================
+    // EXISTING TYPES
+    // =====================================================
 
     const metaMap = {
-
-        // =================================================
-        // PROBLEM
-        // =================================================
-
         problem: {
             type: "problem",
-
             label: "Problem",
-
             Icon: AlertTriangle,
-
             iconBox:
                 "border-red-400/20 bg-red-500/10 text-red-300",
-
             pill:
                 "border-red-400/20 bg-red-500/[0.07] text-red-300",
-
             glow:
                 "from-red-500/[0.10]",
-
-            dot:
-                "bg-red-400",
+            dot: "bg-red-400",
         },
-
-
-        // =================================================
-        // SOLUTION
-        // =================================================
 
         solution: {
             type: "solution",
-
             label: "Yechim",
-
             Icon: CheckCircle2,
-
             iconBox:
                 "border-emerald-400/20 bg-emerald-500/10 text-emerald-300",
-
             pill:
                 "border-emerald-400/20 bg-emerald-500/[0.07] text-emerald-300",
-
             glow:
                 "from-emerald-500/[0.10]",
-
-            dot:
-                "bg-emerald-400",
+            dot: "bg-emerald-400",
         },
-
-
-        // =================================================
-        // COIN
-        // =================================================
 
         coin: {
             type: "coin",
-
             label: "FCoin",
-
             Icon: Coins,
-
             iconBox:
                 "border-amber-400/20 bg-amber-500/10 text-amber-300",
-
             pill:
                 "border-amber-400/20 bg-amber-500/[0.07] text-amber-300",
-
             glow:
                 "from-amber-500/[0.10]",
-
-            dot:
-                "bg-amber-400",
+            dot: "bg-amber-400",
         },
-
-
-        // =================================================
-        // POST
-        // =================================================
 
         post: {
             type: "post",
-
             label: "Post",
-
             Icon: Newspaper,
-
             iconBox:
                 "border-violet-400/20 bg-violet-500/10 text-violet-300",
-
             pill:
                 "border-violet-400/20 bg-violet-500/[0.07] text-violet-300",
-
             glow:
                 "from-violet-500/[0.10]",
-
-            dot:
-                "bg-violet-400",
+            dot: "bg-violet-400",
         },
-
-
-        // =================================================
-        // TASK
-        // =================================================
 
         task: {
             type: "task",
-
             label: "Task",
-
             Icon: ListChecks,
-
             iconBox:
                 "border-blue-400/20 bg-blue-500/10 text-blue-300",
-
             pill:
                 "border-blue-400/20 bg-blue-500/[0.07] text-blue-300",
-
             glow:
                 "from-blue-500/[0.10]",
-
-            dot:
-                "bg-blue-400",
+            dot: "bg-blue-400",
         },
-
-
-        // =================================================
-        // STAR
-        // =================================================
 
         star: {
             type: "star",
-
             label: "Star",
-
             Icon: Star,
-
             iconBox:
                 "border-yellow-400/20 bg-yellow-500/10 text-yellow-300",
-
             pill:
                 "border-yellow-400/20 bg-yellow-500/[0.07] text-yellow-300",
-
             glow:
                 "from-yellow-500/[0.10]",
-
-            dot:
-                "bg-yellow-400",
+            dot: "bg-yellow-400",
         },
-
-
-        // =================================================
-        // BADGE
-        // =================================================
 
         badge: {
             type: "badge",
-
             label: "Badge",
-
             Icon: Award,
-
             iconBox:
                 "border-orange-400/20 bg-orange-500/10 text-orange-300",
-
             pill:
                 "border-orange-400/20 bg-orange-500/[0.07] text-orange-300",
-
             glow:
                 "from-orange-500/[0.10]",
-
-            dot:
-                "bg-orange-400",
+            dot: "bg-orange-400",
         },
-
-
-        // =================================================
-        // INFO
-        // =================================================
 
         info: {
             type: "info",
-
             label: "Info",
-
             Icon: Info,
-
             iconBox:
                 "border-indigo-400/20 bg-indigo-500/10 text-indigo-300",
-
             pill:
                 "border-indigo-400/20 bg-indigo-500/[0.07] text-indigo-300",
-
             glow:
                 "from-indigo-500/[0.10]",
-
-            dot:
-                "bg-indigo-400",
+            dot: "bg-indigo-400",
         },
     };
 
-
-    return (
-        metaMap[type] ||
-        metaMap.info
-    );
+    return metaMap[type] || metaMap.info;
 };
 
 
@@ -461,72 +463,88 @@ export const getNotificationText = (
         return "Yangi bildirishnoma.";
     }
 
+    // The message from the backend has priority.
+
+    if (notification.message) {
+        return notification.message;
+    }
+
+    // =====================================================
+    // COMMUNITY TREE FALLBACKS
+    // =====================================================
 
     if (
-        notification.message
+        notification?.metadata?.category ===
+        "community_tree"
     ) {
+        const status =
+            notification.metadata.moderation_status;
+
+        const source =
+            notification.metadata.source;
+
+        if (
+            source ===
+            "community_tree_moderation_result"
+        ) {
+            if (status === "approved") {
+                return (
+                    "Archadagi bezagingiz tasdiqlandi."
+                );
+            }
+
+            if (status === "hidden") {
+                return (
+                    "Archadagi bezagingiz yashirildi."
+                );
+            }
+        }
+
         return (
-            notification.message
+            "Yangi archa bezagi tekshiruvni kutmoqda."
         );
     }
 
+    const type = getNotificationType(notification);
 
-    const type =
-        getNotificationType(
-            notification
-        );
-
-
-    switch (
-        type
-    ) {
-
+    switch (type) {
         case "problem":
             return (
                 "Problem bo‘yicha yangi bildirishnoma."
             );
-
 
         case "solution":
             return (
                 "Yechim bo‘yicha yangi bildirishnoma."
             );
 
-
         case "coin":
             return (
                 "Sizga FCoin mukofoti berildi."
             );
-
 
         case "post":
             return (
                 "Post bo‘yicha yangi bildirishnoma."
             );
 
-
         case "task":
             return (
                 "Task bo‘yicha yangi bildirishnoma."
             );
-
 
         case "star":
             return (
                 "Sizga yangi star berildi."
             );
 
-
         case "badge":
             return (
                 "Siz yangi badge qo‘lga kiritdingiz."
             );
 
-
         default:
-            return (
-                "Yangi bildirishnoma."
-            );
+            return "Yangi bildirishnoma.";
     }
 };
 
@@ -587,125 +605,98 @@ export const getNotificationUrl = (
     notification,
     currentUsername = null
 ) => {
-    const type =
-        getNotificationType(
-            notification
-        );
+    // Community Tree links must be checked first:
+    // their content_type is usually "info".
 
+    const treeUrl = getCommunityTreeNotificationUrl(
+        notification
+    );
 
-    const objectId =
-        getNotificationObjectId(
-            notification
-        );
+    if (treeUrl) {
+        return treeUrl;
+    }
 
+    const type = getNotificationType(notification);
+
+    const objectId = getNotificationObjectId(
+        notification
+    );
 
     // =====================================================
     // PROBLEM
     // =====================================================
 
-    if (
-        type === "problem"
-    ) {
+    if (type === "problem") {
         return objectId
             ? `/problem/${objectId}/detail`
             : "/problems";
     }
-
 
     // =====================================================
     // SOLUTION
     // =====================================================
 
-    if (
-        type === "solution"
-    ) {
+    if (type === "solution") {
         return objectId
             ? `/problem/${objectId}/detail`
             : "/problems";
     }
 
-
     // =====================================================
     // STAR
     // =====================================================
 
-    if (
-        type === "star"
-    ) {
+    if (type === "star") {
         return objectId
             ? `/problem/${objectId}/detail`
             : "/notifications";
     }
 
-
     // =====================================================
     // COIN
     // =====================================================
 
-    if (
-        type === "coin"
-    ) {
+    if (type === "coin") {
         return "/fcoin-history";
     }
-
 
     // =====================================================
     // POST
     // =====================================================
 
-    if (
-        type === "post"
-    ) {
+    if (type === "post") {
         const username =
             notification?.sender?.username ||
             notification?.username ||
             currentUsername;
 
-
         const slug =
             notification?.post?.slug ||
             notification?.slug;
 
-
-        if (
-            username &&
-            slug
-        ) {
-            return (
-                `/${username}/post/${slug}/`
-            );
+        if (username && slug) {
+            return `/${username}/post/${slug}/`;
         }
-
 
         return "/notifications";
     }
-
 
     // =====================================================
     // BADGE
     // =====================================================
 
-    if (
-        type === "badge"
-    ) {
+    if (type === "badge") {
         const username =
             notification?.recipient?.username ||
             currentUsername ||
             notification?.sender?.username;
 
-
-        if (
-            username
-        ) {
-            return (
-                `/${username}/profile`
-            );
+        if (username) {
+            return `/${username}/profile`;
         }
-
 
         return "/notifications";
     }
-
 
     // =====================================================
     // TASK / INFO
@@ -726,42 +717,28 @@ export const formatNotificationDateTime = (
         return "Hozirgina";
     }
 
+    const date = new Date(value);
 
-    const date =
-        new Date(
-            value
-        );
-
-
-    if (
-        Number.isNaN(
-            date.getTime()
-        )
-    ) {
+    if (Number.isNaN(date.getTime())) {
         return "Hozirgina";
     }
 
+    const time = date.toLocaleTimeString(
+        "uz-UZ",
+        {
+            hour: "2-digit",
+            minute: "2-digit",
+        }
+    );
 
-    const time =
-        date.toLocaleTimeString(
-            "uz-UZ",
-            {
-                hour: "2-digit",
-                minute: "2-digit",
-            }
-        );
-
-
-    const day =
-        date.toLocaleDateString(
-            "uz-UZ",
-            {
-                day: "2-digit",
-                month: "2-digit",
-                year: "numeric",
-            }
-        );
-
+    const day = date.toLocaleDateString(
+        "uz-UZ",
+        {
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+        }
+    );
 
     return `${time} • ${day}`;
 };
@@ -778,101 +755,54 @@ export const formatNotificationShortTime = (
         return "Hozirgina";
     }
 
+    const date = new Date(value);
 
-    const date =
-        new Date(
-            value
-        );
-
-
-    if (
-        Number.isNaN(
-            date.getTime()
-        )
-    ) {
+    if (Number.isNaN(date.getTime())) {
         return "Hozirgina";
     }
 
-
-    const now =
-        new Date();
-
+    const now = new Date();
 
     const difference =
-        now.getTime() -
-        date.getTime();
+        now.getTime() - date.getTime();
 
+    const seconds = Math.floor(
+        difference / 1000
+    );
 
-    const seconds =
-        Math.floor(
-            difference /
-            1000
-        );
-
-
-    if (
-        seconds <
-        60
-    ) {
+    if (seconds < 60) {
         return "Hozirgina";
     }
 
+    const minutes = Math.floor(
+        seconds / 60
+    );
 
-    const minutes =
-        Math.floor(
-            seconds /
-            60
-        );
-
-
-    if (
-        minutes <
-        60
-    ) {
+    if (minutes < 60) {
         return `${minutes} daqiqa oldin`;
     }
 
+    const hours = Math.floor(
+        minutes / 60
+    );
 
-    const hours =
-        Math.floor(
-            minutes /
-            60
-        );
-
-
-    if (
-        hours <
-        24
-    ) {
+    if (hours < 24) {
         return `${hours} soat oldin`;
     }
 
+    const days = Math.floor(
+        hours / 24
+    );
 
-    const days =
-        Math.floor(
-            hours /
-            24
-        );
-
-
-    if (
-        days === 1
-    ) {
+    if (days === 1) {
         return "Kecha";
     }
 
-
-    if (
-        days <
-        7
-    ) {
+    if (days < 7) {
         return `${days} kun oldin`;
     }
 
-
-    return formatNotificationDateTime(
-        value
-    );
+    return formatNotificationDateTime(value);
 };
 
 
@@ -883,30 +813,18 @@ export const formatNotificationShortTime = (
 export const sortNotificationsByNewest = (
     notifications
 ) => {
-    if (
-        !Array.isArray(
-            notifications
-        )
-    ) {
+    if (!Array.isArray(notifications)) {
         return [];
     }
 
-
-    return [
-        ...notifications,
-    ].sort(
-        (
-            a,
-            b
-        ) => {
+    return [...notifications].sort(
+        (a, b) => {
             return (
                 new Date(
-                    b?.created_at ||
-                    0
+                    b?.created_at || 0
                 ) -
                 new Date(
-                    a?.created_at ||
-                    0
+                    a?.created_at || 0
                 )
             );
         }
@@ -922,33 +840,23 @@ export const filterNotifications = (
     notifications,
     filter = "all"
 ) => {
-    const sorted =
-        sortNotificationsByNewest(
-            notifications
-        );
+    const sorted = sortNotificationsByNewest(
+        notifications
+    );
 
-
-    if (
-        filter === "unread"
-    ) {
+    if (filter === "unread") {
         return sorted.filter(
             (notification) =>
                 !notification?.is_read
         );
     }
 
-
-    if (
-        filter === "read"
-    ) {
+    if (filter === "read") {
         return sorted.filter(
             (notification) =>
-                Boolean(
-                    notification?.is_read
-                )
+                Boolean(notification?.is_read)
         );
     }
-
 
     return sorted;
 };
@@ -963,37 +871,25 @@ export const getNotificationCounts = (
     totalUnreadCount
 ) => {
     const safeNotifications =
-        Array.isArray(
-            notifications
-        )
+        Array.isArray(notifications)
             ? notifications
             : [];
 
-
-    const localUnread =
-        safeNotifications.filter(
-            (item) =>
-                !item?.is_read
-        ).length;
-
+    const localUnread = safeNotifications.filter(
+        (item) => !item?.is_read
+    ).length;
 
     const unread =
-        typeof totalUnreadCount ===
-        "number"
+        typeof totalUnreadCount === "number"
             ? totalUnreadCount
             : localUnread;
 
+    const total = safeNotifications.length;
 
-    const total =
-        safeNotifications.length;
-
-
-    const read =
-        Math.max(
-            total - unread,
-            0
-        );
-
+    const read = Math.max(
+        total - unread,
+        0
+    );
 
     return {
         total,
@@ -1007,5 +903,4 @@ export const getNotificationCounts = (
 // DEADLINE ICON HELPER
 // =========================================================
 
-export const NotificationDeadlineIcon =
-    Clock3;
+export const NotificationDeadlineIcon = Clock3;

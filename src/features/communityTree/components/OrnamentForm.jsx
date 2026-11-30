@@ -1,23 +1,21 @@
 
 import React, {
   memo,
+  useCallback,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from "react";
 
 import {
-  ArrowLeft,
+  CandyCane,
   Check,
   Code2,
-  Eye,
   Gift,
   Heart,
   LockKeyhole,
-  Pencil,
-  RefreshCw,
-  Send,
   ShieldCheck,
   Snowflake,
   Sparkles,
@@ -25,842 +23,1064 @@ import {
   X,
 } from "lucide-react";
 
-import {
-  motion,
-  useReducedMotion,
-} from "framer-motion";
-
 // =========================================================
 // FSOCIETY — COMMUNITY TREE ORNAMENT FORM
 // =========================================================
 //
 // Features:
-// - 7 ornament types
-// - Live selection
-// - 500-character wish
-// - Public/private option
-// - Preview before submission
-// - Create/edit support
-// - Accessible dialog
-// - Focus trap and focus restoration
-// - Escape and outside-click handling
-// - Reduced-motion support
+// - Eight ornament types
+// - Candy cane enabled
+// - Create and edit modes
+// - Public/private wishes
+// - 500-character validation
+// - Backend error handling
+// - Duplicate submission protection
+// - Dark/light mode
+// - Responsive layout
+//
+// IMPORTANT:
+// This component renders the form content.
+// OrnamentFormModal.jsx handles opening the popup.
 //
 // =========================================================
 
-export const ORNAMENT_TYPES = Object.freeze([
+// =========================================================
+// ORNAMENT OPTIONS
+// =========================================================
+
+export const ORNAMENT_OPTIONS = Object.freeze([
   {
     value: "gold_star",
     label: "Oltin yulduz",
+    description: "Yorqin orzular ramzi",
     Icon: Star,
-    color: "#eab308",
-    background: "from-amber-500/20 to-yellow-500/5",
+    color: "#f5c85b",
   },
   {
     value: "red_bauble",
-    label: "Qizil shar",
+    label: "Qizil sharcha",
+    description: "Klassik bayram bezagi",
     Icon: Sparkles,
-    color: "#fb7185",
-    background: "from-rose-500/20 to-red-500/5",
+    color: "#ff7a8d",
   },
   {
     value: "blue_bauble",
-    label: "Ko‘k shar",
+    label: "Ko‘k sharcha",
+    description: "Qishki osmon jilosi",
     Icon: Sparkles,
-    color: "#38bdf8",
-    background: "from-sky-500/20 to-cyan-500/5",
+    color: "#59c2ff",
   },
   {
     value: "snowflake",
-    label: "Muz kristali",
+    label: "Qor parchasi",
+    description: "Har biri betakror",
     Icon: Snowflake,
-    color: "#7dd3fc",
-    background: "from-cyan-500/20 to-blue-500/5",
+    color: "#bfefff",
   },
   {
     value: "gift",
-    label: "Sovg‘a",
+    label: "Sovg‘a qutisi",
+    description: "Yaxshilik ulashish",
     Icon: Gift,
-    color: "#c4b5fd",
-    background: "from-violet-500/20 to-purple-500/5",
+    color: "#f1c86d",
   },
   {
     value: "heart",
-    label: "Yurak",
+    label: "Yurakcha",
+    description: "Samimiy tilaklar",
     Icon: Heart,
-    color: "#fda4af",
-    background: "from-pink-500/20 to-rose-500/5",
+    color: "#ff7b9d",
   },
   {
     value: "code",
-    label: "Dasturchi",
+    label: "Kod bezagi",
+    description: "Dasturchilar archasi",
     Icon: Code2,
-    color: "#86efac",
-    background: "from-emerald-500/20 to-green-500/5",
+    color: "#95f0cc",
+  },
+  {
+    value: "candy_cane",
+    label: "Bayram xo‘rozqandi",
+    description: "Qizil-oq shirin tayoqcha",
+    Icon: CandyCane,
+    color: "#ff8585",
   },
 ]);
 
-export function getOrnamentInfo(value) {
+const OPTION_MAP = Object.freeze(
+  Object.fromEntries(
+    ORNAMENT_OPTIONS.map((option) => [
+      option.value,
+      option,
+    ])
+  )
+);
+
+const DEFAULT_TYPE = "red_bauble";
+const MAX_WISH_LENGTH = 500;
+
+// =========================================================
+// ORNAMENT INFORMATION
+// =========================================================
+
+export function getOrnamentInfo(type) {
   return (
-    ORNAMENT_TYPES.find(
-      (item) => item.value === value
-    ) || ORNAMENT_TYPES[0]
+    OPTION_MAP[type] ||
+    OPTION_MAP[DEFAULT_TYPE]
   );
 }
 
 // =========================================================
-// ACCESSIBLE SHARED DIALOG
+// DATA NORMALIZATION
 // =========================================================
 
-export function CommunityTreeDialog({
-  title,
-  children,
-  onClose,
-  canClose = true,
-}) {
-  const id = useId();
-  const dialogRef = useRef(null);
-  const closeRef = useRef(null);
-  const closeHandlerRef = useRef(onClose);
-  const canCloseRef = useRef(canClose);
-
-  const reduceMotion = useReducedMotion();
-
-  closeHandlerRef.current = onClose;
-  canCloseRef.current = canClose;
-
-  useEffect(() => {
-    const previousFocus = document.activeElement;
-    const previousOverflow = document.body.style.overflow;
-
-    document.body.style.overflow = "hidden";
-    closeRef.current?.focus();
-
-    const handleKeyDown = (event) => {
-      if (event.key === "Escape") {
-        if (canCloseRef.current) {
-          event.preventDefault();
-          closeHandlerRef.current?.();
-        }
-        return;
-      }
-
-      if (event.key !== "Tab") {
-        return;
-      }
-
-      const dialog = dialogRef.current;
-      if (!dialog) return;
-
-      const elements = Array.from(
-        dialog.querySelectorAll(
-          'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
-        )
-      ).filter(
-        (element) =>
-          element.getClientRects().length > 0
-      );
-
-      if (!elements.length) {
-        event.preventDefault();
-        return;
-      }
-
-      const first = elements[0];
-      const last = elements[elements.length - 1];
-
-      if (
-        !dialog.contains(document.activeElement)
-      ) {
-        event.preventDefault();
-        first.focus();
-      } else if (
-        event.shiftKey &&
-        document.activeElement === first
-      ) {
-        event.preventDefault();
-        last.focus();
-      } else if (
-        !event.shiftKey &&
-        document.activeElement === last
-      ) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-
-    document.addEventListener(
-      "keydown",
-      handleKeyDown
-    );
-
-    return () => {
-      document.removeEventListener(
-        "keydown",
-        handleKeyDown
-      );
-
-      document.body.style.overflow =
-        previousOverflow;
-
-      if (
-        previousFocus?.isConnected &&
-        typeof previousFocus.focus === "function"
-      ) {
-        previousFocus.focus();
-      }
-    };
-  }, []);
+function unwrapOrnament(value) {
+  if (
+    !value ||
+    typeof value !== "object"
+  ) {
+    return null;
+  }
 
   return (
-    <motion.div
-      initial={reduceMotion ? false : { opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.18 }}
-      className="
-        fixed inset-0 z-[160]
-        flex items-center justify-center
-        bg-slate-950/80 p-3
-        backdrop-blur-md sm:p-6
-      "
-      onMouseDown={(event) => {
-        if (
-          event.target === event.currentTarget &&
-          canClose
-        ) {
-          onClose();
-        }
-      }}
-    >
-      <motion.section
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={id}
-        initial={
-          reduceMotion
-            ? false
-            : { opacity: 0, scale: 0.96, y: 12 }
-        }
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ duration: 0.22 }}
-        className="
-          max-h-[92dvh] w-full max-w-lg
-          overflow-y-auto overscroll-contain
-          rounded-[28px]
-          border border-slate-200/90
-          bg-white text-slate-900
-          shadow-2xl
-          dark:border-cyan-400/20
-          dark:bg-[#101b30]
-          dark:text-slate-100
-        "
-      >
-        <header
-          className="
-            sticky top-0 z-10
-            flex items-center justify-between
-            gap-3 border-b border-slate-200/80
-            bg-white/95 px-5 py-4
-            backdrop-blur-xl
-            dark:border-white/10
-            dark:bg-[#101b30]/95
-            sm:px-6
-          "
-        >
-          <div className="flex items-center gap-2">
-            <Sparkles
-              size={19}
-              className="text-emerald-500"
-            />
+    value.ornament ||
+    value.my_ornament ||
+    value
+  );
+}
 
-            <h2
-              id={id}
-              className="text-base font-extrabold sm:text-lg"
-            >
-              {title}
-            </h2>
-          </div>
+function getInitialValues(source) {
+  const candidate = source?.ornament_type;
 
-          <button
-            ref={closeRef}
-            type="button"
-            disabled={!canClose}
-            onClick={onClose}
-            aria-label="Oynani yopish"
-            className="
-              rounded-xl p-2
-              text-slate-500
-              transition-colors
-              hover:bg-slate-100
-              disabled:opacity-40
-              focus-visible:outline-none
-              focus-visible:ring-2
-              focus-visible:ring-cyan-500
-              dark:text-slate-300
-              dark:hover:bg-white/10
-            "
-          >
-            <X size={19} />
-          </button>
-        </header>
+  return {
+    ornament_type: OPTION_MAP[candidate]
+      ? candidate
+      : DEFAULT_TYPE,
 
-        <div className="p-5 sm:p-6">
-          {children}
-        </div>
-      </motion.section>
-    </motion.div>
+    wish:
+      typeof source?.wish === "string"
+        ? source.wish
+        : "",
+
+    is_public:
+      source?.is_public !== false,
+  };
+}
+
+// =========================================================
+// API ERRORS
+// =========================================================
+
+function errorToString(value) {
+  if (typeof value === "string") {
+    return value;
+  }
+
+  if (Array.isArray(value)) {
+    return value
+      .map(errorToString)
+      .filter(Boolean)
+      .join(" ");
+  }
+
+  if (
+    value &&
+    typeof value === "object"
+  ) {
+    return Object.values(value)
+      .map(errorToString)
+      .filter(Boolean)
+      .join(" ");
+  }
+
+  return "";
+}
+
+function getFormError(error) {
+  const data =
+    error?.response?.data ||
+    error?.data;
+
+  const fields = [
+    "ornament_type",
+    "wish",
+    "is_public",
+    "detail",
+    "non_field_errors",
+  ];
+
+  if (
+    data &&
+    typeof data === "object"
+  ) {
+    for (const field of fields) {
+      const text = errorToString(
+        data[field]
+      ).trim();
+
+      if (text) {
+        return text;
+      }
+    }
+
+    const other = errorToString(
+      data
+    ).trim();
+
+    if (other) {
+      return other;
+    }
+  }
+
+  if (
+    typeof data === "string" &&
+    data.trim()
+  ) {
+    return data.trim();
+  }
+
+  if (
+    typeof error?.message === "string" &&
+    error.message.trim()
+  ) {
+    return error.message.trim();
+  }
+
+  return (
+    "Bezakni saqlab bo‘lmadi. " +
+    "Qayta urinib ko‘ring."
   );
 }
 
 // =========================================================
-// LIVE ORNAMENT PREVIEW
-// =========================================================
-
-function OrnamentPreview({
-  ornamentType,
-  wish,
-  isPublic,
-}) {
-  const info = getOrnamentInfo(
-    ornamentType
-  );
-
-  const Icon = info.Icon;
-
-  return (
-    <div
-      className="
-        relative overflow-hidden
-        rounded-2xl border
-        border-emerald-400/20
-        bg-gradient-to-br
-        from-[#071b2d]
-        via-[#103c3b]
-        to-[#06231f]
-        px-5 py-7
-        text-center text-white
-      "
-    >
-      <div
-        className="
-          pointer-events-none absolute
-          left-1/2 top-3
-          h-32 w-32 -translate-x-1/2
-          rounded-full bg-emerald-400/15
-          blur-3xl
-        "
-      />
-
-      <div
-        className="
-          relative mx-auto mb-4
-          flex h-20 w-20
-          items-center justify-center
-          rounded-full border-2
-          border-white/35
-          shadow-[0_0_35px_rgba(52,211,153,.22),inset_-8px_-10px_17px_rgba(0,0,0,.3)]
-        "
-        style={{
-          background: `
-            radial-gradient(
-              circle at 28% 20%,
-              rgba(255,255,255,.45),
-              transparent 40%
-            ),
-            linear-gradient(
-              145deg,
-              #145a50,
-              #092c35
-            )
-          `,
-        }}
-      >
-        <Icon
-          size={38}
-          strokeWidth={1.8}
-          color={info.color}
-          aria-hidden="true"
-        />
-      </div>
-
-      <p className="text-xs font-bold tracking-[0.2em] text-emerald-200">
-        FSOCIETY • 2027
-      </p>
-
-      <h3 className="mt-1 text-lg font-extrabold">
-        {info.label}
-      </h3>
-
-      <p
-        className="
-          mx-auto mt-4
-          max-w-sm whitespace-pre-wrap
-          break-words text-sm
-          leading-7 text-slate-100
-        "
-      >
-        “{wish || "Yangi yil tilagingiz..."}”
-      </p>
-
-      <div
-        className="
-          mt-5 inline-flex
-          items-center gap-1.5
-          rounded-full
-          bg-white/10 px-3 py-1.5
-          text-xs text-emerald-100
-        "
-      >
-        {isPublic ? (
-          <Eye size={14} />
-        ) : (
-          <LockKeyhole size={14} />
-        )}
-
-        {isPublic
-          ? "Ommaviy tilak"
-          : "Shaxsiy tilak"}
-      </div>
-    </div>
-  );
-}
-
-// =========================================================
-// ORNAMENT FORM
+// MAIN COMPONENT
 // =========================================================
 
 function OrnamentForm({
+  mine = null,
   ornament = null,
-  saving = false,
-  error = "",
-  onClose,
+  initialValues = null,
+  initialData = null,
+
   onSubmit,
+  onSave,
+  onSuccess,
+  onCancel,
+  onClose,
+
+  isSubmitting = false,
+  isSaving = false,
+  loading = false,
+  disabled = false,
+  error = "",
+
+  enableCandyCane = true,
+  supportedOrnamentTypes = null,
+
+  className = "",
 }) {
-  const isEdit = Boolean(ornament);
+  // =====================================================
+  // SOURCE
+  // =====================================================
 
-  const [ornamentType, setOrnamentType] =
-    useState(
-      ornament?.ornament_type || "gold_star"
-    );
-
-  const [wish, setWish] = useState(
-    ornament?.wish || ""
+  const source = useMemo(
+    () =>
+      unwrapOrnament(ornament) ||
+      unwrapOrnament(mine) ||
+      unwrapOrnament(initialValues) ||
+      unwrapOrnament(initialData),
+    [
+      ornament,
+      mine,
+      initialValues,
+      initialData,
+    ]
   );
 
-  const [isPublic, setIsPublic] =
-    useState(
-      ornament?.is_public ?? true
+  // =====================================================
+  // IDS
+  // =====================================================
+
+  const wishInputId = useId();
+  const ornamentGroupName = useId();
+
+  // =====================================================
+  // STATE
+  // =====================================================
+
+  const [form, setForm] = useState(
+    () => getInitialValues(source)
+  );
+
+  const [
+    localError,
+    setLocalError,
+  ] = useState("");
+
+  const [
+    submitting,
+    setSubmitting,
+  ] = useState(false);
+
+  const submittingRef = useRef(false);
+
+  // =====================================================
+  // MODE
+  // =====================================================
+
+  const isEditing =
+    source?.id !== null &&
+    source?.id !== undefined;
+
+  const busy = Boolean(
+    disabled ||
+    loading ||
+    isSubmitting ||
+    isSaving ||
+    submitting
+  );
+
+  // =====================================================
+  // BACKEND CAPABILITIES
+  // =====================================================
+
+  const supportedSet = useMemo(
+    () =>
+      Array.isArray(
+        supportedOrnamentTypes
+      )
+        ? new Set(
+            supportedOrnamentTypes
+          )
+        : null,
+    [supportedOrnamentTypes]
+  );
+
+  const isTypeEnabled = useCallback(
+    (type) => {
+      if (!OPTION_MAP[type]) {
+        return false;
+      }
+
+      if (
+        supportedSet &&
+        !supportedSet.has(type)
+      ) {
+        return false;
+      }
+
+      if (
+        type === "candy_cane" &&
+        !enableCandyCane
+      ) {
+        return false;
+      }
+
+      return true;
+    },
+    [
+      supportedSet,
+      enableCandyCane,
+    ]
+  );
+
+  // =====================================================
+  // RESET FORM WHEN SOURCE CHANGES
+  // =====================================================
+
+  const sourceId = source?.id;
+  const sourceType =
+    source?.ornament_type;
+
+  const sourceWish =
+    source?.wish;
+
+  const sourcePublic =
+    source?.is_public;
+
+  useEffect(() => {
+    setForm(
+      getInitialValues({
+        ornament_type: sourceType,
+        wish: sourceWish,
+        is_public: sourcePublic,
+      })
     );
 
-  const [step, setStep] =
-    useState("edit");
+    setLocalError("");
+  }, [
+    sourceId,
+    sourceType,
+    sourceWish,
+    sourcePublic,
+  ]);
 
-  const cleanedWish = wish.trim();
+  // =====================================================
+  // DERIVED VALUES
+  // =====================================================
 
-  const canSubmit =
-    cleanedWish.length > 0 &&
-    cleanedWish.length <= 500;
+  const trimmedWish =
+    form.wish.trim();
 
-  const handleSubmit = (event) => {
-    event.preventDefault();
+  const remaining =
+    MAX_WISH_LENGTH -
+    form.wish.length;
 
+  const selectedInfo =
+    getOrnamentInfo(
+      form.ornament_type
+    );
+
+  // =====================================================
+  // SELECT ORNAMENT
+  // =====================================================
+
+  const selectType = (type) => {
     if (
-      !canSubmit ||
-      saving ||
-      step !== "preview"
+      busy ||
+      !isTypeEnabled(type)
     ) {
       return;
     }
 
-    onSubmit({
-      ornament_type: ornamentType,
-      wish: cleanedWish,
-      is_public: isPublic,
-    });
+    setForm((previous) => ({
+      ...previous,
+      ornament_type: type,
+    }));
+
+    setLocalError("");
   };
 
-  return (
-    <CommunityTreeDialog
-      title={
-        isEdit
-          ? "Bezagimni tahrirlash"
-          : "Archaga bezak osish"
+  // =====================================================
+  // WISH HANDLER
+  // =====================================================
+
+  const changeWish = (event) => {
+    const nextWish =
+      event.target.value.slice(
+        0,
+        MAX_WISH_LENGTH
+      );
+
+    setForm((previous) => ({
+      ...previous,
+      wish: nextWish,
+    }));
+
+    setLocalError("");
+  };
+
+  // =====================================================
+  // PRIVACY HANDLER
+  // =====================================================
+
+  const changePrivacy = (event) => {
+    const nextPublic =
+      event.target.checked;
+
+    setForm((previous) => ({
+      ...previous,
+      is_public: nextPublic,
+    }));
+
+    setLocalError("");
+  };
+
+  // =====================================================
+  // SUBMIT
+  // =====================================================
+
+  const submit = async (event) => {
+    event.preventDefault();
+
+    if (
+      busy ||
+      submittingRef.current
+    ) {
+      return;
+    }
+
+    if (
+      !isTypeEnabled(
+        form.ornament_type
+      )
+    ) {
+      setLocalError(
+        "Tanlangan bezak turiga hozir " +
+        "ruxsat berilmagan."
+      );
+
+      return;
+    }
+
+    if (!trimmedWish) {
+      setLocalError(
+        "2027-yil uchun tilagingizni yozing."
+      );
+
+      return;
+    }
+
+    if (
+      trimmedWish.length >
+      MAX_WISH_LENGTH
+    ) {
+      setLocalError(
+        `Tilak ${MAX_WISH_LENGTH} ` +
+        "belgidan oshmasligi kerak."
+      );
+
+      return;
+    }
+
+    const save =
+      typeof onSubmit === "function"
+        ? onSubmit
+        : onSave;
+
+    if (
+      typeof save !== "function"
+    ) {
+      setLocalError(
+        "Saqlash funksiyasi ulanmagan. " +
+        "Sahifa bilan form bog‘lanmagan."
+      );
+
+      return;
+    }
+
+    submittingRef.current = true;
+    setSubmitting(true);
+    setLocalError("");
+
+    try {
+      const result = await save({
+        ornament_type:
+          form.ornament_type,
+
+        wish: trimmedWish,
+
+        is_public:
+          form.is_public,
+      });
+
+      if (
+        result === false ||
+        result?.success === false ||
+        result?.ok === false
+      ) {
+        throw new Error(
+          result?.message ||
+          "Bezak saqlanmadi. " +
+          "Qayta urinib ko‘ring."
+        );
       }
-      onClose={onClose}
-      canClose={!saving}
+
+      if (
+        typeof onSuccess === "function"
+      ) {
+        await onSuccess(result);
+      }
+    } catch (err) {
+      setLocalError(
+        getFormError(err)
+      );
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
+    }
+  };
+
+  // =====================================================
+  // RENDER
+  // =====================================================
+
+  return (
+    <form
+      onSubmit={submit}
+      noValidate
+      className={`
+        w-full min-w-0 space-y-6
+        text-slate-900
+        dark:text-slate-100
+        ${className}
+      `}
     >
-      <form
-        onSubmit={handleSubmit}
-        className="space-y-5"
-      >
-        {/* STEP INDICATOR */}
+      {/* ===============================================
+          HEADER
+      =============================================== */}
+
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <p
+            className="
+              flex items-center gap-2
+              text-xs font-black uppercase
+              tracking-[.15em]
+              text-emerald-700
+              dark:text-emerald-300
+            "
+          >
+            <Sparkles
+              size={15}
+              aria-hidden="true"
+            />
+
+            FSOCIETY · 2027
+          </p>
+
+          <h2
+            className="
+              mt-2 text-xl font-black
+              sm:text-2xl
+            "
+          >
+            {isEditing
+              ? "Bezagimni tahrirlash"
+              : "Archaga bezak osish"}
+          </h2>
+
+          <p
+            className="
+              mt-2 text-sm leading-6
+              text-slate-600
+              dark:text-slate-300
+            "
+          >
+            O‘yinchoqni tanlang, yangi yil
+            tilagingizni yozing va kimlar
+            o‘qishini belgilang.
+          </p>
+        </div>
+
+        {typeof onClose === "function" && (
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={busy}
+            aria-label="Oynani yopish"
+            className="
+              shrink-0 rounded-xl
+              border border-slate-200
+              p-2 text-slate-600
+              hover:bg-slate-100
+              disabled:opacity-50
+              dark:border-white/10
+              dark:text-slate-300
+              dark:hover:bg-white/10
+            "
+          >
+            <X
+              size={19}
+              aria-hidden="true"
+            />
+          </button>
+        )}
+      </div>
+
+      {/* ===============================================
+          ORNAMENT SELECTION
+      =============================================== */}
+
+      <fieldset disabled={busy}>
+        <legend
+          className="
+            mb-3 text-sm font-extrabold
+          "
+        >
+          1. Bezakni tanlang
+        </legend>
 
         <div
           className="
-            flex items-center gap-2
-            text-xs font-semibold
+            grid grid-cols-2
+            gap-2 sm:grid-cols-4
           "
         >
-          <span
-            className={
-              step === "edit"
-                ? "text-emerald-600 dark:text-emerald-300"
-                : "text-slate-400"
-            }
-          >
-            01. Bezak tanlash
-          </span>
+          {ORNAMENT_OPTIONS.map(
+            (option) => {
+              const Icon = option.Icon;
 
-          <span className="text-slate-400">
-            /
-          </span>
+              const active =
+                form.ornament_type ===
+                option.value;
 
-          <span
-            className={
-              step === "preview"
-                ? "text-emerald-600 dark:text-emerald-300"
-                : "text-slate-400"
+              const available =
+                isTypeEnabled(
+                  option.value
+                );
+
+              return (
+                <label
+                  key={option.value}
+                  title={
+                    available
+                      ? option.description
+                      : "Bu bezak hali yoqilmagan"
+                  }
+                  className={`
+                    relative block min-w-0
+                    ${
+                      available
+                        ? "cursor-pointer"
+                        : "cursor-not-allowed opacity-45"
+                    }
+                  `}
+                >
+                  <input
+                    type="radio"
+                    name={ornamentGroupName}
+                    value={option.value}
+                    checked={active}
+                    onChange={() =>
+                      selectType(
+                        option.value
+                      )
+                    }
+                    disabled={
+                      busy || !available
+                    }
+                    aria-label={option.label}
+                    className="peer sr-only"
+                  />
+
+                  <span
+                    className={`
+                      relative flex
+                      min-h-[112px]
+                      flex-col items-center
+                      justify-center gap-2
+                      rounded-2xl border
+                      px-2 py-3 text-center
+                      transition-colors
+                      peer-focus-visible:ring-2
+                      peer-focus-visible:ring-amber-400
+
+                      ${
+                        active
+                          ? "border-amber-400 bg-amber-100/70 dark:bg-amber-300/15"
+                          : "border-slate-200 bg-slate-50 hover:border-emerald-300 dark:border-white/10 dark:bg-white/5"
+                      }
+                    `}
+                  >
+                    {active && (
+                      <Check
+                        size={14}
+                        aria-hidden="true"
+                        className="
+                          absolute right-2
+                          top-2
+                          text-emerald-600
+                          dark:text-emerald-300
+                        "
+                      />
+                    )}
+
+                    <Icon
+                      size={29}
+                      color={option.color}
+                      strokeWidth={1.8}
+                      aria-hidden="true"
+                    />
+
+                    <span
+                      className="
+                        text-xs font-bold
+                        leading-4
+                      "
+                    >
+                      {option.label}
+                    </span>
+
+                    {!available && (
+                      <span
+                        className="
+                          text-[10px]
+                          text-amber-700
+                          dark:text-amber-300
+                        "
+                      >
+                        Tez orada
+                      </span>
+                    )}
+                  </span>
+                </label>
+              );
             }
-          >
-            02. Tasdiqlash
-          </span>
+          )}
         </div>
 
-        {step === "edit" ? (
-          <>
-            <p
+        <p
+          className="
+            mt-3 text-xs
+            text-slate-500
+            dark:text-slate-400
+          "
+        >
+          Tanlangan bezak:{" "}
+          <strong
+            className="
+              text-slate-800
+              dark:text-slate-200
+            "
+          >
+            {selectedInfo.label}
+          </strong>
+        </p>
+      </fieldset>
+
+      {/* ===============================================
+          WISH
+      =============================================== */}
+
+      <div>
+        <label
+          htmlFor={wishInputId}
+          className="
+            mb-2 block
+            text-sm font-extrabold
+          "
+        >
+          2. 2027-yil uchun tilagingiz
+        </label>
+
+        <textarea
+          id={wishInputId}
+          value={form.wish}
+          onChange={changeWish}
+          disabled={busy}
+          maxLength={MAX_WISH_LENGTH}
+          rows={5}
+          required
+          placeholder="2027-yilda qanday orzungiz amalga oshishini istaysiz?"
+          className="
+            block w-full resize-y
+            rounded-2xl border
+            border-slate-200
+            bg-white px-4 py-3
+            text-sm leading-6
+            text-slate-900
+            outline-none
+            placeholder:text-slate-400
+            focus:border-emerald-500
+            focus:ring-2
+            focus:ring-emerald-400/20
+            disabled:opacity-50
+            dark:border-white/15
+            dark:bg-[#0d2431]
+            dark:text-white
+          "
+        />
+
+        <p
+          className="
+            mt-1 text-right
+            text-xs tabular-nums
+            text-slate-500
+            dark:text-slate-400
+          "
+          aria-live="polite"
+        >
+          {remaining} belgi qoldi
+        </p>
+      </div>
+
+      {/* ===============================================
+          PRIVACY
+      =============================================== */}
+
+      <div
+        className="
+          rounded-2xl border
+          border-slate-200
+          bg-slate-50 p-4
+          dark:border-white/10
+          dark:bg-white/5
+        "
+      >
+        <p className="text-sm font-extrabold">
+          3. Tilak maxfiyligi
+        </p>
+
+        <label
+          className="
+            mt-3 flex cursor-pointer
+            items-start gap-3
+          "
+        >
+          <input
+            type="checkbox"
+            checked={form.is_public}
+            onChange={changePrivacy}
+            disabled={busy}
+            className="
+              mt-1 h-4 w-4
+              accent-emerald-600
+            "
+          />
+
+          <span className="min-w-0">
+            <span
               className="
-                text-sm leading-6
+                block text-sm font-bold
+              "
+            >
+              Tilagimni hamma o‘qiy olsin
+            </span>
+
+            <span
+              className="
+                mt-1 block
+                text-xs leading-5
                 text-slate-600
                 dark:text-slate-300
               "
             >
-              O‘zingizga yoqqan bezakni
-              tanlang va 2027-yil uchun
-              samimiy tilak qoldiring.
-            </p>
+              {form.is_public
+                ? "Tasdiqlangach bezagingiz ham, tilagingiz ham hammaga ko‘rinadi."
+                : "Tasdiqlangach faqat bezagingiz va profilingiz ko‘rinadi. Tilak matni maxfiy qoladi."}
+            </span>
+          </span>
+        </label>
 
-            {/* ORNAMENT SELECTION */}
-
-            <fieldset>
-              <legend className="mb-3 text-sm font-bold">
-                Bezakni tanlang
-              </legend>
-
-              <div
-                className="
-                  grid grid-cols-4 gap-2
-                  sm:grid-cols-7
-                "
-              >
-                {ORNAMENT_TYPES.map(
-                  (item) => {
-                    const Icon = item.Icon;
-
-                    const selected =
-                      ornamentType === item.value;
-
-                    return (
-                      <button
-                        key={item.value}
-                        type="button"
-                        title={item.label}
-                        aria-label={item.label}
-                        aria-pressed={selected}
-                        onClick={() =>
-                          setOrnamentType(
-                            item.value
-                          )
-                        }
-                        className={`
-                          relative flex aspect-square
-                          items-center justify-center
-                          rounded-xl border
-                          bg-gradient-to-br
-                          transition-all duration-150
-                          focus-visible:outline-none
-                          focus-visible:ring-2
-                          focus-visible:ring-cyan-500
-                          motion-reduce:transition-none
-                          ${
-                            selected
-                              ? "border-emerald-500 bg-emerald-500/15 ring-1 ring-emerald-500"
-                              : "border-slate-200 from-slate-50 to-white hover:border-emerald-400 dark:border-white/10 dark:from-white/10 dark:to-white/5"
-                          }
-                        `}
-                      >
-                        <Icon
-                          size={23}
-                          color={item.color}
-                          aria-hidden="true"
-                        />
-
-                        {selected && (
-                          <span
-                            className="
-                              absolute -right-1 -top-1
-                              rounded-full bg-emerald-500
-                              p-0.5 text-white
-                            "
-                          >
-                            <Check size={11} />
-                          </span>
-                        )}
-                      </button>
-                    );
-                  }
-                )}
-              </div>
-
-              <p
-                className="
-                  mt-2 text-xs text-slate-500
-                  dark:text-slate-400
-                "
-              >
-                Tanlangan:{" "}
-                <strong>
-                  {
-                    getOrnamentInfo(
-                      ornamentType
-                    ).label
-                  }
-                </strong>
-              </p>
-            </fieldset>
-
-            {/* WISH */}
-
-            <label className="block">
-              <span className="mb-2 block text-sm font-bold">
-                2027-yil uchun tilagim
-              </span>
-
-              <textarea
-                rows={4}
-                required
-                maxLength={500}
-                value={wish}
-                onChange={(event) =>
-                  setWish(
-                    event.target.value
-                      .slice(0, 500)
-                  )
-                }
-                placeholder="2027-yilda barchaga..."
-                className="
-                  w-full resize-y
-                  rounded-2xl
-                  border border-slate-200
-                  bg-slate-50 px-4 py-3
-                  text-sm leading-6
-                  outline-none
-                  focus:border-emerald-500
-                  focus:ring-2
-                  focus:ring-emerald-500/15
-                  dark:border-white/15
-                  dark:bg-slate-900/70
-                "
-              />
-
-              <span
-                className="
-                  mt-1 block text-right
-                  text-xs tabular-nums
-                  text-slate-500
-                "
-              >
-                {wish.length}/500
-              </span>
-            </label>
-
-            {/* PRIVACY */}
-
-            <label
-              className="
-                flex cursor-pointer
-                items-start gap-3
-                rounded-xl
-                bg-slate-100 p-3
-                dark:bg-white/5
-              "
-            >
-              <input
-                type="checkbox"
-                checked={isPublic}
-                onChange={(event) =>
-                  setIsPublic(
-                    event.target.checked
-                  )
-                }
-                className="
-                  mt-1 h-4 w-4
-                  accent-emerald-600
-                "
-              />
-
-              <span className="text-sm">
-                <strong>
-                  Tilagim boshqalarga ko‘rinsin
-                </strong>
-
-                <span
-                  className="
-                    mt-1 block text-xs
-                    leading-5 text-slate-500
-                    dark:text-slate-400
-                  "
-                >
-                  Belgini olib tashlasangiz,
-                  tilak va bezak faqat
-                  sizga ko‘rinadi.
-                </span>
-              </span>
-            </label>
-
-            <button
-              type="button"
-              disabled={!canSubmit}
-              onClick={() =>
-                setStep("preview")
-              }
-              className="
-                flex w-full
-                items-center justify-center
-                gap-2 rounded-2xl
-                bg-emerald-600
-                px-5 py-3.5
-                font-bold text-white
-                transition-colors
-                hover:bg-emerald-500
-                disabled:cursor-not-allowed
-                disabled:opacity-50
-              "
-            >
-              <Eye size={18} />
-              Oldindan ko‘rish
-            </button>
-          </>
-        ) : (
-          <>
-            {/* PREVIEW */}
-
-            <OrnamentPreview
-              ornamentType={ornamentType}
-              wish={cleanedWish}
-              isPublic={isPublic}
-            />
-
-            <div
-              className="
-                flex items-start gap-2
-                rounded-xl
-                bg-amber-500/10
-                p-3 text-xs leading-5
-                text-amber-800
-                dark:text-amber-200
-              "
-            >
-              <ShieldCheck
-                size={17}
-                className="mt-0.5 shrink-0"
-              />
-
-              <span>
-                Ommaviy tilak admin
-                tasdiqlagandan keyin
-                boshqa foydalanuvchilarga
-                ko‘rinadi.
-              </span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() =>
-                  setStep("edit")
-                }
-                className="
-                  flex items-center
-                  justify-center gap-2
-                  rounded-2xl border
-                  border-slate-200
-                  px-3 py-3
-                  text-sm font-bold
-                  transition-colors
-                  hover:bg-slate-100
-                  disabled:opacity-50
-                  dark:border-white/15
-                  dark:hover:bg-white/10
-                "
-              >
-                <ArrowLeft size={17} />
-                Tahrirlash
-              </button>
-
-              <button
-                type="submit"
-                disabled={
-                  !canSubmit || saving
-                }
-                className="
-                  flex items-center
-                  justify-center gap-2
-                  rounded-2xl
-                  bg-emerald-600
-                  px-3 py-3
-                  text-sm font-bold
-                  text-white
-                  transition-colors
-                  hover:bg-emerald-500
-                  disabled:opacity-50
-                "
-              >
-                {saving ? (
-                  <RefreshCw
-                    size={17}
-                    className="
-                      animate-spin
-                      motion-reduce:animate-none
-                    "
-                  />
-                ) : isEdit ? (
-                  <Pencil size={17} />
-                ) : (
-                  <Send size={17} />
-                )}
-
-                {saving
-                  ? "Saqlanmoqda..."
-                  : isEdit
-                    ? "Saqlash"
-                    : "Archaga osish"}
-              </button>
-            </div>
-          </>
-        )}
-
-        {/* SERVER ERROR */}
-
-        {error && (
+        {!form.is_public && (
           <div
-            role="alert"
             className="
-              rounded-xl
-              border border-red-500/20
-              bg-red-500/10 p-3
-              text-sm leading-6
-              text-red-600
-              dark:text-red-300
+              mt-3 flex items-center gap-2
+              rounded-xl border
+              border-amber-300/25
+              bg-amber-300/10
+              px-3 py-2 text-xs
+              font-medium text-amber-800
+              dark:text-amber-200
             "
           >
-            {error}
+            <LockKeyhole
+              size={15}
+              aria-hidden="true"
+            />
+
+            Bezak ko‘rinadi, tilak yashiriladi.
           </div>
         )}
-      </form>
-    </CommunityTreeDialog>
+      </div>
+
+      {/* ===============================================
+          MODERATION NOTICE
+      =============================================== */}
+
+      <p
+        className="
+          flex items-start gap-2
+          text-xs leading-5
+          text-slate-500
+          dark:text-slate-400
+        "
+      >
+        <ShieldCheck
+          size={17}
+          className="mt-0.5 shrink-0"
+          aria-hidden="true"
+        />
+
+        <span>
+          Yuborilgan bezak moderatsiyadan
+          o‘tganidan keyin ommaga ko‘rinadi.
+          Tahrir qilsangiz, qayta moderatsiyaga
+          yuboriladi.
+        </span>
+      </p>
+
+      {/* ===============================================
+          ERROR
+      =============================================== */}
+
+      {(localError || error) && (
+        <p
+          role="alert"
+          className="
+            rounded-xl border
+            border-rose-400/30
+            bg-rose-400/10
+            px-4 py-3
+            text-sm font-semibold
+            text-rose-700
+            dark:text-rose-200
+          "
+        >
+          {localError || error}
+        </p>
+      )}
+
+      {/* ===============================================
+          ACTIONS
+      =============================================== */}
+
+      <div
+        className="
+          flex flex-wrap justify-end
+          gap-3 border-t
+          border-slate-200 pt-4
+          dark:border-white/10
+        "
+      >
+        {typeof (onCancel || onClose) ===
+          "function" && (
+          <button
+            type="button"
+            onClick={
+              onCancel || onClose
+            }
+            disabled={busy}
+            className="
+              min-h-11 rounded-xl
+              border border-slate-200
+              px-5 py-2
+              text-sm font-bold
+              hover:bg-slate-100
+              disabled:opacity-50
+              dark:border-white/15
+              dark:hover:bg-white/10
+            "
+          >
+            Bekor qilish
+          </button>
+        )}
+
+        <button
+          type="submit"
+          disabled={
+            busy ||
+            !isTypeEnabled(
+              form.ornament_type
+            ) ||
+            !trimmedWish
+          }
+          className="
+            inline-flex min-h-11
+            items-center justify-center
+            gap-2 rounded-xl
+            bg-gradient-to-r
+            from-amber-200
+            to-amber-400
+            px-5 py-2
+            text-sm font-black
+            text-[#183024]
+            hover:from-amber-100
+            disabled:cursor-not-allowed
+            disabled:opacity-45
+          "
+        >
+          {submitting ||
+          isSaving ||
+          isSubmitting
+            ? "Saqlanmoqda..."
+            : isEditing
+              ? "O‘zgarishlarni saqlash"
+              : "Archaga bezak osish"}
+        </button>
+      </div>
+    </form>
   );
 }
 
