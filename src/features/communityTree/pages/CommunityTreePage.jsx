@@ -13,6 +13,10 @@ import {
 } from "react-router-dom";
 
 import {
+  useSelector,
+} from "react-redux";
+
+import {
   AnimatePresence,
   motion,
   useReducedMotion,
@@ -20,13 +24,17 @@ import {
 
 import {
   AlertCircle,
+  ArrowDown,
   ArrowLeft,
+  ArrowRight,
   ArrowUpRight,
+  CalendarDays,
   Check,
   ChevronLeft,
   ChevronRight,
   Clock3,
   Gift,
+  Heart,
   LockKeyhole,
   Pencil,
   RefreshCw,
@@ -59,24 +67,30 @@ import OrnamentForm, {
 } from "../components/OrnamentForm";
 
 // =========================================================
-// FSOCIETY — COMMUNITY TREE PAGE
+// FSOCIETY — COMMUNITY TREE 2027
 // =========================================================
 //
+// Premium Winter Night Experience
+//
 // Features:
-// - Light / Dark theme
-// - Responsive layout
-// - Existing Axios JWT / CSRF integration
-// - Interactive Christmas tree
-// - Create/edit ornament with preview
+// - Cinematic New Year hero
+// - Premium interactive Christmas tree
+// - Responsive Light / Dark theme
+// - Live backend tree statistics
+// - Public and private ornaments
+// - Ornament create/edit flow
 // - Ornament placement animation
-// - Public wishes and pagination
-// - User avatar and profile navigation
-// - Owner-only private/pending ornament
-// - Loading, empty and error states
+// - Public wish gallery
+// - User avatars and profile links
+// - Pagination
+// - Moderation awareness
+// - Loading and error states
+// - Existing JWT Cookie / CSRF integration
 //
 // =========================================================
 
 const DEFAULT_EVENT_SLUG = "new-year-2027";
+
 const PAGE_SIZE = 24;
 
 const EMPTY_ORNAMENTS = [];
@@ -93,7 +107,9 @@ const EMPTY_PAGE = {
 // =========================================================
 
 function formatDate(value) {
-  if (!value) return "—";
+  if (!value) {
+    return "—";
+  }
 
   const date = new Date(value);
 
@@ -108,22 +124,6 @@ function formatDate(value) {
     hour: "2-digit",
     minute: "2-digit",
   }).format(date);
-}
-
-function moderationLabel(status) {
-  switch (status) {
-    case "approved":
-      return "Tasdiqlangan";
-
-    case "pending":
-      return "Tekshiruvda";
-
-    case "hidden":
-      return "Moderator tomonidan yashirilgan";
-
-    default:
-      return "Noma’lum";
-  }
 }
 
 function getProfilePath(username) {
@@ -151,69 +151,145 @@ function getAvatarSource(ornament) {
   );
 }
 
+function moderationLabel(status) {
+  switch (status) {
+    case "approved":
+      return "Tasdiqlangan";
+
+    case "pending":
+      return "Moderatsiyada";
+
+    case "hidden":
+      return "Yashirilgan";
+
+    default:
+      return "Noma’lum";
+  }
+}
+
+// =========================================================
+// PAGE DECORATION
+// =========================================================
+
+function BackgroundDecorations() {
+  return (
+    <div
+      aria-hidden="true"
+      className="
+        pointer-events-none
+        absolute inset-0
+        overflow-hidden
+      "
+    >
+      <div
+        className="
+          absolute -left-48 top-32
+          h-[420px] w-[420px]
+          rounded-full
+          bg-emerald-400/10
+          blur-[110px]
+        "
+      />
+
+      <div
+        className="
+          absolute -right-40 top-20
+          h-[520px] w-[520px]
+          rounded-full
+          bg-cyan-400/10
+          blur-[130px]
+        "
+      />
+
+      <div
+        className="
+          absolute left-1/3 top-[900px]
+          h-[420px] w-[420px]
+          rounded-full
+          bg-violet-400/5
+          blur-[120px]
+        "
+      />
+
+      <div
+        className="
+          absolute inset-0
+          opacity-[.025]
+          dark:opacity-[.055]
+        "
+        style={{
+          backgroundImage: `
+            radial-gradient(
+              circle,
+              currentColor 1px,
+              transparent 1px
+            )
+          `,
+          backgroundSize: "32px 32px",
+        }}
+      />
+    </div>
+  );
+}
+
 // =========================================================
 // USER AVATAR
 // =========================================================
 
-function OrnamentUserAvatar({
+function UserAvatar({
   ornament,
-  size = "md",
-  className = "",
+  large = false,
 }) {
-  const sizes = {
-    sm: "h-10 w-10",
-    md: "h-12 w-12",
-    lg: "h-20 w-20",
-  };
-
   return (
     <img
       src={getAvatarSource(ornament)}
-      alt={`${ornament.username || "Foydalanuvchi"} avatari`}
+      alt={`${ornament?.username || "Foydalanuvchi"} avatari`}
       onError={handleUserImageError}
       loading="lazy"
-      referrerPolicy="no-referrer"
       className={`
         shrink-0 rounded-full
-        border-2 border-emerald-400/35
+        border-2 border-emerald-300/45
         bg-slate-200 object-cover
-        shadow-md
+        shadow-[0_0_18px_rgba(16,185,129,.12)]
         dark:bg-slate-800
-        ${sizes[size] || sizes.md}
-        ${className}
+        ${
+          large
+            ? "h-[72px] w-[72px]"
+            : "h-11 w-11"
+        }
       `}
     />
   );
 }
 
 // =========================================================
-// TREE STATUS
+// STATUS
 // =========================================================
 
 function StatusPill({ status }) {
   const variants = {
     active: {
-      label: "Bezatish davom etmoqda",
+      label: "Archa ochiq",
       style:
-        "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+        "border-emerald-400/30 bg-emerald-400/10 text-emerald-700 dark:text-emerald-300",
     },
 
     scheduled: {
-      label: "Tez orada boshlanadi",
+      label: "Tez orada",
       style:
-        "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+        "border-amber-400/30 bg-amber-400/10 text-amber-700 dark:text-amber-300",
     },
 
     finished: {
-      label: "Bezatish yakunlangan",
+      label: "Yakunlangan",
       style:
-        "bg-slate-500/15 text-slate-600 dark:text-slate-300",
+        "border-slate-400/30 bg-slate-400/10 text-slate-600 dark:text-slate-300",
     },
 
     disabled: {
-      label: "Hozircha yopiq",
+      label: "Yopiq",
       style:
-        "bg-slate-500/15 text-slate-600 dark:text-slate-300",
+        "border-slate-400/30 bg-slate-400/10 text-slate-600 dark:text-slate-300",
     },
   };
 
@@ -224,7 +300,8 @@ function StatusPill({ status }) {
     <span
       className={`
         inline-flex items-center gap-2
-        rounded-full px-3 py-1.5
+        rounded-full border
+        px-3 py-1.5
         text-xs font-bold
         ${current.style}
       `}
@@ -234,7 +311,6 @@ function StatusPill({ status }) {
           h-1.5 w-1.5 rounded-full
           bg-current
         "
-        aria-hidden="true"
       />
 
       {current.label}
@@ -247,33 +323,49 @@ function StatusPill({ status }) {
 // =========================================================
 
 function StatCard({
-  icon: Icon,
+  Icon,
   value,
   label,
-  color,
-  className = "",
+  accent,
 }) {
   return (
     <div
-      className={`
-        rounded-2xl
-        border border-slate-200
-        bg-slate-50 p-4
+      className="
+        group rounded-2xl
+        border border-slate-200/80
+        bg-white/75 p-4
+        shadow-sm
+        backdrop-blur-xl
+        transition-colors
+        hover:border-emerald-300/40
         dark:border-white/10
-        dark:bg-white/5
-        ${className}
-      `}
+        dark:bg-white/[.045]
+        dark:hover:border-emerald-400/25
+        sm:p-5
+      "
     >
-      <Icon
-        size={21}
-        className={`mb-2 ${color}`}
-        aria-hidden="true"
-      />
+      <div
+        className="
+          mb-4 flex h-10 w-10
+          items-center justify-center
+          rounded-xl
+          bg-slate-100
+          dark:bg-white/10
+        "
+      >
+        <Icon
+          size={20}
+          className={accent}
+          aria-hidden="true"
+        />
+      </div>
 
       <p
         className="
-          text-2xl font-extrabold
+          text-2xl font-black
+          tracking-tight
           tabular-nums
+          sm:text-3xl
         "
       >
         {value}
@@ -281,7 +373,9 @@ function StatCard({
 
       <p
         className="
-          text-xs text-slate-500
+          mt-1 text-xs
+          font-medium
+          text-slate-500
           dark:text-slate-400
         "
       >
@@ -292,43 +386,217 @@ function StatCard({
 }
 
 // =========================================================
-// ORNAMENT DETAIL MODAL
+// PUBLIC WISH CARD
+// =========================================================
+
+function WishCard({
+  ornament,
+  onSelect,
+}) {
+  const info = getOrnamentInfo(
+    ornament.ornament_type
+  );
+
+  const Icon = info.Icon || Sparkles;
+
+  const profilePath = getProfilePath(
+    ornament.username
+  );
+
+  return (
+    <article
+      className="
+        group relative flex
+        min-h-[250px] flex-col
+        overflow-hidden
+        rounded-[24px]
+        border border-slate-200
+        bg-white/85 p-5
+        shadow-[0_8px_32px_rgba(15,23,42,.04)]
+        backdrop-blur-xl
+        transition-all duration-300
+        hover:-translate-y-1
+        hover:border-emerald-400/40
+        hover:shadow-[0_18px_42px_rgba(15,23,42,.09)]
+        dark:border-white/10
+        dark:bg-[#0e1d2c]/80
+        dark:hover:border-emerald-400/30
+        motion-reduce:transition-none
+        sm:p-6
+      "
+    >
+      {/* TOP ACCENT */}
+
+      <div
+        className="
+          pointer-events-none
+          absolute inset-x-0 top-0
+          h-px
+          bg-gradient-to-r
+          from-transparent
+          via-emerald-400/60
+          to-transparent
+          opacity-0
+          transition-opacity
+          group-hover:opacity-100
+        "
+      />
+
+      {/* AUTHOR */}
+
+      <div className="flex items-center gap-3">
+        <UserAvatar ornament={ornament} />
+
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-extrabold">
+            {ornament.display_name ||
+              ornament.username ||
+              "FSociety a’zosi"}
+          </p>
+
+          <p
+            className="
+              mt-0.5 truncate
+              text-xs font-medium
+              text-emerald-600
+              dark:text-emerald-300
+            "
+          >
+            @{ornament.username || "developer"}
+          </p>
+        </div>
+
+        <div
+          className="
+            flex h-11 w-11
+            shrink-0 items-center
+            justify-center
+            rounded-2xl
+            border border-amber-300/20
+            bg-amber-400/10
+          "
+        >
+          <Icon
+            size={22}
+            color={info.color}
+            aria-hidden="true"
+          />
+        </div>
+      </div>
+
+      {/* WISH PREVIEW */}
+
+      <button
+        type="button"
+        onClick={() => onSelect(ornament)}
+        aria-label={`${ornament.username || "Foydalanuvchi"} tilagini o‘qish`}
+        className="
+          mt-6 flex-1
+          rounded-xl
+          text-left
+          outline-none
+          focus-visible:ring-2
+          focus-visible:ring-emerald-500
+        "
+      >
+        <p
+          className="
+            line-clamp-4
+            whitespace-pre-wrap
+            break-words
+            text-sm leading-7
+            text-slate-700
+            dark:text-slate-200
+          "
+        >
+          “{ornament.wish}”
+        </p>
+
+        <span
+          className="
+            mt-4 inline-flex
+            items-center gap-1.5
+            text-xs font-bold
+            text-emerald-700
+            dark:text-emerald-300
+          "
+        >
+          Tilakni o‘qish
+          <ArrowRight size={14} />
+        </span>
+      </button>
+
+      {/* FOOTER */}
+
+      <div
+        className="
+          mt-5 flex items-center
+          justify-between gap-3
+          border-t border-slate-200
+          pt-4
+          dark:border-white/10
+        "
+      >
+        <span
+          className="
+            text-[11px]
+            text-slate-500
+            dark:text-slate-400
+          "
+        >
+          {formatDate(ornament.created_at)}
+        </span>
+
+        {profilePath && (
+          <Link
+            to={profilePath}
+            className="
+              inline-flex shrink-0
+              items-center gap-1
+              text-xs font-bold
+              text-emerald-700
+              hover:underline
+              dark:text-emerald-300
+            "
+          >
+            Profil
+            <ArrowUpRight size={14} />
+          </Link>
+        )}
+      </div>
+    </article>
+  );
+}
+
+// =========================================================
+// ORNAMENT DETAIL
 // =========================================================
 
 function OrnamentDetail({
   ornament,
-  myOrnament,
+  mine,
   onClose,
 }) {
-  const isMine = Boolean(
-    ornament._isMine ||
-    (
-      myOrnament &&
-      String(myOrnament.id) ===
-        String(ornament.id)
-    )
-  );
+  const isMine =
+    Boolean(ornament._isMine) ||
+    Boolean(
+      mine &&
+      String(mine.id) === String(ornament.id)
+    );
 
-  const data = isMine && myOrnament
-    ? {
-        ...ornament,
-        ...myOrnament,
-      }
-    : ornament;
+  const data =
+    isMine && mine
+      ? {
+          ...ornament,
+          ...mine,
+        }
+      : ornament;
 
   const info = getOrnamentInfo(
     data.ornament_type
   );
 
-  const Icon = info.Icon;
-
-  const username =
-    data.username ||
-    (isMine ? "siz" : "developer");
-
-  const displayName =
-    data.display_name ||
-    username;
+  const Icon = info.Icon || Sparkles;
 
   const profilePath = getProfilePath(
     data.username
@@ -340,32 +608,28 @@ function OrnamentDetail({
       onClose={onClose}
     >
       <div className="space-y-5">
-        {/* USER PROFILE */}
+        {/* USER */}
 
         <div
           className="
             flex items-center gap-3
             rounded-2xl
             border border-slate-200
-            bg-slate-50 p-3
+            bg-slate-50 p-4
             dark:border-white/10
             dark:bg-white/5
           "
         >
-          <OrnamentUserAvatar
+          <UserAvatar
             ornament={data}
-            size="lg"
+            large
           />
 
-          <div className="min-w-0 flex-1">
-            <p
-              className="
-                truncate font-extrabold
-                text-slate-900
-                dark:text-white
-              "
-            >
-              {displayName}
+          <div className="min-w-0">
+            <p className="truncate font-extrabold">
+              {data.display_name ||
+                data.username ||
+                "FSociety a’zosi"}
             </p>
 
             <p
@@ -375,7 +639,7 @@ function OrnamentDetail({
                 dark:text-emerald-300
               "
             >
-              @{username}
+              @{data.username || "developer"}
             </p>
 
             <p
@@ -385,51 +649,50 @@ function OrnamentDetail({
                 dark:text-slate-400
               "
             >
-              FSociety hamjamiyati a’zosi
+              FSociety Community
             </p>
           </div>
         </div>
 
-        {/* ORNAMENT */}
+        {/* WISH */}
 
         <div
           className="
             relative overflow-hidden
-            rounded-2xl
-            border border-emerald-400/20
+            rounded-[24px]
+            border border-amber-300/20
             bg-gradient-to-br
-            from-[#081a2d]
-            via-[#103a38]
-            to-[#071b25]
-            px-5 py-7
+            from-[#092b32]
+            via-[#0a2134]
+            to-[#071522]
+            px-6 py-8
             text-center text-white
           "
         >
           <div
             className="
-              pointer-events-none absolute
-              left-1/2 top-0
-              h-28 w-28
+              pointer-events-none
+              absolute left-1/2 top-0
+              h-32 w-32
               -translate-x-1/2
               rounded-full
-              bg-emerald-400/20
+              bg-amber-400/15
               blur-3xl
             "
           />
 
           <div
             className="
-              relative mx-auto mb-4
+              relative mx-auto mb-5
               flex h-20 w-20
               items-center justify-center
-              rounded-full
-              border border-white/30
+              rounded-3xl
+              border border-white/20
               bg-white/10
-              shadow-[0_0_35px_rgba(52,211,153,.2)]
             "
           >
             <Icon
-              size={40}
+              size={38}
               color={info.color}
               aria-hidden="true"
             />
@@ -437,21 +700,25 @@ function OrnamentDetail({
 
           <p
             className="
-              text-xs font-bold
-              tracking-[0.2em]
-              text-emerald-200
+              text-[10px] font-black
+              uppercase tracking-[.25em]
+              text-amber-200
             "
           >
-            FSOCIETY • NEW YEAR 2027
+            FSOCIETY • 2027
           </p>
 
-          <h3 className="mt-2 text-lg font-extrabold">
+          <h3
+            className="
+              mt-2 text-xl font-black
+            "
+          >
             {info.label}
           </h3>
 
           <p
             className="
-              mt-5 whitespace-pre-wrap
+              mt-6 whitespace-pre-wrap
               break-words
               text-base leading-8
               text-slate-100
@@ -462,38 +729,35 @@ function OrnamentDetail({
 
           <p
             className="
-              mt-5 text-xs
-              text-slate-300/80
+              mt-6 text-xs
+              text-white/55
             "
           >
             {formatDate(data.created_at)}
           </p>
         </div>
 
-        {/* OWNER-ONLY STATUS */}
+        {/* OWNER STATUS */}
 
         {isMine && (
           <div className="space-y-2">
-            {data.moderation_status !==
-              "approved" && (
-              <p
-                className="
-                  flex items-center gap-2
-                  rounded-xl
-                  bg-amber-500/10
-                  px-3 py-2.5
-                  text-xs font-semibold
-                  text-amber-700
-                  dark:text-amber-300
-                "
-              >
-                <ShieldCheck size={16} />
+            <p
+              className="
+                flex items-center gap-2
+                rounded-xl
+                bg-amber-500/10
+                px-3 py-2.5
+                text-xs font-semibold
+                text-amber-700
+                dark:text-amber-300
+              "
+            >
+              <ShieldCheck size={15} />
 
-                {moderationLabel(
-                  data.moderation_status
-                )}
-              </p>
-            )}
+              Holat: {moderationLabel(
+                data.moderation_status
+              )}
+            </p>
 
             {data.is_public === false && (
               <p
@@ -507,7 +771,8 @@ function OrnamentDetail({
                   dark:text-slate-300
                 "
               >
-                <LockKeyhole size={16} />
+                <LockKeyhole size={15} />
+
                 Bu tilak faqat sizga ko‘rinadi.
               </p>
             )}
@@ -523,20 +788,17 @@ function OrnamentDetail({
             className="
               flex w-full items-center
               justify-center gap-2
-              rounded-xl bg-emerald-600
+              rounded-xl
+              bg-emerald-600
               px-5 py-3.5
               text-sm font-bold
               text-white
-              transition-colors
               hover:bg-emerald-500
-              focus-visible:outline-none
-              focus-visible:ring-2
-              focus-visible:ring-emerald-400
             "
           >
-            <Users size={18} />
+            <Users size={17} />
             Profilni ko‘rish
-            <ArrowUpRight size={17} />
+            <ArrowUpRight size={16} />
           </Link>
         )}
 
@@ -548,7 +810,6 @@ function OrnamentDetail({
             border border-slate-200
             px-4 py-3
             text-sm font-semibold
-            transition-colors
             hover:bg-slate-50
             dark:border-white/15
             dark:hover:bg-white/5
@@ -558,170 +819,6 @@ function OrnamentDetail({
         </button>
       </div>
     </CommunityTreeDialog>
-  );
-}
-
-// =========================================================
-// PUBLIC ORNAMENT CARD
-// =========================================================
-
-function PublicOrnamentCard({
-  ornament,
-  onSelect,
-}) {
-  const info = getOrnamentInfo(
-    ornament.ornament_type
-  );
-
-  const Icon = info.Icon;
-
-  const profilePath = getProfilePath(
-    ornament.username
-  );
-
-  return (
-    <article
-      className="
-        group flex flex-col
-        rounded-2xl
-        border border-slate-200
-        bg-white/80 p-5
-        shadow-sm
-        transition-all duration-200
-        hover:-translate-y-1
-        hover:border-emerald-400/50
-        hover:shadow-lg
-        dark:border-white/10
-        dark:bg-white/5
-        dark:hover:border-emerald-400/40
-        motion-reduce:transition-none
-      "
-    >
-      {/* USER */}
-
-      <div className="flex items-center gap-3">
-        <OrnamentUserAvatar
-          ornament={ornament}
-          size="md"
-        />
-
-        <div className="min-w-0 flex-1">
-          <p
-            className="
-              truncate text-sm
-              font-extrabold
-            "
-          >
-            {ornament.display_name ||
-              ornament.username ||
-              "FSociety a’zosi"}
-          </p>
-
-          <p
-            className="
-              truncate text-xs
-              text-emerald-700
-              dark:text-emerald-300
-            "
-          >
-            @{ornament.username || "developer"}
-          </p>
-        </div>
-
-        <div
-          className="
-            flex h-9 w-9
-            shrink-0 items-center
-            justify-center rounded-xl
-            bg-emerald-500/10
-          "
-        >
-          <Icon
-            size={21}
-            color={info.color}
-            aria-hidden="true"
-          />
-        </div>
-      </div>
-
-      {/* WISH */}
-
-      <button
-        type="button"
-        onClick={() => onSelect(ornament)}
-        className="
-          mt-4 flex-1 rounded-xl
-          text-left
-          focus-visible:outline-none
-          focus-visible:ring-2
-          focus-visible:ring-cyan-500
-        "
-        aria-label={`${ornament.username || "Foydalanuvchi"} tilagini ochish`}
-      >
-        <p
-          className="
-            line-clamp-4
-            whitespace-pre-wrap
-            break-words
-            text-sm leading-7
-            text-slate-700
-            dark:text-slate-200
-          "
-        >
-          “{ornament.wish}”
-        </p>
-      </button>
-
-      {/* FOOTER */}
-
-      <div
-        className="
-          mt-5 flex flex-wrap
-          items-center
-          justify-between gap-2
-          border-t border-slate-200/80
-          pt-4
-          dark:border-white/10
-        "
-      >
-        <span
-          className="
-            text-xs text-slate-500
-            dark:text-slate-400
-          "
-        >
-          {formatDate(ornament.created_at)}
-        </span>
-
-        {profilePath ? (
-          <Link
-            to={profilePath}
-            className="
-              inline-flex items-center
-              gap-1 text-xs font-bold
-              text-emerald-700
-              transition-colors
-              hover:text-emerald-500
-              focus-visible:outline-none
-              focus-visible:ring-2
-              focus-visible:ring-cyan-500
-              dark:text-emerald-300
-            "
-          >
-            Profil
-            <ArrowUpRight size={15} />
-          </Link>
-        ) : (
-          <span
-            className="
-              text-xs text-slate-400
-            "
-          >
-            FSociety
-          </span>
-        )}
-      </div>
-    </article>
   );
 }
 
@@ -737,11 +834,12 @@ function ErrorState({
     <div
       role="alert"
       className="
-        mx-auto my-12 max-w-lg
+        mx-auto max-w-xl
         rounded-3xl
         border border-red-500/20
         bg-red-500/5
-        p-8 text-center
+        px-6 py-12
+        text-center
       "
     >
       <AlertCircle
@@ -751,13 +849,13 @@ function ErrorState({
         "
       />
 
-      <h2 className="mb-2 text-lg font-bold">
-        Archani yuklab bo‘lmadi
-      </h2>
+      <h3 className="text-lg font-extrabold">
+        Ma’lumot yuklanmadi
+      </h3>
 
       <p
         className="
-          mb-5 text-sm leading-6
+          mt-2 text-sm leading-6
           text-slate-600
           dark:text-slate-300
         "
@@ -769,12 +867,14 @@ function ErrorState({
         type="button"
         onClick={onRetry}
         className="
-          inline-flex items-center gap-2
-          rounded-xl bg-slate-900
+          mt-5 inline-flex
+          items-center gap-2
+          rounded-xl
+          bg-slate-900
           px-5 py-3
           text-sm font-bold
           text-white
-          dark:bg-cyan-600
+          dark:bg-emerald-600
         "
       >
         <RefreshCw size={16} />
@@ -785,7 +885,7 @@ function ErrorState({
 }
 
 // =========================================================
-// COMMUNITY TREE PAGE
+// MAIN PAGE
 // =========================================================
 
 export default function CommunityTreePage({
@@ -803,6 +903,10 @@ export default function CommunityTreePage({
 
   const reduceMotion = useReducedMotion();
 
+  const isLoggedIn = useSelector(
+    (state) => Boolean(state.auth?.isLoggedIn)
+  );
+
   // =====================================================
   // API
   // =====================================================
@@ -813,10 +917,7 @@ export default function CommunityTreePage({
         client: apiClient,
         apiPrefix,
       }),
-    [
-      apiClient,
-      apiPrefix,
-    ]
+    [apiClient, apiPrefix]
   );
 
   // =====================================================
@@ -844,10 +945,8 @@ export default function CommunityTreePage({
   const [formOpen, setFormOpen] =
     useState(false);
 
-  const [
-    selectedOrnament,
-    setSelectedOrnament,
-  ] = useState(null);
+  const [formError, setFormError] =
+    useState("");
 
   const [saving, setSaving] =
     useState(false);
@@ -855,11 +954,13 @@ export default function CommunityTreePage({
   const savingLockRef =
     useRef(false);
 
-  const [formError, setFormError] =
-    useState("");
-
   const [notice, setNotice] =
     useState("");
+
+  const [
+    selectedOrnament,
+    setSelectedOrnament,
+  ] = useState(null);
 
   const [
     placedAnimation,
@@ -877,7 +978,7 @@ export default function CommunityTreePage({
   }, []);
 
   // =====================================================
-  // FETCH TREE + PUBLIC ORNAMENTS
+  // FETCH TREE
   // =====================================================
 
   useEffect(() => {
@@ -915,14 +1016,12 @@ export default function CommunityTreePage({
         setTreeData(detail);
         setOrnamentPage(list);
       } catch (err) {
-        if (controller.signal.aborted) {
-          return;
+        if (!controller.signal.aborted) {
+          setError(
+            err?.message ||
+              "Community Tree ma’lumotlarini yuklab bo‘lmadi."
+          );
         }
-
-        setError(
-          err?.message ||
-            "Ma’lumotlarni yuklashda xatolik yuz berdi."
-        );
       } finally {
         if (!controller.signal.aborted) {
           setLoading(false);
@@ -943,7 +1042,7 @@ export default function CommunityTreePage({
   ]);
 
   // =====================================================
-  // RESET ON EVENT CHANGE
+  // EVENT CHANGE
   // =====================================================
 
   useEffect(() => {
@@ -960,9 +1059,13 @@ export default function CommunityTreePage({
   // =====================================================
 
   const tree = treeData?.tree;
+
   const stats = treeData?.stats;
+
   const mine = treeData?.my_ornament;
-  const permissions = treeData?.permissions;
+
+  const permissions =
+    treeData?.permissions;
 
   const publicOrnaments = Array.isArray(
     ornamentPage?.results
@@ -973,26 +1076,27 @@ export default function CommunityTreePage({
   const totalPages = Math.max(
     1,
     Math.ceil(
-      (ornamentPage?.count || 0) /
+      (Number(ornamentPage?.count) || 0) /
         PAGE_SIZE
     )
   );
 
-  const canCreate = Boolean(
-    permissions?.can_create
-  );
+  const canCreate =
+    Boolean(permissions?.can_create);
 
-  const canEdit = Boolean(
-    permissions?.can_edit
-  );
+  const canEdit =
+    Boolean(permissions?.can_edit);
+
+  const canWrite =
+    canCreate || canEdit;
 
   // =====================================================
-  // FORM ACTIONS
+  // FORM
   // =====================================================
 
   const openForm = useCallback(() => {
-    setFormError("");
     setNotice("");
+    setFormError("");
     setFormOpen(true);
   }, []);
 
@@ -1004,7 +1108,7 @@ export default function CommunityTreePage({
   }, []);
 
   // =====================================================
-  // SUBMIT ORNAMENT
+  // SAVE ORNAMENT
   // =====================================================
 
   const submitOrnament = async (payload) => {
@@ -1013,6 +1117,7 @@ export default function CommunityTreePage({
     }
 
     savingLockRef.current = true;
+
     setSaving(true);
     setFormError("");
 
@@ -1036,12 +1141,13 @@ export default function CommunityTreePage({
 
       setNotice(
         editing
-          ? "Bezak yangilandi! Tabrik qayta tekshiruvga yuborildi."
-          : "Bezak archaga osildi! Admin tasdiqlagach boshqalarga ham ko‘rinadi."
+          ? "Bezak yangilandi! Tilagingiz qayta moderatsiyaga yuborildi."
+          : "Bezak archaga osildi! Tasdiqlangach hamma ko‘ra oladi."
       );
 
-      // Approved wishes must leave the public
-      // view when changed and re-moderated.
+      // Old approved content must not remain
+      // visible locally after an edit resets
+      // its moderation status to pending.
 
       if (editing && mine) {
         setOrnamentPage((previous) => {
@@ -1063,16 +1169,13 @@ export default function CommunityTreePage({
             previous.results.length -
             results.length;
 
-          if (!removed) {
-            return previous;
-          }
-
           return {
             ...previous,
             results,
             count: Math.max(
               0,
-              (previous.count || 0) - removed
+              (Number(previous.count) || 0) -
+                removed
             ),
           };
         });
@@ -1082,9 +1185,8 @@ export default function CommunityTreePage({
 
       if (!reduceMotion) {
         setPlacedAnimation({
-          key: `${Date.now()}-${Math.random()}`,
-          ornamentType:
-            payload.ornament_type,
+          key: Date.now(),
+          type: payload.ornament_type,
         });
       }
 
@@ -1092,7 +1194,7 @@ export default function CommunityTreePage({
     } catch (err) {
       setFormError(
         err?.message ||
-          "Bezakni saqlab bo‘lmadi."
+          "Bezakni saqlashda xatolik yuz berdi."
       );
     } finally {
       savingLockRef.current = false;
@@ -1100,10 +1202,16 @@ export default function CommunityTreePage({
     }
   };
 
-  const handleSelectOrnament =
-    useCallback((ornament) => {
+  // =====================================================
+  // VIEW ORNAMENT
+  // =====================================================
+
+  const handleSelectOrnament = useCallback(
+    (ornament) => {
       setSelectedOrnament(ornament);
-    }, []);
+    },
+    []
+  );
 
   // =====================================================
   // RENDER
@@ -1114,125 +1222,149 @@ export default function CommunityTreePage({
       className="
         relative min-h-screen
         overflow-hidden
-        bg-gradient-to-b
-        from-slate-50
-        via-sky-50/60
-        to-white
-        pb-20 pt-7
+        bg-[#f3f8f7]
+        pb-20 pt-6
         text-slate-900
-        dark:from-[#06101d]
-        dark:via-[#081525]
-        dark:to-[#070f1c]
-        dark:text-slate-50
-        sm:pt-10
+        dark:bg-[#050c15]
+        dark:text-white
+        sm:pt-9
       "
     >
-      {/* BACKGROUND GLOW */}
-
-      <div
-        className="
-          pointer-events-none absolute
-          left-1/2 top-0
-          h-[500px] w-[900px]
-          max-w-full -translate-x-1/2
-          rounded-full
-          bg-cyan-400/10
-          blur-[100px]
-        "
-      />
+      <BackgroundDecorations />
 
       <div
         className="
           relative mx-auto
-          max-w-7xl
-          px-4 sm:px-6 lg:px-8
+          max-w-[1440px]
+          px-4 sm:px-6 xl:px-8
         "
       >
-        {/* BACK LINK */}
+        {/* =====================================
+            BREADCRUMB
+        ===================================== */}
 
-        <Link
-          to="/events"
+        <div
           className="
-            mb-6 inline-flex
-            items-center gap-2
-            text-sm font-semibold
-            text-slate-500
-            transition-colors
-            hover:text-cyan-600
-            dark:text-slate-400
-            dark:hover:text-cyan-300
+            mb-6 flex flex-wrap
+            items-center
+            justify-between gap-3
           "
         >
-          <ArrowLeft size={16} />
-          Tadbirlar sahifasiga
-        </Link>
+          <Link
+            to="/events"
+            className="
+              inline-flex items-center
+              gap-2 rounded-full
+              border border-slate-200
+              bg-white/70
+              px-4 py-2.5
+              text-xs font-bold
+              text-slate-600
+              backdrop-blur-md
+              transition-colors
+              hover:border-emerald-400/40
+              hover:text-emerald-700
+              dark:border-white/10
+              dark:bg-white/5
+              dark:text-slate-300
+              dark:hover:text-emerald-300
+            "
+          >
+            <ArrowLeft size={15} />
+            Barcha tadbirlar
+          </Link>
 
-        {/* ===========================================
+          <span
+            className="
+              inline-flex items-center
+              gap-2 text-[10px]
+              font-extrabold
+              uppercase tracking-[.24em]
+              text-emerald-700
+              dark:text-emerald-300
+            "
+          >
+            <Sparkles size={14} />
+            FSOCIETY WINTER EDITION
+          </span>
+        </div>
+
+        {/* =====================================
             HERO
-        =========================================== */}
+        ===================================== */}
 
         <section
           className="
             relative overflow-hidden
-            rounded-[28px]
-            border border-cyan-200/70
-            bg-white/80 p-6
-            shadow-xl shadow-slate-900/5
+            rounded-[30px]
+            border border-slate-200
+            bg-white/80
+            shadow-[0_25px_80px_rgba(15,23,42,.07)]
             backdrop-blur-xl
-            dark:border-cyan-400/15
-            dark:bg-white/[.035]
-            dark:shadow-black/20
-            sm:p-9 lg:p-11
+            dark:border-white/10
+            dark:bg-[#091726]/90
+            dark:shadow-[0_25px_100px_rgba(0,0,0,.28)]
+            sm:rounded-[36px]
           "
         >
+          {/* TOP GOLD LINE */}
+
           <div
             className="
-              pointer-events-none absolute
-              -right-20 -top-20
-              h-80 w-80
-              rounded-full
-              bg-emerald-400/10
-              blur-3xl
+              absolute inset-x-0 top-0
+              h-px
+              bg-gradient-to-r
+              from-transparent
+              via-amber-300/70
+              to-transparent
             "
           />
 
+          {/* DECORATIVE YEAR */}
+
           <div
+            aria-hidden="true"
             className="
-              relative grid items-center
-              gap-8
-              lg:grid-cols-[.95fr_1.05fr]
-              lg:gap-12
+              pointer-events-none
+              absolute -right-8 top-5
+              select-none
+              text-[110px] font-black
+              leading-none tracking-tighter
+              text-emerald-500/[.035]
+              dark:text-white/[.025]
+              sm:text-[180px]
             "
           >
-            {/* HERO TEXT */}
+            2027
+          </div>
 
-            <div className="max-w-xl">
-              <span
-                className="
-                  mb-5 inline-flex
-                  items-center gap-2
-                  rounded-full
-                  border border-emerald-500/20
-                  bg-emerald-500/10
-                  px-4 py-2
-                  text-xs font-bold
-                  tracking-wider
-                  text-emerald-700
-                  dark:text-emerald-300
-                "
-              >
-                <TreePine size={16} />
+          <div
+            className="
+              relative grid
+              lg:grid-cols-[.94fr_1.06fr]
+            "
+          >
+            {/* =================================
+                LEFT — CONTENT
+            ================================= */}
 
-                FSOCIETY • NEW YEAR 2027
-              </span>
-
-              <motion.h1
+            <div
+              className="
+                relative flex flex-col
+                justify-center
+                px-6 pb-8 pt-9
+                sm:px-10 sm:pt-12
+                lg:py-14 lg:pl-12
+                xl:pl-16
+              "
+            >
+              <motion.div
                 initial={
                   reduceMotion
                     ? false
                     : {
                         opacity: 0,
-                        y: 12,
+                        y: 18,
                       }
                 }
                 animate={{
@@ -1240,413 +1372,518 @@ export default function CommunityTreePage({
                   y: 0,
                 }}
                 transition={{
-                  duration: 0.35,
+                  duration: .55,
                 }}
-                className="
-                  text-4xl font-black
-                  leading-tight tracking-tight
-                  sm:text-5xl lg:text-6xl
-                "
               >
-                Bir archa.{" "}
-
-                <span
-                  className="
-                    bg-gradient-to-r
-                    from-emerald-600
-                    via-cyan-600
-                    to-violet-600
-                    bg-clip-text
-                    text-transparent
-                    dark:from-emerald-300
-                    dark:via-cyan-300
-                    dark:to-violet-300
-                  "
-                >
-                  Minglab orzular.
-                </span>
-              </motion.h1>
-
-              <p
-                className="
-                  mt-5 max-w-lg
-                  text-base leading-8
-                  text-slate-600
-                  dark:text-slate-300
-                "
-              >
-                FSociety hamjamiyati bilan
-                Yangi yil archasini
-                birgalikda bezating.
-
-                Har bir bezak ortida
-                bir dasturchining
-                samimiy tilagi bor. 🎄
-              </p>
-
-              {/* STATUS */}
-
-              <div
-                className="
-                  mt-6 flex flex-wrap
-                  items-center gap-3
-                "
-              >
-                {tree && (
-                  <StatusPill
-                    status={tree.status}
-                  />
-                )}
+                {/* EDITION PILL */}
 
                 <span
                   className="
                     inline-flex items-center
-                    gap-1.5 text-xs
-                    text-slate-500
-                    dark:text-slate-400
+                    gap-2 rounded-full
+                    border border-amber-400/25
+                    bg-amber-400/10
+                    px-4 py-2
+                    text-[11px]
+                    font-black uppercase
+                    tracking-[.14em]
+                    text-amber-700
+                    dark:text-amber-200
                   "
                 >
-                  <ShieldCheck size={15} />
+                  <Star
+                    size={14}
+                    fill="currentColor"
+                  />
 
-                  Tilaklar moderatsiyadan
-                  o‘tadi
+                  NEW YEAR EXPERIENCE • 2027
                 </span>
-              </div>
 
-              {/* STATISTICS */}
+                {/* MAIN TITLE */}
 
-              <div
-                className="
-                  mt-8 grid max-w-lg
-                  grid-cols-2 gap-3
-                  sm:grid-cols-3
-                "
-              >
-                <StatCard
-                  icon={Users}
-                  value={
-                    stats?.total_ornaments ??
-                    "—"
-                  }
-                  label="Ishtirokchi"
-                  color="text-cyan-500"
-                />
-
-                <StatCard
-                  icon={Star}
-                  value={
-                    stats?.public_ornaments ??
-                    "—"
-                  }
-                  label="Ommaviy bezak"
-                  color="text-amber-500"
-                />
-
-                <StatCard
-                  icon={Sparkles}
-                  value="2027"
-                  label="Yangi yil"
-                  color="text-violet-500"
+                <h1
                   className="
-                    col-span-2
-                    sm:col-span-1
+                    mt-7 max-w-[650px]
+                    text-[39px] font-black
+                    leading-[1.08]
+                    tracking-[-.045em]
+                    sm:text-[54px]
+                    lg:text-[58px]
+                    xl:text-[70px]
                   "
-                />
-              </div>
+                >
+                  Bir archa.
 
-              {/* ACTIONS */}
+                  <span
+                    className="
+                      mt-1 block
+                      bg-gradient-to-r
+                      from-emerald-600
+                      via-teal-500
+                      to-cyan-600
+                      bg-clip-text
+                      text-transparent
+                      dark:from-[#a7f3d0]
+                      dark:via-[#59dec0]
+                      dark:to-[#81ddfa]
+                    "
+                  >
+                    Minglab
+                    <br />
+                    orzular.
+                  </span>
+                </h1>
 
-              <div
-                className="
-                  mt-7 flex flex-wrap
-                  gap-3
-                "
-              >
-                {(canCreate || canEdit) && (
-                  <button
-                    type="button"
-                    onClick={openForm}
+                {/* DESCRIPTION */}
+
+                <p
+                  className="
+                    mt-6 max-w-lg
+                    text-sm leading-8
+                    text-slate-600
+                    dark:text-slate-300
+                    sm:text-base
+                  "
+                >
+                  Har bir bezak — bir dasturchining
+                  orzusi. Har bir tilak — hamjamiyatimizga
+                  iliqlik olib keladigan kichik bir nur.
+
+                  <span className="mt-2 block">
+                    2027-yilni FSociety bilan
+                    birgalikda kutib olamiz!
+                  </span>
+                </p>
+
+                {/* STATUS */}
+
+                <div
+                  className="
+                    mt-6 flex flex-wrap
+                    items-center gap-3
+                  "
+                >
+                  {tree && (
+                    <StatusPill
+                      status={tree.status}
+                    />
+                  )}
+
+                  <span
+                    className="
+                      inline-flex items-center
+                      gap-2 text-xs
+                      font-medium
+                      text-slate-500
+                      dark:text-slate-400
+                    "
+                  >
+                    <ShieldCheck size={15} />
+                    Moderatsiyalangan tilaklar
+                  </span>
+                </div>
+
+                {/* ACTION BUTTONS */}
+
+                <div
+                  className="
+                    mt-8 flex flex-wrap
+                    gap-3
+                  "
+                >
+                  {canWrite && (
+                    <button
+                      type="button"
+                      onClick={openForm}
+                      className="
+                        group inline-flex
+                        items-center gap-3
+                        rounded-2xl
+                        bg-gradient-to-r
+                        from-[#f8de91]
+                        via-[#edc875]
+                        to-[#d7a34e]
+                        px-6 py-4
+                        text-sm font-black
+                        text-[#18332c]
+                        shadow-[0_12px_30px_rgba(201,157,66,.22)]
+                        transition-all
+                        hover:-translate-y-0.5
+                        hover:shadow-[0_16px_35px_rgba(201,157,66,.3)]
+                        focus-visible:outline-none
+                        focus-visible:ring-2
+                        focus-visible:ring-amber-400
+                        motion-reduce:transition-none
+                      "
+                    >
+                      {mine ? (
+                        <Pencil size={18} />
+                      ) : (
+                        <Gift size={18} />
+                      )}
+
+                      {mine
+                        ? "Bezagimni tahrirlash"
+                        : "Archaga bezak osish"}
+
+                      <ArrowRight
+                        size={16}
+                        className="
+                          transition-transform
+                          group-hover:translate-x-1
+                          motion-reduce:transition-none
+                        "
+                      />
+                    </button>
+                  )}
+
+                  {!isLoggedIn &&
+                    !mine &&
+                    tree?.status === "active" &&
+                    !canCreate && (
+                      <Link
+                        to="/login"
+                        className="
+                          inline-flex items-center
+                          gap-2 rounded-2xl
+                          bg-gradient-to-r
+                          from-amber-200
+                          to-amber-400
+                          px-6 py-4
+                          text-sm font-black
+                          text-slate-900
+                          hover:from-amber-100
+                        "
+                      >
+                        <LockKeyhole size={17} />
+                        Kirish va bezak osish
+                      </Link>
+                    )}
+
+                  <a
+                    href="#tree-wishes"
                     className="
                       inline-flex items-center
                       gap-2 rounded-2xl
-                      bg-emerald-600
-                      px-6 py-3.5
-                      text-sm font-extrabold
-                      text-white
-                      shadow-lg
-                      shadow-emerald-600/15
+                      border border-slate-300
+                      bg-white/60
+                      px-5 py-4
+                      text-sm font-bold
+                      text-slate-700
                       transition-colors
-                      hover:bg-emerald-500
-                      focus-visible:outline-none
-                      focus-visible:ring-2
-                      focus-visible:ring-emerald-400
+                      hover:border-emerald-400/40
+                      hover:bg-emerald-500/5
+                      dark:border-white/15
+                      dark:bg-white/5
+                      dark:text-slate-200
+                      dark:hover:bg-white/10
                     "
                   >
-                    {mine ? (
-                      <Pencil size={18} />
-                    ) : (
-                      <Gift size={18} />
-                    )}
+                    <Heart size={17} />
+                    Tilaklarni ko‘rish
+                    <ArrowDown size={15} />
+                  </a>
+                </div>
 
-                    {mine
-                      ? "Bezagimni tahrirlash"
-                      : "Archaga bezak osish"}
+                {/* MY ORNAMENT */}
+
+                {mine && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleSelectOrnament({
+                        ...mine,
+                        _isMine: true,
+                      })
+                    }
+                    className="
+                      mt-5 flex w-full
+                      max-w-lg items-center
+                      gap-3 rounded-2xl
+                      border border-emerald-400/20
+                      bg-emerald-500/10
+                      px-4 py-3
+                      text-left
+                      transition-colors
+                      hover:bg-emerald-500/15
+                    "
+                  >
+                    <span
+                      className="
+                        flex h-9 w-9
+                        shrink-0 items-center
+                        justify-center
+                        rounded-xl
+                        bg-emerald-500/15
+                        text-emerald-600
+                        dark:text-emerald-300
+                      "
+                    >
+                      <Check size={18} />
+                    </span>
+
+                    <span className="min-w-0 flex-1">
+                      <span
+                        className="
+                          block text-xs
+                          font-extrabold
+                        "
+                      >
+                        Mening bezagim
+                      </span>
+
+                      <span
+                        className="
+                          mt-0.5 block
+                          text-xs
+                          text-slate-600
+                          dark:text-slate-300
+                        "
+                      >
+                        {moderationLabel(
+                          mine.moderation_status
+                        )}
+
+                        {!mine.is_public &&
+                          " · Shaxsiy tilak"}
+                      </span>
+                    </span>
+
+                    <ArrowUpRight
+                      size={17}
+                      className="
+                        shrink-0
+                        text-emerald-600
+                        dark:text-emerald-300
+                      "
+                    />
                   </button>
                 )}
 
-                {!mine &&
-                  tree?.status === "active" &&
-                  !canCreate && (
-                    <Link
-                      to="/login"
+                {/* EVENT DATE */}
+
+                {tree && (
+                  <div
+                    className="
+                      mt-7 flex items-start
+                      gap-2.5
+                      border-t border-slate-200
+                      pt-5
+                      text-xs leading-6
+                      text-slate-500
+                      dark:border-white/10
+                      dark:text-slate-400
+                    "
+                  >
+                    <CalendarDays
+                      size={16}
                       className="
-                        inline-flex items-center
-                        gap-2 rounded-2xl
-                        bg-emerald-600
-                        px-6 py-3.5
-                        text-sm font-bold
-                        text-white
-                        transition-colors
-                        hover:bg-emerald-500
+                        mt-1 shrink-0
+                        text-emerald-600
+                        dark:text-emerald-400
                       "
-                    >
-                      <LockKeyhole size={17} />
-                      Bezak osish uchun kirish
-                    </Link>
-                  )}
+                    />
 
-                <a
-                  href="#tree-wishes"
-                  className="
-                    inline-flex items-center
-                    gap-2 rounded-2xl
-                    border border-slate-300
-                    px-5 py-3.5
-                    text-sm font-bold
-                    transition-colors
-                    hover:bg-slate-100
-                    dark:border-white/20
-                    dark:hover:bg-white/10
-                  "
-                >
-                  <Star size={17} />
-
-                  Tilaklarni ko‘rish
-                </a>
-              </div>
-
-              {/* MY ORNAMENT STATUS */}
-
-              {mine && (
-                <div
-                  className="
-                    mt-4 flex flex-wrap
-                    items-center gap-2
-                    text-xs text-slate-500
-                    dark:text-slate-400
-                  "
-                >
-                  <ShieldCheck size={14} />
-
-                  <span>
-                    Mening bezagim:{" "}
-
-                    <strong>
-                      {moderationLabel(
-                        mine.moderation_status
-                      )}
-                    </strong>
-                  </span>
-
-                  {!mine.is_public && (
                     <span>
-                      · Shaxsiy tilak
+                      Bezatish muddati:
+                      <br />
+                      <strong
+                        className="
+                          font-semibold
+                          text-slate-700
+                          dark:text-slate-200
+                        "
+                      >
+                        {formatDate(tree.starts_at)}
+                        {" — "}
+                        {formatDate(tree.ends_at)}
+                      </strong>
                     </span>
-                  )}
-                </div>
-              )}
-
-              {/* DATES */}
-
-              {tree && (
-                <p
-                  className="
-                    mt-4 flex items-start
-                    gap-2 text-xs leading-5
-                    text-slate-500
-                    dark:text-slate-400
-                  "
-                >
-                  <Clock3
-                    size={14}
-                    className="mt-0.5 shrink-0"
-                  />
-
-                  <span>
-                    Bezatish muddati:{" "}
-                    {formatDate(
-                      tree.starts_at
-                    )}
-                    {" — "}
-                    {formatDate(
-                      tree.ends_at
-                    )}
-                  </span>
-                </p>
-              )}
+                  </div>
+                )}
+              </motion.div>
             </div>
 
-            {/* =======================================
-                INTERACTIVE TREE
-            ======================================= */}
+            {/* =================================
+                RIGHT — PREMIUM TREE GALLERY
+            ================================= */}
 
             <div
               className="
-                relative rounded-3xl
-                border border-emerald-400/10
+                relative flex
+                flex-col justify-center
+                border-t border-slate-200
                 bg-gradient-to-b
-                from-[#0e2539]
-                via-[#092c30]
-                to-[#041c22]
+                from-[#0a1e2d]
+                via-[#09272b]
+                to-[#071923]
                 p-3
-                shadow-[inset_0_0_70px_rgba(16,185,129,.08)]
-                sm:p-6
+                dark:border-l
+                dark:border-t-0
+                dark:border-white/10
+                sm:p-5
+                lg:border-l lg:border-t-0
+                lg:p-7
               "
             >
+              {/* ARTWORK HEADER */}
+
+              <div
+                className="
+                  relative z-10
+                  mb-4 flex flex-wrap
+                  items-center
+                  justify-between gap-3
+                  px-2
+                "
+              >
+                <div>
+                  <p
+                    className="
+                      text-[10px] font-black
+                      uppercase tracking-[.22em]
+                      text-amber-200/70
+                    "
+                  >
+                    The Community Tree
+                  </p>
+
+                  <h2
+                    className="
+                      mt-1 text-base
+                      font-extrabold text-white
+                    "
+                  >
+                    FSociety Christmas Tree
+                  </h2>
+                </div>
+
+                <span
+                  className="
+                    inline-flex items-center
+                    gap-1.5
+                    rounded-full
+                    border border-emerald-400/20
+                    bg-emerald-400/10
+                    px-3 py-2
+                    text-[11px]
+                    font-bold
+                    text-emerald-200
+                  "
+                >
+                  <Sparkles size={13} />
+                  Interactive
+                </span>
+              </div>
+
+              {/* TREE ARTWORK */}
+
               <TreeArtwork
                 ornaments={publicOrnaments}
                 mine={mine}
-                onSelect={
-                  setSelectedOrnament
-                }
+                onSelect={handleSelectOrnament}
               />
 
-              {/* PLACEMENT ANIMATION */}
+              {/* ANIMATION */}
 
               <AnimatePresence>
                 {placedAnimation &&
-                  !reduceMotion &&
-                  (() => {
-                    const info =
-                      getOrnamentInfo(
-                        placedAnimation.ornamentType
-                      );
+                  !reduceMotion && (
+                    <motion.div
+                      key={placedAnimation.key}
+                      initial={{
+                        opacity: 0,
+                        scale: .8,
+                        y: 50,
+                      }}
+                      animate={{
+                        opacity: 1,
+                        scale: 1,
+                        y: 0,
+                      }}
+                      exit={{
+                        opacity: 0,
+                      }}
+                      transition={{
+                        duration: .7,
+                      }}
+                      onAnimationComplete={() => {
+                        setPlacedAnimation(
+                          (current) =>
+                            current?.key ===
+                            placedAnimation.key
+                              ? null
+                              : current
+                        );
+                      }}
+                      className="
+                        pointer-events-none
+                        absolute left-1/2
+                        top-1/2 z-30
+                        flex w-max max-w-[90%]
+                        -translate-x-1/2
+                        items-center gap-2
+                        rounded-full
+                        border border-amber-200/40
+                        bg-[#092a2a]/95
+                        px-6 py-3
+                        text-sm font-black
+                        text-amber-200
+                        shadow-[0_0_45px_rgba(250,204,21,.2)]
+                        backdrop-blur-xl
+                      "
+                    >
+                      <Star
+                        size={18}
+                        fill="currentColor"
+                      />
 
-                    const Icon = info.Icon;
-
-                    return (
-                      <motion.div
-                        key={
-                          placedAnimation.key
-                        }
-                        initial={{
-                          opacity: 0,
-                        }}
-                        animate={{
-                          opacity: 1,
-                        }}
-                        exit={{
-                          opacity: 0,
-                        }}
-                        className="
-                          pointer-events-none
-                          absolute inset-0 z-30
-                          overflow-hidden
-                          rounded-3xl
-                        "
-                      >
-                        <motion.div
-                          initial={{
-                            opacity: 0,
-                            x: "-50%",
-                            y: 160,
-                            rotate: -25,
-                            scale: 0.45,
-                          }}
-                          animate={{
-                            opacity: 1,
-                            x: "-50%",
-                            y: 0,
-                            rotate: 0,
-                            scale: 1,
-                          }}
-                          transition={{
-                            type: "spring",
-                            stiffness: 110,
-                            damping: 15,
-                          }}
-                          onAnimationComplete={() => {
-                            setPlacedAnimation(
-                              (current) =>
-                                current?.key ===
-                                placedAnimation.key
-                                  ? null
-                                  : current
-                            );
-                          }}
-                          className="
-                            absolute left-1/2
-                            top-[34%]
-                            flex h-14 w-14
-                            items-center
-                            justify-center
-                            rounded-full border-2
-                            border-amber-200/70
-                            bg-gradient-to-br
-                            from-emerald-500
-                            to-slate-900
-                            shadow-[0_0_45px_rgba(250,204,21,.55)]
-                          "
-                        >
-                          <Icon
-                            size={30}
-                            color={info.color}
-                            aria-hidden="true"
-                          />
-                        </motion.div>
-
-                        <div
-                          className="
-                            absolute inset-x-4
-                            bottom-[12%]
-                            text-center text-sm
-                            font-bold text-white
-                            drop-shadow-lg
-                          "
-                        >
-                          ✨ Bezak archaga osildi!
-                        </div>
-                      </motion.div>
-                    );
-                  })()}
+                      Bezak osildi!
+                    </motion.div>
+                  )}
               </AnimatePresence>
 
-              {(ornamentPage?.count || 0) >
+              {/* FOOTNOTE */}
+
+              <p
+                className="
+                  mt-3 text-center
+                  text-[11px] leading-5
+                  text-emerald-100/55
+                "
+              >
+                Yorqin bezakni bosing —
+                uning ortidagi tilakni o‘qing.
+              </p>
+
+              {(Number(ornamentPage?.count) || 0) >
                 publicOrnaments.length && (
                 <p
                   className="
-                    mt-3 text-center
-                    text-xs text-emerald-100/70
+                    mt-2 text-center
+                    text-[11px]
+                    text-emerald-100/50
                   "
                 >
-                  Qolgan bezaklarni
-                  pastdagi sahifalardan
-                  ko‘rishingiz mumkin.
+                  Boshqa bezaklar pastdagi
+                  sahifalarda mavjud.
                 </p>
               )}
             </div>
           </div>
         </section>
 
-        {/* SUCCESS NOTICE */}
+        {/* =====================================
+            SUCCESS NOTICE
+        ===================================== */}
 
         {notice && (
           <div
             role="status"
             className="
               mt-6 flex items-start
-              gap-2 rounded-2xl
-              border border-emerald-500/25
+              gap-3 rounded-2xl
+              border border-emerald-400/25
               bg-emerald-500/10
               px-5 py-4
               text-sm font-semibold
@@ -1655,64 +1892,268 @@ export default function CommunityTreePage({
             "
           >
             <Check
-              size={18}
+              size={19}
               className="shrink-0"
             />
 
-            {notice}
+            <span>{notice}</span>
           </div>
         )}
 
-        {/* =======================================
-            PUBLIC WISHES
-        ======================================= */}
+        {/* =====================================
+            STATISTICS
+        ===================================== */}
 
         <section
-          id="tree-wishes"
+          aria-label="Community Tree statistikasi"
           className="
-            scroll-mt-24
-            pt-12 sm:pt-16
+            mt-6 grid
+            grid-cols-2 gap-3
+            sm:grid-cols-3
+            sm:gap-4
           "
-          aria-busy={loading}
+        >
+          <StatCard
+            Icon={Users}
+            value={
+              stats?.total_ornaments ?? "—"
+            }
+            label="Archa ishtirokchilari"
+            accent="text-emerald-500"
+          />
+
+          <StatCard
+            Icon={Star}
+            value={
+              stats?.public_ornaments ?? "—"
+            }
+            label="Ommaviy bezaklar"
+            accent="text-amber-500"
+          />
+
+          <div className="col-span-2 sm:col-span-1">
+            <StatCard
+              Icon={TreePine}
+              value="2027"
+              label="Yangi yil"
+              accent="text-cyan-500"
+            />
+          </div>
+        </section>
+
+        {/* =====================================
+            HOW IT WORKS
+        ===================================== */}
+
+        <section
+          className="
+            mt-12 rounded-[28px]
+            border border-slate-200
+            bg-white/65
+            px-5 py-7
+            backdrop-blur-xl
+            dark:border-white/10
+            dark:bg-white/[.035]
+            sm:px-8
+          "
         >
           <div
             className="
               mb-6 flex flex-wrap
-              items-end justify-between
-              gap-3
+              items-center
+              justify-between gap-3
             "
           >
             <div>
               <p
                 className="
-                  mb-1 text-xs font-bold
-                  uppercase tracking-widest
+                  text-[10px] font-black
+                  uppercase tracking-[.2em]
                   text-emerald-600
-                  dark:text-emerald-400
+                  dark:text-emerald-300
                 "
               >
-                COMMUNITY WISHES
+                SIMPLE AS 1 • 2 • 3
               </p>
 
               <h2
                 className="
-                  text-2xl font-black
-                  sm:text-3xl
+                  mt-2 text-xl font-black
+                  sm:text-2xl
                 "
               >
-                Archamizdagi tilaklar 💌
+                Archamizni birga bezatamiz
+              </h2>
+            </div>
+
+            <Snowflake
+              size={24}
+              className="
+                text-cyan-500/70
+              "
+            />
+          </div>
+
+          <div
+            className="
+              grid gap-4
+              md:grid-cols-3
+            "
+          >
+            {[
+              {
+                number: "01",
+                Icon: Gift,
+                title: "Bezak tanlang",
+                description:
+                  "O‘zingizga yoqqan bezak turini tanlang.",
+              },
+              {
+                number: "02",
+                Icon: Heart,
+                title: "Tilak yozing",
+                description:
+                  "2027-yil uchun samimiy tabrik qoldiring.",
+              },
+              {
+                number: "03",
+                Icon: Star,
+                title: "Archaga qo‘shiling",
+                description:
+                  "Tilagingiz tasdiqlangach hammaga ko‘rinadi.",
+              },
+            ].map((step) => (
+              <div
+                key={step.number}
+                className="
+                  relative overflow-hidden
+                  rounded-2xl
+                  border border-slate-200
+                  bg-slate-50/80 p-5
+                  dark:border-white/10
+                  dark:bg-white/5
+                "
+              >
+                <div
+                  className="
+                    flex items-center
+                    justify-between gap-3
+                  "
+                >
+                  <span
+                    className="
+                      text-[11px] font-black
+                      tracking-widest
+                      text-emerald-600
+                      dark:text-emerald-300
+                    "
+                  >
+                    STEP {step.number}
+                  </span>
+
+                  <step.Icon
+                    size={19}
+                    className="
+                      text-amber-500
+                    "
+                  />
+                </div>
+
+                <h3
+                  className="
+                    mt-5 text-base
+                    font-extrabold
+                  "
+                >
+                  {step.title}
+                </h3>
+
+                <p
+                  className="
+                    mt-2 text-sm
+                    leading-6
+                    text-slate-500
+                    dark:text-slate-400
+                  "
+                >
+                  {step.description}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* =====================================
+            COMMUNITY WISHES
+        ===================================== */}
+
+        <section
+          id="tree-wishes"
+          aria-busy={loading}
+          className="
+            scroll-mt-24
+            pt-14 sm:pt-20
+          "
+        >
+          {/* SECTION HEADER */}
+
+          <div
+            className="
+              mb-8 flex flex-wrap
+              items-end
+              justify-between gap-4
+            "
+          >
+            <div>
+              <span
+                className="
+                  inline-flex items-center
+                  gap-2
+                  text-[11px] font-black
+                  uppercase tracking-[.2em]
+                  text-emerald-600
+                  dark:text-emerald-300
+                "
+              >
+                <Heart size={15} />
+                Community Wishes
+              </span>
+
+              <h2
+                className="
+                  mt-3 text-3xl font-black
+                  tracking-tight
+                  sm:text-4xl
+                "
+              >
+                Minglab
+                <span
+                  className="
+                    bg-gradient-to-r
+                    from-emerald-600
+                    to-cyan-600
+                    bg-clip-text
+                    text-transparent
+                    dark:from-emerald-300
+                    dark:to-cyan-300
+                  "
+                >
+                  {" "}samimiy tilaklar
+                </span>
               </h2>
 
               <p
                 className="
-                  mt-2 text-sm
+                  mt-3 max-w-xl
+                  text-sm leading-7
                   text-slate-500
                   dark:text-slate-400
                 "
               >
-                Faqat tasdiqlangan,
-                ommaviy tabriklar
-                ko‘rsatiladi.
+                FSociety a’zolarining Yangi yil
+                tabriklari. Bu yerda faqat
+                tasdiqlangan va ommaviy
+                tilaklar ko‘rsatiladi.
               </p>
             </div>
 
@@ -1724,12 +2165,15 @@ export default function CommunityTreePage({
                 inline-flex items-center
                 gap-2 rounded-xl
                 border border-slate-200
-                px-4 py-2
-                text-sm font-semibold
+                bg-white/80
+                px-4 py-3
+                text-sm font-bold
                 transition-colors
-                hover:bg-slate-100
+                hover:border-emerald-400/35
+                hover:bg-emerald-500/5
                 disabled:opacity-50
                 dark:border-white/10
+                dark:bg-white/5
                 dark:hover:bg-white/10
               "
             >
@@ -1741,7 +2185,6 @@ export default function CommunityTreePage({
                     : ""
                 }
               />
-
               Yangilash
             </button>
           </div>
@@ -1758,9 +2201,9 @@ export default function CommunityTreePage({
 
             <div
               className="
-                grid gap-4
-                sm:grid-cols-2
-                lg:grid-cols-3
+                grid gap-5
+                md:grid-cols-2
+                xl:grid-cols-3
               "
             >
               {Array.from(
@@ -1769,9 +2212,10 @@ export default function CommunityTreePage({
                   <div
                     key={index}
                     className="
-                      h-48 animate-pulse
-                      rounded-2xl
-                      bg-slate-200
+                      h-[250px]
+                      animate-pulse
+                      rounded-[24px]
+                      bg-slate-200/70
                       dark:bg-white/10
                       motion-reduce:animate-none
                     "
@@ -1780,66 +2224,103 @@ export default function CommunityTreePage({
               )}
             </div>
           ) : publicOrnaments.length ? (
-            /* PUBLIC ORNAMENT CARDS */
+            /* WISH GALLERY */
 
             <div
               className="
-                grid gap-4
-                sm:grid-cols-2
-                lg:grid-cols-3
+                grid gap-5
+                md:grid-cols-2
+                xl:grid-cols-3
               "
             >
               {publicOrnaments.map(
                 (ornament) => (
-                  <PublicOrnamentCard
+                  <WishCard
                     key={ornament.id}
                     ornament={ornament}
                     onSelect={
-                      setSelectedOrnament
+                      handleSelectOrnament
                     }
                   />
                 )
               )}
             </div>
           ) : (
-            /* EMPTY STATE */
+            /* EMPTY GALLERY */
 
             <div
               className="
-                rounded-3xl
+                relative overflow-hidden
+                rounded-[30px]
                 border border-dashed
-                border-slate-300
-                bg-white/50
-                px-5 py-16
+                border-emerald-400/30
+                bg-white/70
+                px-6 py-16
                 text-center
-                dark:border-white/15
-                dark:bg-white/5
+                dark:bg-[#0d1c2b]/70
               "
             >
-              <Snowflake
-                size={40}
+              <div
                 className="
-                  mx-auto mb-4
-                  text-cyan-500
+                  mx-auto mb-5
+                  flex h-20 w-20
+                  items-center justify-center
+                  rounded-3xl
+                  border border-emerald-400/20
+                  bg-emerald-500/10
                 "
-              />
+              >
+                <TreePine
+                  size={37}
+                  className="
+                    text-emerald-600
+                    dark:text-emerald-300
+                  "
+                />
+              </div>
 
-              <h3 className="text-lg font-bold">
-                Hozircha ommaviy
-                bezak yo‘q
+              <h3
+                className="
+                  text-xl font-black
+                "
+              >
+                Archamiz ilk tilakni kutmoqda
               </h3>
 
               <p
                 className="
-                  mt-2 text-sm
+                  mx-auto mt-3
+                  max-w-md
+                  text-sm leading-7
                   text-slate-500
                   dark:text-slate-400
                 "
               >
-                Birinchi tasdiqlangan
-                tilak shu yerda
-                paydo bo‘ladi.
+                Hozircha tasdiqlangan ommaviy
+                bezak yo‘q. Har bir katta
+                hikoya birinchi tilakdan
+                boshlanadi. ✨
               </p>
+
+              {canWrite && !mine && (
+                <button
+                  type="button"
+                  onClick={openForm}
+                  className="
+                    mt-6 inline-flex
+                    items-center gap-2
+                    rounded-xl
+                    bg-emerald-600
+                    px-5 py-3
+                    text-sm font-bold
+                    text-white
+                    hover:bg-emerald-500
+                  "
+                >
+                  <Gift size={17} />
+                  Birinchi bezakni osish
+                </button>
+              )}
             </div>
           )}
 
@@ -1849,7 +2330,7 @@ export default function CommunityTreePage({
             <nav
               aria-label="Bezaklar sahifalari"
               className="
-                mt-8 flex items-center
+                mt-9 flex items-center
                 justify-center gap-4
               "
             >
@@ -1859,21 +2340,22 @@ export default function CommunityTreePage({
                   page <= 1 || loading
                 }
                 onClick={() =>
-                  setPage(
-                    (value) =>
-                      Math.max(
-                        1,
-                        value - 1
-                      )
+                  setPage((value) =>
+                    Math.max(1, value - 1)
                   )
                 }
                 aria-label="Oldingi sahifa"
                 className="
+                  flex h-11 w-11
+                  items-center justify-center
                   rounded-xl
-                  border border-slate-300
-                  p-2.5
+                  border border-slate-200
+                  bg-white
+                  transition-colors
+                  hover:border-emerald-400/40
                   disabled:opacity-35
-                  dark:border-white/15
+                  dark:border-white/10
+                  dark:bg-white/5
                 "
               >
                 <ChevronLeft size={20} />
@@ -1881,7 +2363,9 @@ export default function CommunityTreePage({
 
               <span
                 className="
-                  text-sm font-semibold
+                  min-w-[90px]
+                  text-center
+                  text-sm font-bold
                   tabular-nums
                 "
               >
@@ -1895,18 +2379,20 @@ export default function CommunityTreePage({
                   loading
                 }
                 onClick={() =>
-                  setPage(
-                    (value) =>
-                      value + 1
-                  )
+                  setPage((value) => value + 1)
                 }
                 aria-label="Keyingi sahifa"
                 className="
+                  flex h-11 w-11
+                  items-center justify-center
                   rounded-xl
-                  border border-slate-300
-                  p-2.5
+                  border border-slate-200
+                  bg-white
+                  transition-colors
+                  hover:border-emerald-400/40
                   disabled:opacity-35
-                  dark:border-white/15
+                  dark:border-white/10
+                  dark:bg-white/5
                 "
               >
                 <ChevronRight size={20} />
@@ -1914,11 +2400,54 @@ export default function CommunityTreePage({
             </nav>
           )}
         </section>
+
+        {/* =====================================
+            BOTTOM MESSAGE
+        ===================================== */}
+
+        <div
+          className="
+            mt-16 flex flex-col
+            items-center gap-3
+            text-center
+          "
+        >
+          <div
+            className="
+              flex items-center gap-3
+              text-amber-500/70
+            "
+          >
+            <span className="h-px w-12 bg-current" />
+            <Star size={17} />
+            <span className="h-px w-12 bg-current" />
+          </div>
+
+          <p
+            className="
+              text-xs font-bold
+              uppercase tracking-[.22em]
+              text-slate-500
+              dark:text-slate-400
+            "
+          >
+            Fix • Share • Build Together
+          </p>
+
+          <p
+            className="
+              text-xs text-slate-400
+              dark:text-slate-500
+            "
+          >
+            FSociety — Community Tree 2027
+          </p>
+        </div>
       </div>
 
-      {/* =========================================
-          CREATE / EDIT ORNAMENT
-      ========================================= */}
+      {/* =====================================
+          CREATE / EDIT MODAL
+      ===================================== */}
 
       {formOpen && (
         <OrnamentForm
@@ -1931,14 +2460,14 @@ export default function CommunityTreePage({
         />
       )}
 
-      {/* =========================================
-          ORNAMENT DETAIL + PROFILE
-      ========================================= */}
+      {/* =====================================
+          ORNAMENT DETAIL MODAL
+      ===================================== */}
 
       {selectedOrnament && (
         <OrnamentDetail
           ornament={selectedOrnament}
-          myOrnament={mine}
+          mine={mine}
           onClose={() =>
             setSelectedOrnament(null)
           }

@@ -1,5 +1,9 @@
 
-import React, { memo, useId, useMemo } from "react";
+import React, {
+  memo,
+  useId,
+  useMemo,
+} from "react";
 
 import {
   Code2,
@@ -11,14 +15,17 @@ import {
 } from "lucide-react";
 
 // =========================================================
-// FSOCIETY — COMMUNITY TREE ARTWORK
+// FSOCIETY — LUXURY CHRISTMAS TREE 2027
 // =========================================================
 //
-// - Lightweight layered SVG, no Three.js / canvas
-// - Responsive 2D artwork
-// - Accessible interactive ornaments
-// - Stable positions based on position_seed
-// - Owner's private/pending ornament visible only to owner
+// - Interactive premium SVG Christmas tree
+// - Layered evergreen branches
+// - Gold garlands and colorful lights
+// - Snow, glowing star and wrapped presents
+// - Stable ornament positions
+// - Owner's private/pending ornament
+// - Keyboard-accessible ornament buttons
+// - Responsive without image assets
 // - Reduced-motion friendly
 //
 // =========================================================
@@ -27,48 +34,43 @@ const ORNAMENT_STYLES = Object.freeze({
   gold_star: {
     Icon: Star,
     label: "Oltin yulduz",
-    color: "#fff1a6",
-    base: "#b9770b",
-    rim: "#fef08a",
-    glow: "rgba(250,204,21,.52)",
+    color: "#fff4bc",
+    base: "#b77912",
+    rim: "#fde68a",
+    glow: "rgba(250,204,21,.55)",
   },
-
   red_bauble: {
     Icon: Sparkles,
     label: "Qizil shar",
-    color: "#ffe1e7",
-    base: "#bd2748",
+    color: "#ffe4e6",
+    base: "#b91c40",
     rim: "#fda4af",
     glow: "rgba(251,113,133,.5)",
   },
-
   blue_bauble: {
     Icon: Sparkles,
     label: "Ko‘k shar",
-    color: "#e0faff",
-    base: "#075ba9",
+    color: "#ecfeff",
+    base: "#075c9b",
     rim: "#67e8f9",
     glow: "rgba(56,189,248,.5)",
   },
-
   snowflake: {
     Icon: Snowflake,
     label: "Muz kristali",
-    color: "#effcff",
-    base: "#237ca8",
+    color: "#f0f9ff",
+    base: "#21769d",
     rim: "#bae6fd",
-    glow: "rgba(125,211,252,.5)",
+    glow: "rgba(125,211,252,.55)",
   },
-
   gift: {
     Icon: Gift,
-    label: "Sovg‘a qutisi",
+    label: "Sovg‘a",
     color: "#f3e8ff",
-    base: "#7547ba",
+    base: "#7744af",
     rim: "#d8b4fe",
     glow: "rgba(167,139,250,.5)",
   },
-
   heart: {
     Icon: Heart,
     label: "Yurak",
@@ -77,19 +79,22 @@ const ORNAMENT_STYLES = Object.freeze({
     rim: "#fda4af",
     glow: "rgba(244,114,182,.5)",
   },
-
   code: {
     Icon: Code2,
     label: "Dasturchi bezagi",
-    color: "#ddffed",
-    base: "#087b59",
+    color: "#dcfce7",
+    base: "#047857",
     rim: "#86efac",
     glow: "rgba(74,222,128,.5)",
   },
 });
 
 // =========================================================
-// ORNAMENT POSITIONS
+// ORNAMENT POSITIONS — PERCENTAGES
+// =========================================================
+//
+// These positions stay inside the tree silhouette.
+//
 // =========================================================
 
 const POSITIONS = Object.freeze([
@@ -129,51 +134,98 @@ const POSITIONS = Object.freeze([
   [83, 75],
 ]);
 
-const DECORATIVE_STARS = [
-  [50, 44, 1.5],
-  [95, 124, 1.8],
-  [371, 85, 1.7],
-  [411, 142, 1.3],
-  [82, 251, 1.8],
-  [418, 270, 1.5],
-  [54, 354, 1.5],
-  [432, 378, 1.7],
-  [117, 58, 1.1],
-  [337, 44, 1.2],
-  [70, 481, 1.6],
-  [395, 488, 1.4],
-];
+// =========================================================
+// TREE BRANCH LAYERS
+// =========================================================
 
-const FAIRY_LIGHTS = [
-  [193, 208, "#fde68a"],
-  [221, 215, "#67e8f9"],
-  [255, 205, "#fda4af"],
-
-  [154, 289, "#c4b5fd"],
-  [195, 307, "#fde68a"],
-  [245, 305, "#67e8f9"],
-  [302, 288, "#fda4af"],
-
-  [111, 394, "#fde68a"],
-  [154, 412, "#86efac"],
-  [204, 426, "#fda4af"],
-  [257, 426, "#fde68a"],
-  [306, 412, "#c4b5fd"],
-  [360, 396, "#67e8f9"],
+const BRANCHES = [
+  { top: 125, bottom: 248, width: 82 },
+  { top: 169, bottom: 301, width: 119 },
+  { top: 220, bottom: 361, width: 154 },
+  { top: 275, bottom: 427, width: 190 },
+  { top: 329, bottom: 487, width: 215 },
+  { top: 379, bottom: 536, width: 236 },
 ];
 
 // =========================================================
-// POSITION HASH
+// BACKGROUND SNOW
+// =========================================================
+
+const SNOW = [
+  [38, 45, 1.6], [88, 108, 1.3],
+  [412, 67, 1.6], [445, 143, 1.4],
+  [51, 205, 1.2], [438, 250, 1.8],
+  [29, 325, 1.5], [457, 387, 1.4],
+  [48, 456, 1.8], [426, 497, 1.2],
+  [127, 51, 1.5], [345, 43, 1.3],
+  [79, 356, 1.2], [400, 351, 1.4],
+  [104, 176, 1.2], [374, 186, 1.1],
+  [64, 552, 1.4], [417, 552, 1.4],
+  [20, 110, 1], [465, 89, 1],
+  [100, 440, 1], [390, 452, 1],
+];
+
+// =========================================================
+// TREE FAIRY LIGHTS
+// =========================================================
+
+const LIGHTS = [
+  [203, 225, "#fde68a"],
+  [233, 236, "#67e8f9"],
+  [267, 224, "#fda4af"],
+
+  [169, 306, "#c4b5fd"],
+  [197, 318, "#fde68a"],
+  [230, 326, "#86efac"],
+  [265, 321, "#fda4af"],
+  [309, 306, "#67e8f9"],
+
+  [130, 395, "#fde68a"],
+  [168, 412, "#67e8f9"],
+  [205, 425, "#fda4af"],
+  [244, 430, "#fde68a"],
+  [281, 426, "#c4b5fd"],
+  [320, 410, "#86efac"],
+  [352, 397, "#67e8f9"],
+
+  [102, 470, "#fda4af"],
+  [140, 487, "#fde68a"],
+  [177, 503, "#67e8f9"],
+  [214, 510, "#c4b5fd"],
+  [251, 514, "#fde68a"],
+  [289, 506, "#86efac"],
+  [325, 494, "#fda4af"],
+  [373, 474, "#67e8f9"],
+];
+
+// =========================================================
+// DECORATIVE BAUBLES
+// =========================================================
+
+const DECORATIONS = [
+  [238, 184, 6, "#eabf73"],
+  [198, 275, 7, "#a12b4d"],
+  [278, 283, 6, "#4e9bd7"],
+  [169, 363, 7, "#e4bf78"],
+  [253, 379, 6, "#bd4773"],
+  [312, 353, 7, "#70bcd3"],
+  [132, 455, 7, "#8f6fc7"],
+  [207, 467, 6, "#efcb83"],
+  [284, 460, 8, "#ba3f56"],
+  [345, 450, 6, "#4e9dd0"],
+];
+
+// =========================================================
+// HELPERS
 // =========================================================
 
 function stableHash(value) {
   const text = String(value ?? "");
-
   let hash = 2166136261;
 
-  for (let i = 0; i < text.length; i += 1) {
+  for (let index = 0; index < text.length; index += 1) {
     hash = Math.imul(
-      hash ^ text.charCodeAt(i),
+      hash ^ text.charCodeAt(index),
       16777619
     );
   }
@@ -181,79 +233,120 @@ function stableHash(value) {
   return hash >>> 0;
 }
 
+function branchPath({ top, bottom, width }) {
+  const left = 240 - width;
+  const right = 240 + width;
+
+  return [
+    `M 240 ${top}`,
+    `C ${240 - width * 0.16} ${top + 24},`,
+    `${left + 36} ${bottom - 47},`,
+    `${left} ${bottom - 12}`,
+    `Q ${left + 23} ${bottom - 18},`,
+    `${left + 41} ${bottom - 9}`,
+    `Q 240 ${bottom + 17},`,
+    `${right - 41} ${bottom - 9}`,
+    `Q ${right - 23} ${bottom - 18},`,
+    `${right} ${bottom - 12}`,
+    `C ${right - 36} ${bottom - 47},`,
+    `${240 + width * 0.16} ${top + 24},`,
+    `240 ${top} Z`,
+  ].join(" ");
+}
+
+function starPoints(
+  cx,
+  cy,
+  outer,
+  inner,
+  points = 5
+) {
+  return Array.from(
+    { length: points * 2 },
+    (_, index) => {
+      const angle =
+        (Math.PI * index) / points -
+        Math.PI / 2;
+
+      const radius =
+        index % 2 === 0
+          ? outer
+          : inner;
+
+      return [
+        cx + Math.cos(angle) * radius,
+        cy + Math.sin(angle) * radius,
+      ].join(",");
+    }
+  ).join(" ");
+}
+
 // =========================================================
-// ALLOCATE ORNAMENTS
+// ALLOCATE USER ORNAMENTS
 // =========================================================
 
 function allocateOrnaments(ornaments, mine) {
-  const entries = Array.isArray(ornaments)
-    ? ornaments.filter(Boolean)
-    : [];
+  const visible = new Map();
 
-  const mineIsPresent = Boolean(
+  if (Array.isArray(ornaments)) {
+    ornaments.filter(Boolean).forEach((item) => {
+      if (item.id !== undefined && item.id !== null) {
+        visible.set(String(item.id), {
+          ...item,
+          _isMine: false,
+        });
+      }
+    });
+  }
+
+  if (
     mine &&
-    entries.some(
-      (entry) =>
-        String(entry.id) === String(mine.id)
-    )
-  );
+    mine.id !== undefined &&
+    mine.id !== null
+  ) {
+    const key = String(mine.id);
+    const existing = visible.get(key);
 
-  const visible = mine && !mineIsPresent
-    ? [
-        ...entries,
-        {
-          ...mine,
-          username: "Siz",
-          _isMine: true,
-        },
-      ]
-    : entries.map((entry) => {
-        const isMine = Boolean(
-          mine &&
-          String(entry.id) === String(mine.id)
-        );
+    visible.set(key, {
+      ...(existing || {}),
+      ...mine,
+      _isMine: true,
+    });
+  }
 
-        return {
-          ...entry,
-          ...(isMine ? mine : {}),
-          _isMine: isMine,
-        };
-      });
-
-  const sorted = visible
-    .slice(0, POSITIONS.length)
+  const ordered = Array.from(visible.values())
     .sort((a, b) =>
-      String(a.position_seed || a.id)
-        .localeCompare(
-          String(b.position_seed || b.id)
-        )
-    );
+      String(a.position_seed || a.id).localeCompare(
+        String(b.position_seed || b.id)
+      )
+    )
+    .slice(0, POSITIONS.length);
 
   const occupied = new Set();
 
-  return sorted.map((entry) => {
+  return ordered.map((item) => {
     const hash = stableHash(
-      entry.position_seed || entry.id
+      item.position_seed || item.id
     );
 
-    let slot = hash % POSITIONS.length;
+    let index = hash % POSITIONS.length;
 
-    while (occupied.has(slot)) {
-      slot = (slot + 1) % POSITIONS.length;
+    while (occupied.has(index)) {
+      index = (index + 1) % POSITIONS.length;
     }
 
-    occupied.add(slot);
+    occupied.add(index);
 
     return {
-      ornament: entry,
-      x: POSITIONS[slot][0],
-      y: POSITIONS[slot][1],
+      ornament: item,
+      x: POSITIONS[index][0],
+      y: POSITIONS[index][1],
     };
   });
 }
 
 // =========================================================
-// ORNAMENT BUTTON
+// INTERACTIVE USER ORNAMENT
 // =========================================================
 
 function OrnamentButton({
@@ -262,45 +355,41 @@ function OrnamentButton({
   y,
   onSelect,
 }) {
-  const style = (
+  const style =
     ORNAMENT_STYLES[ornament.ornament_type] ||
-    ORNAMENT_STYLES.gold_star
-  );
+    ORNAMENT_STYLES.gold_star;
 
   const Icon = style.Icon;
 
   const isMine = Boolean(ornament._isMine);
 
-  const pending = (
+  const pending =
     isMine &&
-    ornament.moderation_status !== "approved"
-  );
+    ornament.moderation_status !== "approved";
 
-  const label = isMine
-    ? `Mening bezagim, ${style.label}${
-        pending ? ", tasdiqlanishi kutilmoqda" : ""
-      }`
-    : `${
-        ornament.username || "FSociety a’zosi"
-      } bezagi, ${style.label}`;
+  const title = isMine
+    ? `Mening bezagim — ${style.label}`
+    : `${ornament.username || "Foydalanuvchi"} — ${style.label}`;
 
   return (
     <button
       type="button"
       onClick={() => onSelect?.(ornament)}
-      title={label}
-      aria-label={`${label}. Tilakni ko‘rish`}
+      aria-label={`${title}. Tilakni ko‘rish`}
+      title={title}
       className="
         group absolute z-10
-        flex h-9 w-9
-        -translate-x-1/2 -translate-y-1/2
+        flex h-10 w-10
+        -translate-x-1/2
+        -translate-y-1/2
         items-center justify-center
         rounded-full outline-none
         transition-transform duration-200
         hover:z-20 hover:scale-125
-        focus-visible:z-20 focus-visible:scale-110
+        focus-visible:z-20
+        focus-visible:scale-125
         motion-reduce:transition-none
-        sm:h-10 sm:w-10
+        sm:h-11 sm:w-11
       "
       style={{
         left: `${x}%`,
@@ -309,13 +398,12 @@ function OrnamentButton({
     >
       <span
         className={`
-          relative flex h-8 w-8
-          items-center justify-center
-          overflow-hidden rounded-full
-          border-[1.5px]
-          shadow-[inset_-4px_-5px_7px_rgba(0,0,0,.4),inset_2px_2px_7px_rgba(255,255,255,.18)]
+          relative flex
+          h-8 w-8 items-center
+          justify-center
+          rounded-full border-2
           ring-offset-2
-          ring-offset-[#0a2430]
+          ring-offset-[#081c24]
           transition-shadow
           group-hover:ring-2
           group-focus-visible:ring-2
@@ -326,40 +414,45 @@ function OrnamentButton({
           borderColor: pending
             ? "#fef08a"
             : style.rim,
-
           background: `
             radial-gradient(
-              circle at 28% 22%,
-              rgba(255,255,255,.66),
-              transparent 32%
+              circle at 25% 20%,
+              rgba(255,255,255,.8),
+              transparent 35%
             ),
             radial-gradient(
-              circle at 70% 85%,
-              rgba(0,0,0,.38),
+              circle at 75% 85%,
+              rgba(0,0,0,.45),
               transparent 65%
             ),
             ${style.base}
           `,
-
           boxShadow: `
-            0 0 12px ${style.glow},
-            inset -3px -4px 7px rgba(0,0,0,.36)
+            0 0 16px ${style.glow},
+            0 5px 12px rgba(0,0,0,.28),
+            inset -4px -6px 8px rgba(0,0,0,.25)
           `,
         }}
       >
+        {/* METALLIC TOP */}
+
         <span
+          aria-hidden="true"
           className="
-            pointer-events-none absolute
-            left-[22%] top-[12%]
-            h-1.5 w-2.5 -rotate-45
-            rounded-full bg-white/65
-            blur-[1px]
+            absolute -top-1
+            left-1/2 h-1.5 w-3
+            -translate-x-1/2
+            rounded-t-sm
+            bg-gradient-to-r
+            from-amber-800
+            via-amber-200
+            to-amber-700
           "
         />
 
         <Icon
           size={18}
-          strokeWidth={2.2}
+          strokeWidth={2}
           color={style.color}
           fill={
             ornament.ornament_type === "gold_star"
@@ -369,20 +462,21 @@ function OrnamentButton({
           aria-hidden="true"
           className="
             relative
-            drop-shadow-[0_1px_2px_rgba(0,0,0,.6)]
+            drop-shadow-[0_1px_2px_rgba(0,0,0,.5)]
           "
         />
       </span>
 
       {isMine && (
         <span
-          className="
-            absolute -right-1 -top-1
-            h-2.5 w-2.5 rounded-full
-            border border-[#0a2430]
-            bg-emerald-300
-          "
           aria-hidden="true"
+          className="
+            absolute -right-0.5 -top-0.5
+            h-3 w-3 rounded-full
+            border-2 border-[#081c24]
+            bg-emerald-300
+            shadow-[0_0_12px_rgba(110,231,183,.75)]
+          "
         />
       )}
     </button>
@@ -390,7 +484,7 @@ function OrnamentButton({
 }
 
 // =========================================================
-// TREE ARTWORK
+// MAIN TREE ARTWORK
 // =========================================================
 
 function TreeArtwork({
@@ -415,299 +509,311 @@ function TreeArtwork({
     <div
       className={`
         relative mx-auto
-        w-full max-w-[500px]
+        w-full max-w-[540px]
         ${className}
       `}
     >
       <div
-        className="
-          relative aspect-[480/580] w-full
-          select-none overflow-hidden
-          rounded-[28px]
-          bg-gradient-to-b
-          from-[#061323]
-          via-[#0a2330]
-          to-[#102b36]
-        "
         role="group"
-        aria-label="
-          FSociety virtual Yangi yil archasi,
-          interaktiv bezaklar
+        aria-label="FSociety Yangi yil archasi. Bezaklarni bosib tilaklarni o‘qing."
+        className="
+          relative aspect-[480/620]
+          w-full select-none
+          overflow-hidden
+          rounded-[30px]
+          bg-gradient-to-b
+          from-[#061423]
+          via-[#08242c]
+          to-[#123332]
+          shadow-[inset_0_0_70px_rgba(10,30,32,.6)]
         "
       >
+        {/* ATMOSPHERIC GLOW */}
+
         <div
+          aria-hidden="true"
           className="
-            pointer-events-none absolute
-            left-1/2 top-[20%]
-            h-[58%] w-[72%]
+            pointer-events-none
+            absolute left-1/2 top-[14%]
+            h-[65%] w-[76%]
             -translate-x-1/2
             rounded-full
-            bg-emerald-400/15
-            blur-[55px]
+            bg-emerald-300/10
+            blur-[65px]
           "
         />
 
+        {/* CHRISTMAS TREE SVG */}
+
         <svg
+          viewBox="0 0 480 620"
+          preserveAspectRatio="xMidYMid meet"
           className="
             pointer-events-none
             absolute inset-0
             h-full w-full
           "
-          viewBox="0 0 480 580"
-          preserveAspectRatio="xMidYMid meet"
           aria-hidden="true"
         >
           <defs>
             <linearGradient
-              id={`${prefix}-needles`}
-              x1="0"
-              y1="0"
-              x2="1"
-              y2=".7"
-            >
-              <stop
-                offset="0"
-                stopColor="#168660"
-              />
-              <stop
-                offset=".5"
-                stopColor="#086049"
-              />
-              <stop
-                offset="1"
-                stopColor="#053829"
-              />
-            </linearGradient>
-
-            <linearGradient
-              id={`${prefix}-tier`}
-              x1="0"
-              y1="0"
-              x2="1"
-              y2="1"
-            >
-              <stop
-                offset="0"
-                stopColor="#20a073"
-              />
-              <stop
-                offset=".55"
-                stopColor="#076147"
-              />
-              <stop
-                offset="1"
-                stopColor="#043b2e"
-              />
-            </linearGradient>
-
-            <linearGradient
               id={`${prefix}-trunk`}
-              x1="0"
-              y1="0"
-              x2="1"
-              y2="0"
+              x1="0" y1="0"
+              x2="1" y2="0"
+            >
+              <stop offset="0" stopColor="#34261c" />
+              <stop offset=".45" stopColor="#966341" />
+              <stop offset="1" stopColor="#38271e" />
+            </linearGradient>
+
+            <linearGradient
+              id={`${prefix}-branch`}
+              x1="0" y1="0"
+              x2="1" y2="1"
+            >
+              <stop offset="0" stopColor="#1d9b73" />
+              <stop offset=".34" stopColor="#0a7154" />
+              <stop offset=".7" stopColor="#07523f" />
+              <stop offset="1" stopColor="#032e28" />
+            </linearGradient>
+
+            <linearGradient
+              id={`${prefix}-branch-alt`}
+              x1="0" y1="0"
+              x2="1" y2="1"
+            >
+              <stop offset="0" stopColor="#168967" />
+              <stop offset=".45" stopColor="#086047" />
+              <stop offset="1" stopColor="#033b2e" />
+            </linearGradient>
+
+            <radialGradient
+              id={`${prefix}-star-glow`}
             >
               <stop
                 offset="0"
-                stopColor="#4d2b20"
-              />
-              <stop
-                offset=".48"
-                stopColor="#91502f"
-              />
-              <stop
-                offset="1"
-                stopColor="#3e231b"
-              />
-            </linearGradient>
-
-            <radialGradient id={`${prefix}-star`}>
-              <stop
-                offset="0"
-                stopColor="#fef3c7"
+                stopColor="#fde68a"
                 stopOpacity=".7"
               />
               <stop
+                offset=".55"
+                stopColor="#fbbf24"
+                stopOpacity=".18"
+              />
+              <stop
                 offset="1"
-                stopColor="#fef3c7"
+                stopColor="#fde68a"
+                stopOpacity="0"
+              />
+            </radialGradient>
+
+            <linearGradient
+              id={`${prefix}-star-fill`}
+              x1="0" y1="0"
+              x2="1" y2="1"
+            >
+              <stop offset="0" stopColor="#fff9da" />
+              <stop offset=".5" stopColor="#facc15" />
+              <stop offset="1" stopColor="#b7791f" />
+            </linearGradient>
+
+            <radialGradient
+              id={`${prefix}-moon`}
+            >
+              <stop
+                offset="0"
+                stopColor="#7dd3fc"
+                stopOpacity=".16"
+              />
+              <stop
+                offset="1"
+                stopColor="#7dd3fc"
                 stopOpacity="0"
               />
             </radialGradient>
           </defs>
 
-          <ellipse
-            cx="240"
-            cy="520"
-            rx="190"
-            ry="30"
-            fill="#b6e5e4"
-            opacity=".12"
+          {/* NIGHT SKY */}
+
+          <circle
+            cx="360"
+            cy="98"
+            r="140"
+            fill={`url(#${prefix}-moon)`}
           />
 
-          {DECORATIVE_STARS.map(
-            ([x, y, r], index) => (
+          {SNOW.map(([x, y, r], index) => (
+            <g key={index}>
               <circle
-                key={index}
+                cx={x}
+                cy={y}
+                r={r * 4}
+                fill="#c9f3ff"
+                opacity=".035"
+              />
+
+              <circle
                 cx={x}
                 cy={y}
                 r={r}
-                fill="#dff8ff"
-                opacity={
-                  index % 2 ? ".5" : ".8"
-                }
+                fill="#e6faff"
+                opacity={index % 3 === 0 ? ".8" : ".5"}
               />
-            )
-          )}
+            </g>
+          ))}
 
-          <path
-            d="
-              M0 532
-              Q95 506 180 529
-              T345 529
-              T480 523
-              L480 580
-              L0 580Z
-            "
-            fill="#c4e7e8"
-            opacity=".12"
+          {/* GROUND SHADOW */}
+
+          <ellipse
+            cx="240"
+            cy="565"
+            rx="205"
+            ry="33"
+            fill="#0d111d"
+            opacity=".45"
           />
+
+          {/* TRUNK */}
 
           <rect
             x="219"
-            y="446"
+            y="466"
             width="42"
-            height="70"
-            rx="6"
+            height="91"
+            rx="5"
             fill={`url(#${prefix}-trunk)`}
           />
 
-          {/* TREE BACK SILHOUETTE */}
+          {/* TREE SHADOW */}
 
           <path
             d="
-              M240 99
-              L167 228
-              L190 228
-              L114 340
-              L145 340
-              L57 489
-              Q240 526 423 489
-              L335 340
-              L367 340
-              L290 228
-              L313 228Z
+              M240 115
+              L167 243
+              L129 316
+              L83 399
+              L8 531
+              Q240 585 472 531
+              L397 399
+              L351 316
+              L313 243
+              Z
             "
-            fill="#063b2c"
+            fill="#032c25"
+            opacity=".75"
           />
 
-          {/* TREE LAYERS */}
+          {/* LAYERED PINE BRANCHES */}
 
-          <path
-            d="
-              M240 100
-              L165 230
-              Q240 261 315 230Z
-            "
-            fill={`url(#${prefix}-tier)`}
-          />
+          {BRANCHES.map((layer, index) => {
+            const left = 240 - layer.width;
+            const right = 240 + layer.width;
 
-          <path
-            d="
-              M240 172
-              L113 344
-              Q240 392 367 344Z
-            "
-            fill={`url(#${prefix}-needles)`}
-          />
+            return (
+              <g key={index}>
+                <path
+                  d={branchPath(layer)}
+                  fill={`url(#${prefix}-${
+                    index % 2 === 0
+                      ? "branch"
+                      : "branch-alt"
+                  })`}
+                  stroke="#4bbf94"
+                  strokeOpacity=".13"
+                  strokeWidth="1.5"
+                />
 
-          <path
-            d="
-              M240 251
-              L63 485
-              Q240 529 417 485Z
-            "
-            fill={`url(#${prefix}-tier)`}
-          />
+                {/* BRANCH SHADING */}
 
-          {/* BRANCH HIGHLIGHTS */}
+                <path
+                  d={`
+                    M 240 ${layer.top + 18}
+                    Q ${240 - layer.width * .26}
+                      ${layer.bottom - 12}
+                      ${left + 35}
+                      ${layer.bottom - 25}
+                  `}
+                  fill="none"
+                  stroke="#a5f3cf"
+                  strokeOpacity=".18"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                />
 
-          <g
-            stroke="#79e3b3"
-            strokeOpacity=".25"
-            fill="none"
-            strokeWidth="2"
-            strokeLinecap="round"
-          >
-            <path
-              d="
-                M240 135 L206 205
-                M240 150 L277 218
-                M240 215 L171 317
-                M240 225 L302 320
-              "
-            />
+                <path
+                  d={`
+                    M 240 ${layer.top + 18}
+                    Q ${240 + layer.width * .26}
+                      ${layer.bottom - 12}
+                      ${right - 35}
+                      ${layer.bottom - 25}
+                  `}
+                  fill="none"
+                  stroke="#031f1a"
+                  strokeOpacity=".4"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                />
 
-            <path
-              d="
-                M240 300 L118 457
-                M240 317 L355 461
-                M240 357 L180 468
-                M240 359 L306 470
-              "
-            />
+                {/* FROSTED TIPS */}
 
-            <path
-              d="
-                M173 230 Q238 244 307 230
-                M122 344 Q239 369 356 344
-                M75 483 Q238 510 405 482
-              "
-            />
-          </g>
+                <path
+                  d={`
+                    M ${left + 9} ${layer.bottom - 15}
+                    L ${left + 29} ${layer.bottom - 14}
+                    M ${right - 29} ${layer.bottom - 14}
+                    L ${right - 9} ${layer.bottom - 15}
+                  `}
+                  fill="none"
+                  stroke="#d9fff3"
+                  strokeOpacity=".36"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                />
+              </g>
+            );
+          })}
 
-          {/* SNOWY BRANCH TIPS */}
-
-          <g
-            fill="none"
-            stroke="#e0faff"
-            strokeOpacity=".4"
-            strokeWidth="3"
-            strokeLinecap="round"
-          >
-            <path
-              d="
-                M197 174 L181 205
-                M283 178 L299 205
-                M134 327 L121 340
-                M343 329 L356 341
-                M81 476 L65 486
-                M399 477 L413 486
-              "
-            />
-          </g>
-
-          {/* GOLDEN GARLANDS */}
+          {/* GARLAND STRINGS */}
 
           <g
             fill="none"
-            stroke="#f9d48b"
-            strokeOpacity=".6"
-            strokeWidth="2.2"
+            stroke="#f5c977"
             strokeLinecap="round"
           >
-            <path d="M184 205 Q239 232 297 206" />
-            <path d="M141 288 Q240 329 337 288" />
-            <path d="M102 390 Q242 451 377 390" />
+            <path
+              d="M195 225 Q240 255 285 225"
+              strokeWidth="2.4"
+              strokeOpacity=".8"
+            />
+
+            <path
+              d="M156 306 Q240 355 324 306"
+              strokeWidth="2.6"
+              strokeOpacity=".75"
+            />
+
+            <path
+              d="M110 397 Q240 467 370 397"
+              strokeWidth="2.8"
+              strokeOpacity=".72"
+            />
+
+            <path
+              d="M81 469 Q240 563 399 469"
+              strokeWidth="2.7"
+              strokeOpacity=".65"
+            />
           </g>
 
-          {/* CHRISTMAS LIGHTS */}
+          {/* LIGHTS */}
 
-          {FAIRY_LIGHTS.map(
+          {LIGHTS.map(
             ([x, y, color], index) => (
               <g
                 key={index}
                 className={
-                  index % 4 === 0
+                  index % 5 === 0
                     ? "motion-safe:animate-pulse"
                     : undefined
                 }
@@ -715,158 +821,248 @@ function TreeArtwork({
                 <circle
                   cx={x}
                   cy={y}
-                  r="7"
+                  r="12"
                   fill={color}
-                  opacity=".13"
+                  opacity=".07"
                 />
 
                 <circle
                   cx={x}
                   cy={y}
-                  r="3.2"
+                  r="6.5"
                   fill={color}
-                  opacity=".95"
+                  opacity=".18"
+                />
+
+                <circle
+                  cx={x}
+                  cy={y}
+                  r="2.8"
+                  fill={color}
+                />
+
+                <circle
+                  cx={x - 0.8}
+                  cy={y - 0.8}
+                  r="1"
+                  fill="#fff"
+                  opacity=".85"
                 />
               </g>
             )
           )}
 
-          {/* STAR ON TOP */}
+          {/* DECORATIVE BAUBLES */}
+
+          {DECORATIONS.map(
+            ([x, y, r, color], index) => (
+              <g key={index}>
+                <path
+                  d={`M${x} ${y - r - 8} V${y - r}`}
+                  stroke="#e5c17d"
+                  strokeWidth="1.5"
+                />
+
+                <circle
+                  cx={x}
+                  cy={y}
+                  r={r}
+                  fill={color}
+                  stroke="#ffe7ab"
+                  strokeOpacity=".6"
+                  strokeWidth="1"
+                />
+
+                <circle
+                  cx={x - r * .28}
+                  cy={y - r * .3}
+                  r={r * .25}
+                  fill="#fff"
+                  opacity=".52"
+                />
+              </g>
+            )
+          )}
+
+          {/* CHRISTMAS STAR */}
 
           <circle
             cx="240"
-            cy="96"
-            r="46"
-            fill={`url(#${prefix}-star)`}
+            cy="115"
+            r="64"
+            fill={`url(#${prefix}-star-glow)`}
+            className="motion-safe:animate-pulse"
           />
 
-          <path
-            d="
-              M240 66
-              L248 86
-              L270 87
-              L253 101
-              L259 122
-              L240 110
-              L221 122
-              L227 101
-              L210 87
-              L232 86Z
-            "
-            fill="#fde68a"
-            stroke="#fff7c7"
+          <polygon
+            points={starPoints(
+              240, 115, 27, 12
+            )}
+            fill={`url(#${prefix}-star-fill)`}
+            stroke="#fff5c0"
             strokeWidth="2.3"
             strokeLinejoin="round"
           />
 
           <circle
             cx="240"
-            cy="92"
+            cy="109"
             r="4"
-            fill="#ffffff"
-            opacity=".65"
+            fill="#fff"
+            opacity=".7"
           />
 
-          {/* PRESENTS UNDER TREE */}
+          {/* SNOWY GROUND */}
+
+          <path
+            d="
+              M0 564
+              Q85 542 160 561
+              T320 561
+              T480 553
+              L480 620
+              L0 620 Z
+            "
+            fill="#d9f5f0"
+            opacity=".11"
+          />
+
+          <path
+            d="
+              M0 583
+              Q110 564 220 584
+              T480 574
+              L480 620
+              L0 620 Z
+            "
+            fill="#e9fcff"
+            opacity=".08"
+          />
+
+          {/* WRAPPED PRESENTS */}
 
           <g>
+            {/* RED PRESENT */}
+
             <rect
-              x="112"
-              y="507"
-              width="56"
-              height="41"
+              x="106"
+              y="537"
+              width="62"
+              height="45"
               rx="5"
-              fill="#963759"
+              fill="#a33b55"
             />
+
             <rect
-              x="136"
-              y="507"
+              x="133"
+              y="537"
               width="9"
-              height="41"
-              fill="#ffe3a2"
+              height="45"
+              fill="#ffe3a3"
             />
+
             <rect
-              x="108"
-              y="503"
-              width="64"
-              height="10"
+              x="102"
+              y="531"
+              width="70"
+              height="12"
               rx="3"
-              fill="#c75476"
+              fill="#db6b83"
             />
+
             <path
               d="
-                M141 502
-                C115 483 118 505 141 507
-                C164 483 168 505 141 507
+                M138 530
+                C108 509 113 535 138 533
+                C166 509 172 534 138 533
               "
               fill="none"
-              stroke="#ffe3a2"
+              stroke="#ffe3a3"
               strokeWidth="4"
             />
 
+            {/* BLUE PRESENT */}
+
             <rect
               x="307"
-              y="517"
-              width="58"
-              height="34"
+              y="548"
+              width="65"
+              height="38"
               rx="4"
-              fill="#3165a0"
-            />
-            <rect
-              x="332"
-              y="517"
-              width="9"
-              height="34"
-              fill="#c5f4ff"
-            />
-            <rect
-              x="303"
-              y="512"
-              width="66"
-              height="9"
-              rx="3"
-              fill="#5c9ad3"
+              fill="#27658d"
             />
 
             <rect
-              x="177"
-              y="527"
-              width="46"
-              height="27"
-              rx="4"
-              fill="#9660af"
+              x="334"
+              y="548"
+              width="10"
+              height="38"
+              fill="#c6f4ff"
             />
+
             <rect
-              x="195"
-              y="527"
-              width="7"
-              height="27"
-              fill="#eee3ff"
+              x="303"
+              y="542"
+              width="73"
+              height="12"
+              rx="3"
+              fill="#5aabd1"
+            />
+
+            {/* PURPLE PRESENT */}
+
+            <rect
+              x="180"
+              y="554"
+              width="49"
+              height="32"
+              rx="4"
+              fill="#8960a9"
+            />
+
+            <rect
+              x="199"
+              y="554"
+              width="8"
+              height="32"
+              fill="#f1e4ff"
+            />
+
+            <rect
+              x="176"
+              y="549"
+              width="57"
+              height="9"
+              rx="3"
+              fill="#b591d3"
             />
           </g>
         </svg>
 
         {/* INTERACTIVE USER ORNAMENTS */}
 
-        {placed.map(
-          ({ ornament, x, y }) => (
-            <OrnamentButton
-              key={ornament.id}
-              ornament={ornament}
-              x={x}
-              y={y}
-              onSelect={onSelect}
-            />
-          )
-        )}
+        {placed.map(({ ornament, x, y }) => (
+          <OrnamentButton
+            key={ornament.id}
+            ornament={ornament}
+            x={x}
+            y={y}
+            onSelect={onSelect}
+          />
+        ))}
+
+        {/* EMPTY HINT */}
 
         {placed.length === 0 && (
           <div
             className="
-              pointer-events-none absolute
-              inset-x-8 bottom-[9%]
+              pointer-events-none
+              absolute inset-x-8
+              bottom-[6%]
               text-center text-xs
+              font-medium
               text-emerald-100/85
+              drop-shadow-md
             "
           >
             Birinchi tilakni kutayotgan archa ✨
@@ -874,18 +1070,27 @@ function TreeArtwork({
         )}
       </div>
 
+      {/* FOOTER */}
+
       <div
         className="
-          mt-3 flex items-center
-          justify-between gap-3 px-1
-          text-xs text-slate-500
+          mt-3 flex flex-wrap
+          items-center
+          justify-between gap-2
+          px-1 text-xs
+          text-slate-500
           dark:text-slate-400
         "
       >
         <span>
-          {placed.length} ta bezak ko‘rsatilmoqda
+          {placed.length} ta bezak
+          ko‘rsatilmoqda
         </span>
-        <span>Bezakni bosing ✨</span>
+
+        <span className="inline-flex items-center gap-1">
+          <Sparkles size={13} />
+          Bezakni bosib tilakni o‘qing
+        </span>
       </div>
     </div>
   );
