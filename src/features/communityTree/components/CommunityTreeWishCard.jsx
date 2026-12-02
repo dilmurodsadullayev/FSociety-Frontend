@@ -1,11 +1,7 @@
 
-import React, {
-  memo,
-} from "react";
+import React, { memo } from "react";
 
-import {
-  Link,
-} from "react-router-dom";
+import { Link } from "react-router-dom";
 
 import {
   ArrowRight,
@@ -39,20 +35,36 @@ import {
 // Winter Observatory 2027
 //
 // Features:
-// - Compact layout
+// - Compact premium card
 // - No unnecessary fixed heights
-// - Equipped avatar frames
-// - Full name and username
-// - Responsive design
-// - Public/private wish handling
-// - Ornament detail action
-// - Profile navigation
+// - Public / private wishes
+// - Equipped user profile frames
+// - Full display name and username
+// - Ornament information
+// - Detail modal integration
+// - User profile navigation
 // - Uzbek date formatting
+// - Light / Dark mode
+// - Responsive layout
+//
+// Privacy:
+// Approved ornaments are publicly visible.
+// Private wish contents remain hidden.
 //
 // =========================================================
 
 // =========================================================
-// AUTHOR DATA
+// HELPERS
+// =========================================================
+
+const normalizeText = (value) => {
+  return typeof value === "string"
+    ? value.trim()
+    : "";
+};
+
+// =========================================================
+// AUTHOR INFORMATION
 // =========================================================
 
 function getAuthor(ornament) {
@@ -62,27 +74,35 @@ function getAuthor(ornament) {
       ? ornament.user
       : {};
 
-  const username = String(
-    ornament?.username ||
-    user.username ||
-    ""
-  ).trim();
+  const username =
+    normalizeText(ornament?.username) ||
+    normalizeText(user.username);
+
+  const firstName =
+    normalizeText(user.first_name);
+
+  const lastName =
+    normalizeText(user.last_name);
+
+  const fullName = [
+    firstName,
+    lastName,
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   const displayName =
-    ornament?.display_name ||
-    user.display_name ||
-    user.full_name ||
-    [
-      user.first_name,
-      user.last_name,
-    ].filter(Boolean).join(" ") ||
+    normalizeText(ornament?.display_name) ||
+    normalizeText(user.display_name) ||
+    normalizeText(user.full_name) ||
+    fullName ||
     username ||
     "FSociety a’zosi";
 
   const image =
     ornament?.image ||
-    ornament?.avatar ||
     ornament?.avatar_url ||
+    ornament?.avatar ||
     user.image ||
     user.avatar ||
     null;
@@ -98,7 +118,342 @@ function getAuthor(ornament) {
 }
 
 // =========================================================
-// MAIN CARD
+// WISH PRIVACY
+// =========================================================
+
+function isPrivateWish(ornament) {
+  return (
+    ornament?.is_public === false ||
+    ornament?.wish_visible === false ||
+    ornament?.wish === null
+  );
+}
+
+// =========================================================
+// AUTHOR ROW
+// =========================================================
+
+const WishAuthor = memo(
+  function WishAuthor({ author }) {
+    return (
+      <div
+        className="
+          flex min-w-0 flex-1
+          items-center gap-2.5
+        "
+      >
+        {/* =====================================
+            EQUIPPED AVATAR FRAME
+        ===================================== */}
+
+        <div
+          className="
+            relative flex h-[62px]
+            w-[62px] shrink-0
+            items-center justify-center
+            overflow-visible
+          "
+        >
+          <PublicFramedAvatar
+            username={author.username}
+            avatarUrl={author.avatarUrl}
+            displayName={author.displayName}
+            className="h-[46px] w-[46px]"
+            plainClassName="rounded-full"
+            showFrame={Boolean(author.username)}
+            loading="lazy"
+          />
+        </div>
+
+        {/* =====================================
+            NAME + USERNAME
+        ===================================== */}
+
+        <div className="min-w-0 flex-1">
+          <p
+            title={author.displayName}
+            className="
+              break-words text-[13px]
+              font-extrabold leading-5
+              text-slate-900
+              dark:text-white
+            "
+            style={{
+              overflowWrap: "anywhere",
+            }}
+          >
+            {author.displayName}
+          </p>
+
+          <p
+            title={
+              author.username
+                ? `@${author.username}`
+                : "FSociety a’zosi"
+            }
+            className="
+              mt-0.5 break-all
+              text-[11px] font-semibold
+              leading-4
+              text-emerald-700
+              dark:text-emerald-300
+            "
+          >
+            {author.username
+              ? `@${author.username}`
+              : "FSociety a’zosi"}
+          </p>
+        </div>
+      </div>
+    );
+  }
+);
+
+// =========================================================
+// PUBLIC WISH
+// =========================================================
+
+const PublicWish = memo(
+  function PublicWish({
+    wish,
+    onOpen,
+  }) {
+    return (
+      <div
+        className="
+          rounded-[16px]
+          border border-slate-200/70
+          bg-gradient-to-br
+          from-slate-50
+          to-emerald-50/40
+
+          px-3.5 py-3
+
+          dark:border-white/[0.07]
+          dark:from-white/[0.045]
+          dark:to-emerald-400/[0.025]
+        "
+      >
+        {/* WISH TEXT */}
+
+        <div
+          className="
+            flex min-w-0
+            items-start gap-2.5
+          "
+        >
+          <Quote
+            size={17}
+            className="
+              mt-0.5 shrink-0
+              rotate-180
+              text-amber-500/75
+              dark:text-amber-300/75
+            "
+            aria-hidden="true"
+          />
+
+          <p
+            className="
+              line-clamp-3
+              min-w-0
+              whitespace-pre-wrap
+              break-words
+
+              text-[13px]
+              font-medium leading-[1.7]
+
+              text-slate-700
+              dark:text-slate-200
+            "
+          >
+            {wish ||
+              "Tilak matni mavjud emas."}
+          </p>
+        </div>
+
+        {/* READ FULL WISH */}
+
+        <button
+          type="button"
+          onClick={onOpen}
+          className="
+            group/action
+            mt-2.5 inline-flex
+            min-h-8 items-center gap-1.5
+
+            rounded-lg px-1.5 py-1
+
+            text-[11px] font-extrabold
+            text-emerald-700
+
+            transition-colors
+
+            hover:text-emerald-500
+
+            focus-visible:outline-none
+            focus-visible:ring-2
+            focus-visible:ring-emerald-400
+
+            dark:text-emerald-300
+            dark:hover:text-emerald-200
+          "
+        >
+          Tilakni o‘qish
+
+          <ArrowRight
+            size={14}
+            className="
+              transition-transform
+              group-hover/action:translate-x-1
+              motion-reduce:transition-none
+            "
+            aria-hidden="true"
+          />
+        </button>
+      </div>
+    );
+  }
+);
+
+// =========================================================
+// PRIVATE WISH
+// =========================================================
+
+const PrivateWish = memo(
+  function PrivateWish({ onOpen }) {
+    return (
+      <div
+        className="
+          rounded-[16px]
+          border border-dashed
+          border-amber-400/25
+
+          bg-gradient-to-br
+          from-amber-400/[0.075]
+          to-transparent
+
+          px-3.5 py-3
+
+          dark:border-amber-300/20
+        "
+      >
+        {/* =====================================
+            PRIVACY INFORMATION
+        ===================================== */}
+
+        <div
+          className="
+            flex items-start gap-3
+          "
+        >
+          <div
+            className="
+              grid h-10 w-10
+              shrink-0 place-items-center
+
+              rounded-xl
+              border border-amber-400/25
+              bg-amber-400/10
+
+              text-amber-700
+              dark:text-amber-200
+            "
+          >
+            <LockKeyhole
+              size={19}
+              strokeWidth={1.9}
+              aria-hidden="true"
+            />
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <p
+              className="
+                text-[13px]
+                font-extrabold leading-5
+
+                text-slate-900
+                dark:text-white
+              "
+            >
+              Bu tilak maxfiy saqlangan
+            </p>
+
+            <p
+              className="
+                mt-1 text-[11px]
+                leading-[1.6]
+
+                text-slate-600
+                dark:text-slate-300
+              "
+            >
+              Bezak ko‘rinadi, tilakni esa
+              faqat egasi o‘qiy oladi.
+            </p>
+          </div>
+        </div>
+
+        {/* =====================================
+            VIEW ORNAMENT
+        ===================================== */}
+
+        <button
+          type="button"
+          onClick={onOpen}
+          className="
+            group/action
+
+            mt-2.5 inline-flex
+            min-h-8 items-center
+            justify-center gap-1.5
+
+            rounded-lg
+            border border-amber-400/20
+            bg-amber-400/10
+
+            px-3 py-1.5
+
+            text-[11px] font-extrabold
+            text-amber-800
+
+            transition-colors
+
+            hover:border-amber-400/40
+            hover:bg-amber-400/20
+
+            focus-visible:outline-none
+            focus-visible:ring-2
+            focus-visible:ring-amber-400
+
+            dark:text-amber-200
+          "
+        >
+          <ShieldCheck
+            size={13}
+            aria-hidden="true"
+          />
+
+          Bezakni ko‘rish
+
+          <ArrowRight
+            size={13}
+            className="
+              transition-transform
+              group-hover/action:translate-x-1
+              motion-reduce:transition-none
+            "
+            aria-hidden="true"
+          />
+        </button>
+      </div>
+    );
+  }
+);
+
+// =========================================================
+// MAIN COMPONENT
 // =========================================================
 
 function CommunityTreeWishCard({
@@ -111,29 +466,10 @@ function CommunityTreeWishCard({
   }
 
   // =====================================================
-  // DATA
+  // AUTHOR
   // =====================================================
 
   const author = getAuthor(ornament);
-
-  const ornamentInfo =
-    getOrnamentInfo(
-      ornament.ornament_type
-    );
-
-  const OrnamentIcon =
-    ornamentInfo.Icon || Star;
-
-  const isPrivate =
-    ornament.is_public === false ||
-    ornament.wish_visible === false ||
-    ornament.wish === null;
-
-  const wish =
-    !isPrivate &&
-    typeof ornament.wish === "string"
-      ? ornament.wish.trim()
-      : "";
 
   const profilePath = author.username
     ? `/${encodeURIComponent(
@@ -142,10 +478,42 @@ function CommunityTreeWishCard({
     : null;
 
   // =====================================================
-  // OPEN DETAIL
+  // ORNAMENT
   // =====================================================
 
-  const openDetail = () => {
+  const ornamentInfo =
+    getOrnamentInfo(
+      ornament.ornament_type
+    );
+
+  const OrnamentIcon =
+    ornamentInfo?.Icon || Star;
+
+  const ornamentColor =
+    ornamentInfo?.color || "#e9bb72";
+
+  const ornamentLabel =
+    ornamentInfo?.label ||
+    "Bayram bezagi";
+
+  // =====================================================
+  // PRIVACY
+  // =====================================================
+
+  const privateWish =
+    isPrivateWish(ornament);
+
+  const publicWish =
+    !privateWish &&
+    typeof ornament.wish === "string"
+      ? ornament.wish.trim()
+      : "";
+
+  // =====================================================
+  // OPEN DETAIL MODAL
+  // =====================================================
+
+  const handleOpenDetail = () => {
     onSelect?.(ornament);
   };
 
@@ -159,13 +527,17 @@ function CommunityTreeWishCard({
         group relative
         flex w-full min-w-0
         flex-col overflow-hidden
-        rounded-[24px]
+
+        rounded-[22px]
 
         border border-[#dce8e5]
-        bg-white/90
+
+        bg-white/[0.94]
+
         text-slate-900
 
-        shadow-[0_12px_35px_rgba(16,37,40,.055)]
+        shadow-[0_10px_30px_rgba(16,37,40,.055)]
+
         backdrop-blur-xl
 
         transition-[transform,border-color,box-shadow]
@@ -173,50 +545,51 @@ function CommunityTreeWishCard({
 
         hover:-translate-y-0.5
         hover:border-emerald-400/40
-        hover:shadow-[0_16px_45px_rgba(16,37,40,.12)]
+        hover:shadow-[0_16px_40px_rgba(16,37,40,.11)]
 
         dark:border-white/10
         dark:bg-[#0b1d2c]/95
         dark:text-white
-        dark:hover:border-amber-300/25
+        dark:shadow-[0_12px_35px_rgba(0,0,0,.14)]
+        dark:hover:border-amber-300/30
 
         motion-reduce:transition-none
 
         ${className}
       `}
     >
-      {/* GOLD TOP LINE */}
+      {/* =========================================
+          GOLD ACCENT
+      ========================================= */}
 
       <div
         aria-hidden="true"
         className="
-          absolute inset-x-0 top-0
-          h-[2px]
+          pointer-events-none
+          absolute inset-x-0 top-0 h-[2px]
+
           bg-gradient-to-r
           from-transparent
-          via-amber-300
+          via-amber-300/90
           to-transparent
         "
       />
 
       {/* =========================================
-          CARD HEADER
+          HEADER
       ========================================= */}
 
       <header
         className="
-          relative flex
-          items-center justify-between
-          gap-3
+          relative flex items-center
+          justify-between gap-3
 
           border-b
           border-slate-200/80
 
-          px-4 py-3
+          px-4 py-2.5
 
-          dark:border-white/10
-
-          sm:px-5
+          dark:border-white/[0.07]
         "
       >
         <span
@@ -224,15 +597,15 @@ function CommunityTreeWishCard({
             inline-flex items-center
             gap-1.5
 
-            text-[10px] font-black
-            uppercase tracking-[.15em]
+            text-[9px] font-black
+            uppercase tracking-[.16em]
 
             text-emerald-700
             dark:text-emerald-300
           "
         >
           <Sparkles
-            size={13}
+            size={12}
             aria-hidden="true"
           />
 
@@ -243,9 +616,9 @@ function CommunityTreeWishCard({
           className="
             rounded-md
             border border-amber-400/20
-            bg-amber-400/[.08]
+            bg-amber-400/[0.08]
 
-            px-2 py-1
+            px-2 py-0.5
 
             font-mono text-[10px]
             font-bold
@@ -259,121 +632,63 @@ function CommunityTreeWishCard({
       </header>
 
       {/* =========================================
-          AUTHOR + ORNAMENT
+          AUTHOR + ORNAMENT ROW
       ========================================= */}
 
       <div
         className="
           relative flex min-w-0
           items-center justify-between
-          gap-3
+          gap-2.5
 
-          px-4 pt-4
-
-          sm:px-5
+          px-4 py-3
         "
       >
-        <div
-          className="
-            flex min-w-0
-            items-center gap-2.5
-          "
-        >
-          {/* AVATAR WITH EQUIPPED FRAME */}
+        {/* PROFILE FRAME */}
 
-          <div
-            className="
-              relative flex
-              h-[66px] w-[66px]
-              shrink-0
-              items-center justify-center
-              overflow-visible
-            "
-          >
-            <PublicFramedAvatar
-              username={author.username}
-              avatarUrl={author.avatarUrl}
-              displayName={author.displayName}
-              className="h-[48px] w-[48px]"
-              plainClassName="rounded-full"
-              showFrame={Boolean(
-                author.username
-              )}
-              loading="lazy"
-            />
-          </div>
+        <WishAuthor
+          author={author}
+        />
 
-          {/* NAME + USERNAME */}
-
-          <div className="min-w-0">
-            <p
-              className="
-                break-words
-                text-sm font-extrabold
-                leading-5
-
-                text-slate-900
-                dark:text-white
-              "
-              style={{
-                overflowWrap: "anywhere",
-              }}
-            >
-              {author.displayName}
-            </p>
-
-            <p
-              className="
-                mt-1 break-all
-                text-xs font-semibold
-                leading-4
-
-                text-emerald-700
-                dark:text-emerald-300
-              "
-            >
-              {author.username
-                ? `@${author.username}`
-                : "FSociety a’zosi"}
-            </p>
-          </div>
-        </div>
-
-        {/* ORNAMENT TYPE */}
+        {/* ORNAMENT ICON */}
 
         <div
           className="
-            relative grid
-            h-12 w-12 shrink-0
-            place-items-center
+            relative grid h-11 w-11
+            shrink-0 place-items-center
 
-            rounded-2xl
+            rounded-[14px]
             border border-amber-300/25
-            bg-[#102a34]
+
+            bg-gradient-to-br
+            from-[#16363d]
+            to-[#0b1d2c]
+
+            shadow-[inset_0_1px_0_rgba(255,255,255,.08)]
           "
-          title={ornamentInfo.label}
+          title={ornamentLabel}
+          aria-label={ornamentLabel}
         >
           <OrnamentIcon
-            size={23}
-            color={
-              ornamentInfo.color ||
-              "#e9bb72"
-            }
+            size={22}
+            color={ornamentColor}
             strokeWidth={1.8}
             aria-hidden="true"
           />
 
-          {isPrivate && (
+          {privateWish && (
             <span
-              aria-label="Maxfiy tilak"
               title="Maxfiy tilak"
+              aria-label="Maxfiy tilak"
               className="
-                absolute -bottom-1 -right-1
+                absolute -bottom-1
+                -right-1
 
-                grid h-6 w-6
+                grid h-5 w-5
                 place-items-center
 
                 rounded-full
+
                 border-2 border-white
 
                 bg-amber-400
@@ -383,7 +698,7 @@ function CommunityTreeWishCard({
               "
             >
               <LockKeyhole
-                size={12}
+                size={10}
                 aria-hidden="true"
               />
             </span>
@@ -392,258 +707,113 @@ function CommunityTreeWishCard({
       </div>
 
       {/* =========================================
-          WISH CONTENT
+          WISH PREVIEW
       ========================================= */}
 
       <div
         className="
-          min-w-0
-          px-4 pb-4 pt-4
-          sm:px-5
+          relative min-w-0
+          px-4 pb-3
         "
       >
-        {isPrivate ? (
-          // =====================================
-          // PRIVATE WISH
-          // =====================================
-
-          <div
-            className="
-              rounded-2xl
-              border border-dashed
-              border-amber-400/25
-
-              bg-amber-400/[.065]
-
-              px-4 py-4
-              text-center
-            "
-          >
-            <div
-              className="
-                mx-auto grid
-                h-11 w-11
-                place-items-center
-
-                rounded-xl
-                border border-amber-400/25
-                bg-amber-400/10
-
-                text-amber-700
-                dark:text-amber-200
-              "
-            >
-              <LockKeyhole
-                size={22}
-                aria-hidden="true"
-              />
-            </div>
-
-            <p
-              className="
-                mt-2 text-sm
-                font-extrabold
-
-                text-slate-900
-                dark:text-white
-              "
-            >
-              Bu tilak maxfiy saqlangan
-            </p>
-
-            <p
-              className="
-                mt-1 text-xs leading-5
-                text-slate-600
-                dark:text-slate-300
-              "
-            >
-              Bezak ochiq, tilak matnini
-              esa faqat egasi ko‘ra oladi.
-            </p>
-
-            <button
-              type="button"
-              onClick={openDetail}
-              className="
-                mt-3 inline-flex
-                min-h-9
-                items-center justify-center
-                gap-2
-
-                rounded-xl
-                border border-amber-400/20
-                bg-amber-400/10
-
-                px-4 py-2
-
-                text-xs font-extrabold
-                text-amber-800
-
-                hover:bg-amber-400/20
-
-                focus-visible:outline-none
-                focus-visible:ring-2
-                focus-visible:ring-amber-400
-
-                dark:text-amber-200
-              "
-            >
-              <ShieldCheck
-                size={15}
-                aria-hidden="true"
-              />
-
-              Bezakni ko‘rish
-
-              <ArrowRight
-                size={14}
-                aria-hidden="true"
-              />
-            </button>
-          </div>
+        {privateWish ? (
+          <PrivateWish
+            onOpen={handleOpenDetail}
+          />
         ) : (
-          // =====================================
-          // PUBLIC WISH
-          // =====================================
-
-          <div
-            className="
-              rounded-2xl
-              bg-slate-50/70
-              px-4 py-4
-
-              dark:bg-white/[.035]
-            "
-          >
-            <Quote
-              size={19}
-              className="
-                mb-2 text-amber-500/70
-                dark:text-amber-300/70
-              "
-              aria-hidden="true"
-            />
-
-            <p
-              className="
-                line-clamp-4
-                whitespace-pre-wrap
-                break-words
-
-                text-sm leading-6
-                text-slate-700
-                dark:text-slate-200
-              "
-            >
-              {wish ||
-                "Tilak matni mavjud emas."}
-            </p>
-
-            <button
-              type="button"
-              onClick={openDetail}
-              className="
-                mt-3 inline-flex
-                min-h-9 items-center
-                gap-2 rounded-lg
-
-                text-xs font-extrabold
-                text-emerald-700
-
-                hover:text-emerald-500
-
-                focus-visible:outline-none
-                focus-visible:ring-2
-                focus-visible:ring-emerald-400
-
-                dark:text-emerald-300
-              "
-            >
-              Tilakni o‘qish
-
-              <ArrowRight
-                size={15}
-                aria-hidden="true"
-              />
-            </button>
-          </div>
+          <PublicWish
+            wish={publicWish}
+            onOpen={handleOpenDetail}
+          />
         )}
+      </div>
 
-        {/* =====================================
-            FOOTER — DATE + PROFILE
-        ===================================== */}
+      {/* =========================================
+          FOOTER
+      ========================================= */}
 
-        <footer
+      <footer
+        className="
+          relative flex min-w-0
+          flex-wrap items-center
+          justify-between gap-2.5
+
+          border-t
+          border-slate-200/80
+
+          px-4 py-2.5
+
+          dark:border-white/[0.07]
+        "
+      >
+        {/* DATE */}
+
+        <time
+          dateTime={
+            ornament.created_at ||
+            undefined
+          }
           className="
-            mt-4 flex min-w-0
-            items-center justify-between
-            gap-3
+            inline-flex min-w-0
+            items-center gap-1.5
 
-            border-t border-slate-200
-            pt-3
+            text-[10px] font-medium
+            leading-5
 
-            dark:border-white/10
+            text-slate-500
+            dark:text-slate-400
           "
         >
-          <time
-            dateTime={
-              ornament.created_at ||
-              undefined
-            }
-            className="
-              inline-flex min-w-0
-              items-center gap-1.5
+          <CalendarDays
+            size={13}
+            className="shrink-0"
+            aria-hidden="true"
+          />
 
-              text-[11px] font-medium
-              text-slate-500
-              dark:text-slate-400
+          <span className="break-words">
+            {formatCommunityTreeDateShort(
+              ornament.created_at
+            )}
+          </span>
+        </time>
+
+        {/* PROFILE LINK */}
+
+        {profilePath && (
+          <Link
+            to={profilePath}
+            className="
+              inline-flex min-h-8
+              shrink-0 items-center gap-1
+
+              rounded-lg px-2 py-1
+
+              text-[11px] font-bold
+
+              text-emerald-700
+
+              transition-colors
+
+              hover:bg-emerald-400/10
+              hover:text-emerald-600
+
+              focus-visible:outline-none
+              focus-visible:ring-2
+              focus-visible:ring-emerald-400
+
+              dark:text-emerald-300
+              dark:hover:text-emerald-200
             "
           >
-            <CalendarDays
+            Profil
+
+            <ArrowUpRight
               size={13}
-              className="shrink-0"
               aria-hidden="true"
             />
-
-            <span>
-              {formatCommunityTreeDateShort(
-                ornament.created_at
-              )}
-            </span>
-          </time>
-
-          {profilePath && (
-            <Link
-              to={profilePath}
-              className="
-                inline-flex shrink-0
-                items-center gap-1
-
-                rounded-lg
-
-                text-xs font-bold
-                text-emerald-700
-
-                hover:text-emerald-500
-
-                focus-visible:outline-none
-                focus-visible:ring-2
-                focus-visible:ring-emerald-400
-
-                dark:text-emerald-300
-              "
-            >
-              Profil
-
-              <ArrowUpRight
-                size={14}
-                aria-hidden="true"
-              />
-            </Link>
-          )}
-        </footer>
-      </div>
+          </Link>
+        )}
+      </footer>
     </article>
   );
 }
