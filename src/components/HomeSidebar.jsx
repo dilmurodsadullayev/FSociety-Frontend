@@ -1,8 +1,10 @@
+// src/components/HomeSidebar.jsx
 
 import React, {
   memo,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -61,26 +63,121 @@ import PromotionSpotlightSkeleton from "./promotions/spotlight/PromotionSpotligh
 // FSOCIETY — HOME SIDEBAR
 // =========================================================
 //
-// Architecture:
+// Features:
 //
-// HomeSidebar
-// ├── WelcomeCard (desktop when requested)
-// ├── Promotion
-// │   ├── HomePromotionSpotlight (original API + carousel)
-// │   ├── PromotionSpotlightSkeleton (separate component)
-// │   └── PromotionEmptyCard (empty / error / retry)
-// ├── Birthday
-// │   ├── BirthdayUsersSkeleton (separate component)
-// │   └── BirthdayUsersCard
-// └── CommunityTreeSidebarCard
+// - Independent sidebar components
+// - Independent loading skeletons
+// - Redux loading and loaded states
+// - Promotion carousel preservation
+// - Promotion empty and error states
+// - Promotion retry support
+// - Birthday request cancellation
+// - Birthday request timeout
+// - Promotion request timeout
+// - Stale response protection
+// - Include current user's birthday
+// - Preserve backend birthday ordering
+// - Refresh birthdays on authentication changes
+// - Preserve existing data during refresh
+// - Desktop-only welcome card
+// - Custom className support
+// - Community Tree 2027
+// - Responsive layout
+// - Dark / Light mode
+// - Accessibility support
 //
-// Preserves original Redux actions and API contracts.
-//
+// =========================================================
+
+// =========================================================
+// CONFIGURATION
 // =========================================================
 
 const BIRTHDAY_REQUEST_TIMEOUT_MS = 12000;
 
 const PROMOTION_REQUEST_TIMEOUT_MS = 15000;
+
+const BIRTHDAY_USERS_LIMIT = 5;
+
+const BIRTHDAY_SKELETON_ROWS = 2;
+
+// =========================================================
+// DEFAULT VALUES
+// =========================================================
+
+const EMPTY_ARRAY = [];
+
+const BIRTHDAY_TIMEOUT_MESSAGE =
+  "Tug‘ilgan kunlar serveri javob bermadi. Qayta urinib ko‘ring.";
+
+const BIRTHDAY_ERROR_MESSAGE =
+  "Tug‘ilgan kunlarni yuklashda xatolik yuz berdi.";
+
+const PROMOTION_TIMEOUT_MESSAGE =
+  "Reklama serveri javob bermadi. Qayta urinib ko‘ring.";
+
+// =========================================================
+// HELPERS — SAFE OBJECT ARRAY
+// =========================================================
+
+function getSafeObjectArray(value) {
+  if (!Array.isArray(value)) {
+    return EMPTY_ARRAY;
+  }
+
+  return value.filter(
+    (item) =>
+      item &&
+      typeof item === "object" &&
+      !Array.isArray(item)
+  );
+}
+
+// =========================================================
+// HELPERS — NORMALIZE ERROR
+// =========================================================
+
+function normalizeError(
+  error,
+  fallback = "Xatolik yuz berdi."
+) {
+  if (
+    typeof error === "string" &&
+    error.trim()
+  ) {
+    return error.trim();
+  }
+
+  const detail =
+    error?.response?.data?.detail;
+
+  if (
+    typeof detail === "string" &&
+    detail.trim()
+  ) {
+    return detail.trim();
+  }
+
+  const responseMessage =
+    error?.response?.data?.message;
+
+  if (
+    typeof responseMessage === "string" &&
+    responseMessage.trim()
+  ) {
+    return responseMessage.trim();
+  }
+
+  const message = error?.message;
+
+  if (
+    typeof message === "string" &&
+    message.trim()
+  ) {
+    return message.trim();
+  }
+
+  return fallback;
+}
 
 // =========================================================
 // PROMOTION EMPTY / ERROR CARD
@@ -89,6 +186,7 @@ const PROMOTION_REQUEST_TIMEOUT_MS = 15000;
 const PromotionEmptyCard = memo(
   function PromotionEmptyCard({
     error = null,
+    loading = false,
     onRetry,
   }) {
     const hasError = Boolean(error);
@@ -96,8 +194,11 @@ const PromotionEmptyCard = memo(
     return (
       <section
         aria-label="Loyihalar reklamasi"
+        aria-busy={loading}
         className="
+          w-full min-w-0
           min-h-[190px]
+
           overflow-hidden
           rounded-3xl
 
@@ -136,6 +237,7 @@ const PromotionEmptyCard = memo(
                 tracking-[.2em]
 
                 text-slate-500
+                dark:text-slate-500
               "
             >
               Community
@@ -153,6 +255,10 @@ const PromotionEmptyCard = memo(
               Loyiha reklamasi
             </h3>
           </div>
+
+          {/* ===================================
+              PROMOTION ICON
+          =================================== */}
 
           <span
             className="
@@ -176,11 +282,12 @@ const PromotionEmptyCard = memo(
         </div>
 
         {/* =====================================
-            EMPTY / ERROR
+            EMPTY / ERROR CONTENT
         ===================================== */}
 
         <div className="px-4 pb-3 pt-3">
           <div
+            role={hasError ? "alert" : "status"}
             className="
               rounded-2xl border
               border-dashed
@@ -195,9 +302,12 @@ const PromotionEmptyCard = memo(
               dark:bg-white/[0.025]
             "
           >
+            {/* TITLE */}
+
             <p
               className="
                 text-sm font-black
+
                 text-slate-900
                 dark:text-white
               "
@@ -207,10 +317,14 @@ const PromotionEmptyCard = memo(
                 : "Hozir faol reklama yo‘q"}
             </p>
 
+            {/* DESCRIPTION */}
+
             <p
               className="
                 mx-auto mt-1
                 max-w-[235px]
+
+                break-words
 
                 text-xs leading-5
 
@@ -219,17 +333,21 @@ const PromotionEmptyCard = memo(
               "
             >
               {hasError
-                ? "Server bilan ulanishni tekshirib, qayta urinib ko‘ring."
+                ? normalizeError(
+                    error,
+                    "Server bilan ulanishni tekshirib, qayta urinib ko‘ring."
+                  )
                 : "Faol targ‘ibot loyihalari bo‘lsa, shu yerda ko‘rinadi."}
             </p>
 
-            {/* RETRY */}
+            {/* RETRY BUTTON */}
 
             {hasError &&
               typeof onRetry === "function" && (
                 <button
                   type="button"
                   onClick={onRetry}
+                  disabled={loading}
                   className="
                     mt-2 inline-flex
                     min-h-8 items-center
@@ -253,15 +371,25 @@ const PromotionEmptyCard = memo(
                     focus-visible:ring-2
                     focus-visible:ring-cyan-400
 
+                    disabled:cursor-not-allowed
+                    disabled:opacity-50
+
                     dark:text-cyan-300
                   "
                 >
                   <RefreshCw
                     size={13}
                     aria-hidden="true"
+                    className={
+                      loading
+                        ? "motion-safe:animate-spin"
+                        : ""
+                    }
                   />
 
-                  Qayta urinish
+                  {loading
+                    ? "Yuklanmoqda..."
+                    : "Qayta urinish"}
                 </button>
               )}
           </div>
@@ -282,10 +410,30 @@ function HomeSidebar({
   className = "",
 }) {
   // =====================================================
-  // REDUX
+  // REDUX DISPATCH
   // =====================================================
 
   const dispatch = useDispatch();
+
+  // =====================================================
+  // CURRENT USER IDENTITY
+  // =====================================================
+  //
+  // Refresh birthday data when:
+  //
+  // - User logs in
+  // - User logs out
+  // - User switches accounts
+  //
+  // Do not depend on the entire user object.
+  //
+  // =====================================================
+
+  const currentUserIdentity = isLoggedIn
+    ? user?.id ??
+      user?.username ??
+      null
+    : null;
 
   // =====================================================
   // BIRTHDAY REDUX STATE
@@ -293,27 +441,34 @@ function HomeSidebar({
 
   const birthdayUsersLoading = useSelector(
     (state) =>
-      Boolean(state.user?.birthdayUsersLoading)
+      Boolean(
+        state.user?.birthdayUsersLoading
+      )
   );
 
   const birthdayUsersLoaded = useSelector(
     (state) =>
-      Boolean(state.user?.birthdayUsersLoaded)
+      Boolean(
+        state.user?.birthdayUsersLoaded
+      )
   );
 
   const birthdayUsers = useSelector(
     (state) =>
-      state.user?.birthdayUsers ?? []
+      state.user?.birthdayUsers ??
+      EMPTY_ARRAY
   );
 
   const birthdayUsersError = useSelector(
     (state) =>
-      state.user?.birthdayUsersError ?? null
+      state.user?.birthdayUsersError ??
+      null
   );
 
   const birthdayUsersCount = useSelector(
     (state) =>
-      state.user?.birthdayUsersCount ?? 0
+      state.user?.birthdayUsersCount ??
+      0
   );
 
   // =====================================================
@@ -325,13 +480,29 @@ function HomeSidebar({
   );
 
   const sidebarProjects =
-    promotionState?.sidebarProjects;
+    promotionState?.sidebarProjects ??
+    EMPTY_ARRAY;
 
-  const sidebarLoading =
-    Boolean(promotionState?.sidebarLoading);
+  const sidebarLoading = Boolean(
+    promotionState?.sidebarLoading
+  );
+
+  const sidebarLoaded =
+    promotionState?.sidebarLoaded === true ||
+    promotionState?.sidebarFetched === true;
 
   const sidebarError =
-    promotionState?.sidebarError || null;
+    promotionState?.sidebarError ??
+    null;
+
+  // =====================================================
+  // LOCAL STATE — BIRTHDAY
+  // =====================================================
+
+  const [
+    birthdayResponseReceived,
+    setBirthdayResponseReceived,
+  ] = useState(false);
 
   // =====================================================
   // LOCAL STATE — PROMOTION
@@ -345,7 +516,11 @@ function HomeSidebar({
   const [
     promotionSettled,
     setPromotionSettled,
-  ] = useState(false);
+  ] = useState(
+    () =>
+      sidebarLoaded ||
+      Boolean(sidebarError)
+  );
 
   const [
     promotionTimedOut,
@@ -370,19 +545,20 @@ function HomeSidebar({
   const promotionLoadingObservedRef =
     useRef(false);
 
+  const promotionRetryBaselineRef =
+    useRef(null);
+
   // =====================================================
   // SAFE PROMOTION DATA
   // =====================================================
 
-  const safeProjects =
-    Array.isArray(sidebarProjects)
-      ? sidebarProjects.filter(
-          (project) =>
-            project &&
-            typeof project === "object" &&
-            !Array.isArray(project)
-        )
-      : [];
+  const safeProjects = useMemo(
+    () =>
+      getSafeObjectArray(
+        sidebarProjects
+      ),
+    [sidebarProjects]
+  );
 
   const hasPromotions =
     safeProjects.length > 0;
@@ -390,97 +566,267 @@ function HomeSidebar({
   // =====================================================
   // SAFE BIRTHDAY DATA
   // =====================================================
+  //
+  // Preserve all backend fields:
+  //
+  // - is_me
+  // - is_birthday_today
+  // - is_upcoming
+  // - is_past
+  // - days_left
+  // - birthday_label
+  //
+  // Do not exclude the current user.
+  //
+  // Do not change backend ordering.
+  //
+  // =====================================================
 
-  const safeBirthdayUsers =
-    Array.isArray(birthdayUsers)
-      ? birthdayUsers.filter(
-          (person) =>
-            person &&
-            typeof person === "object" &&
-            !Array.isArray(person)
-        )
-      : [];
+  const safeBirthdayUsers = useMemo(
+    () =>
+      getSafeObjectArray(
+        birthdayUsers
+      ),
+    [birthdayUsers]
+  );
 
   const hasBirthdayUsers =
     safeBirthdayUsers.length > 0;
 
   // =====================================================
-  // BIRTHDAY REQUEST
+  // SAFE BIRTHDAY COUNT
+  // =====================================================
+
+  const safeBirthdayUsersCount = useMemo(
+    () => {
+      const count = Number(
+        birthdayUsersCount
+      );
+
+      return Number.isFinite(count)
+        ? Math.max(
+            0,
+            count,
+            safeBirthdayUsers.length
+          )
+        : safeBirthdayUsers.length;
+    },
+    [
+      birthdayUsersCount,
+      safeBirthdayUsers.length,
+    ]
+  );
+
+  // =====================================================
+  // FETCH BIRTHDAY USERS
   // =====================================================
   //
-  // - Preserves users during refresh
-  // - Cancels earlier requests
+  // Features:
+  //
+  // - Includes authenticated user's birthday
+  // - Current month only
+  // - Preserves backend ordering
+  // - Cancels previous requests
   // - Prevents stale responses
+  // - Supports AbortController
   // - Supports request timeout
   //
   // =====================================================
 
   const fetchBirthdayUsers = useCallback(
     async () => {
+      // ===============================================
+      // MOUNT PROTECTION
+      // ===============================================
+
+      if (!mountedRef.current) {
+        return;
+      }
+
+      // ===============================================
+      // REQUEST IDENTIFIER
+      // ===============================================
+
       const requestNumber =
         ++requestNumberRef.current;
 
-      // Cancel previous request.
+      // ===============================================
+      // CANCEL PREVIOUS REQUEST
+      // ===============================================
 
       birthdayControllerRef.current?.abort();
 
-      const controller = new AbortController();
+      // ===============================================
+      // CREATE ABORT CONTROLLER
+      // ===============================================
+
+      const controller =
+        new AbortController();
 
       birthdayControllerRef.current =
         controller;
 
       let timedOut = false;
 
-      const timeoutId = window.setTimeout(() => {
-        timedOut = true;
-        controller.abort();
-      }, BIRTHDAY_REQUEST_TIMEOUT_MS);
+      let timeoutId;
+
+      let abortHandler;
+
+      // ===============================================
+      // REQUEST VALIDATION
+      // ===============================================
+
+      const isCurrentRequest = () =>
+        mountedRef.current &&
+        requestNumber ===
+          requestNumberRef.current;
+
+      // ===============================================
+      // START LOADING
+      // ===============================================
+
+      setBirthdayResponseReceived(false);
 
       dispatch(
         getBirthdayUsersStart()
       );
 
-      try {
-        const response =
-          await UserService.getMonthlyBirthdayUsers({
-            limit: 5,
-            excludeMe: true,
-            upcomingOnly: false,
-            signal: controller.signal,
-          });
+      // ===============================================
+      // ABORT / TIMEOUT PROTECTION
+      // ===============================================
 
-        // Ignore outdated responses.
+      const cancellationPromise =
+        new Promise((_, reject) => {
+          abortHandler = () => {
+            if (timedOut) {
+              reject(
+                new Error(
+                  BIRTHDAY_TIMEOUT_MESSAGE
+                )
+              );
+
+              return;
+            }
+
+            const abortError = new Error(
+              "Birthday request cancelled."
+            );
+
+            abortError.name =
+              "AbortError";
+
+            reject(abortError);
+          };
+
+          controller.signal.addEventListener(
+            "abort",
+
+            abortHandler,
+
+            {
+              once: true,
+            }
+          );
+
+          timeoutId = window.setTimeout(
+            () => {
+              timedOut = true;
+
+              controller.abort();
+            },
+
+            BIRTHDAY_REQUEST_TIMEOUT_MS
+          );
+        });
+
+      try {
+        // =============================================
+        // GET MONTHLY BIRTHDAY USERS
+        // =============================================
+        //
+        // excludeMe: false
+        //
+        // Include the authenticated user.
+        //
+        // Backend automatically prioritizes their
+        // birthday before applying limit.
+        //
+        // =============================================
+
+        const response = await Promise.race([
+          UserService.getMonthlyBirthdayUsers({
+            limit: BIRTHDAY_USERS_LIMIT,
+
+            excludeMe: false,
+
+            upcomingOnly: false,
+
+            signal: controller.signal,
+          }),
+
+          cancellationPromise,
+        ]);
+
+        // =============================================
+        // IGNORE OUTDATED RESPONSES
+        // =============================================
 
         if (
-          !mountedRef.current ||
-          requestNumber !==
-            requestNumberRef.current ||
+          !isCurrentRequest() ||
           controller.signal.aborted
         ) {
           return;
         }
 
-        const payload = Array.isArray(response)
-          ? {
-              results: response,
-              count: response.length,
-              limit: response.length,
-            }
-          : response;
+        // =============================================
+        // NORMALIZE RESPONSE
+        // =============================================
+
+        let payload;
+
+        if (Array.isArray(response)) {
+          payload = {
+            results: response,
+
+            count: response.length,
+
+            limit: response.length,
+          };
+        } else if (
+          response &&
+          typeof response === "object" &&
+          Array.isArray(response.results)
+        ) {
+          payload = response;
+        } else {
+          throw new Error(
+            "Tug‘ilgan kunlar serveridan noto‘g‘ri javob olindi."
+          );
+        }
+
+        // =============================================
+        // REDUX SUCCESS
+        // =============================================
 
         dispatch(
-          getBirthdayUsersSuccess(payload)
+          getBirthdayUsersSuccess(
+            payload
+          )
         );
+
+        setBirthdayResponseReceived(true);
       } catch (error) {
-        if (
-          !mountedRef.current ||
-          requestNumber !==
-            requestNumberRef.current
-        ) {
+        // =============================================
+        // IGNORE STALE ERRORS
+        // =============================================
+
+        if (!isCurrentRequest()) {
           return;
         }
 
-        // Normal cancellation is not an error.
+        // =============================================
+        // NORMAL CANCELLATION
+        // =============================================
 
         if (
           controller.signal.aborted &&
@@ -489,32 +835,76 @@ function HomeSidebar({
           return;
         }
 
+        // =============================================
+        // NORMALIZE ERROR
+        // =============================================
+
         const errorMessage = timedOut
-          ? "Tug‘ilgan kunlar serveri javob bermadi. Qayta urinib ko‘ring."
-          : error?.message ||
-            "Tug‘ilgan kunlarni yuklashda xatolik yuz berdi.";
+          ? BIRTHDAY_TIMEOUT_MESSAGE
+          : normalizeError(
+              error,
+              BIRTHDAY_ERROR_MESSAGE
+            );
+
+        // =============================================
+        // REDUX FAILURE
+        // =============================================
 
         dispatch(
           getBirthdayUsersFailure(
             errorMessage
           )
         );
+
+        setBirthdayResponseReceived(true);
       } finally {
-        window.clearTimeout(timeoutId);
+        // =============================================
+        // CLEAR TIMEOUT
+        // =============================================
+
+        if (timeoutId !== undefined) {
+          window.clearTimeout(
+            timeoutId
+          );
+        }
+
+        // =============================================
+        // REMOVE ABORT LISTENER
+        // =============================================
+
+        if (abortHandler) {
+          controller.signal.removeEventListener(
+            "abort",
+            abortHandler
+          );
+        }
+
+        // =============================================
+        // RELEASE ACTIVE CONTROLLER
+        // =============================================
 
         if (
           birthdayControllerRef.current ===
           controller
         ) {
-          birthdayControllerRef.current = null;
+          birthdayControllerRef.current =
+            null;
         }
       }
     },
+
     [dispatch]
   );
 
   // =====================================================
   // INITIAL BIRTHDAY LOAD + CLEANUP
+  // =====================================================
+  //
+  // Reload birthdays after authentication changes.
+  //
+  // Previous requests are cancelled before loading
+  // the new personalized birthday response.
+  //
   // =====================================================
 
   useEffect(() => {
@@ -525,26 +915,45 @@ function HomeSidebar({
     return () => {
       mountedRef.current = false;
 
+      // ===============================================
+      // INVALIDATE PREVIOUS RESPONSES
+      // ===============================================
+
       requestNumberRef.current += 1;
+
+      // ===============================================
+      // CANCEL ACTIVE REQUEST
+      // ===============================================
 
       birthdayControllerRef.current?.abort();
 
       birthdayControllerRef.current = null;
     };
-  }, [fetchBirthdayUsers]);
+  }, [
+    fetchBirthdayUsers,
+    isLoggedIn,
+    currentUserIdentity,
+  ]);
 
   // =====================================================
   // PROMOTION REQUEST LIFECYCLE
   // =====================================================
   //
   // HomePromotionSpotlight owns:
-  // - Promotion API fetching
-  // - Redux actions
-  // - Carousel navigation
-  // - Auto rotation
   //
-  // Initial sidebarLoading=false must not be treated
-  // as an already finished request.
+  // - API fetching
+  // - Redux actions
+  // - Carousel state
+  // - Carousel navigation
+  // - Automatic rotation
+  //
+  // HomeSidebar owns:
+  //
+  // - Skeleton visibility
+  // - Empty state
+  // - Error state
+  // - Loading timeout
+  // - Retry remount
   //
   // =====================================================
 
@@ -554,10 +963,11 @@ function HomeSidebar({
     // ===============================================
 
     if (sidebarLoading) {
-      promotionLoadingObservedRef.current = true;
+      promotionLoadingObservedRef.current =
+        true;
 
       setPromotionRetryPending(false);
-      setPromotionTimedOut(false);
+
       setPromotionSettled(false);
 
       return;
@@ -571,7 +981,28 @@ function HomeSidebar({
       promotionRetryPending &&
       !hasPromotions
     ) {
-      return;
+      const baseline =
+        promotionRetryBaselineRef.current;
+
+      const responseChanged =
+        baseline &&
+        (
+          baseline.sidebarLoaded !==
+            sidebarLoaded ||
+
+          baseline.sidebarError !==
+            sidebarError ||
+
+          baseline.sidebarProjects !==
+            sidebarProjects
+        );
+
+      if (
+        !promotionLoadingObservedRef.current &&
+        !responseChanged
+      ) {
+        return;
+      }
     }
 
     // ===============================================
@@ -580,81 +1011,50 @@ function HomeSidebar({
 
     const requestFinished =
       hasPromotions ||
+
       Boolean(sidebarError) ||
-      promotionLoadingObservedRef.current ||
-      promotionState?.sidebarLoaded === true ||
-      promotionState?.sidebarFetched === true;
+
+      sidebarLoaded ||
+
+      promotionLoadingObservedRef.current;
 
     if (requestFinished) {
+      promotionLoadingObservedRef.current =
+        false;
+
+      promotionRetryBaselineRef.current =
+        null;
+
       setPromotionSettled(true);
+
       setPromotionTimedOut(false);
+
       setPromotionRetryPending(false);
     }
   }, [
     sidebarLoading,
-    hasPromotions,
+    sidebarLoaded,
     sidebarError,
-    promotionRetryPending,
-    promotionState?.sidebarLoaded,
-    promotionState?.sidebarFetched,
-  ]);
-
-  // =====================================================
-  // PROMOTION TIMEOUT
-  // =====================================================
-  //
-  // Prevent infinite loading if request never starts
-  // or never returns.
-  //
-  // The underlying API request still belongs to
-  // HomePromotionSpotlight.
-  //
-  // =====================================================
-
-  useEffect(() => {
-    if (
-      hasPromotions ||
-      promotionSettled ||
-      promotionTimedOut
-    ) {
-      return undefined;
-    }
-
-    const timerId = window.setTimeout(() => {
-      setPromotionTimedOut(true);
-      setPromotionRetryPending(false);
-    }, PROMOTION_REQUEST_TIMEOUT_MS);
-
-    return () => {
-      window.clearTimeout(timerId);
-    };
-  }, [
+    sidebarProjects,
     hasPromotions,
-    promotionSettled,
-    promotionTimedOut,
-    promotionRetryKey,
+    promotionRetryPending,
   ]);
 
   // =====================================================
-  // RETRY PROMOTION
+  // PROMOTION DISPLAY STATE
   // =====================================================
 
-  const retryPromotions = useCallback(() => {
-    promotionLoadingObservedRef.current = false;
-
-    setPromotionSettled(false);
-    setPromotionTimedOut(false);
-    setPromotionRetryPending(true);
-
-    // Remount Spotlight, triggering its API request.
-
-    setPromotionRetryKey(
-      (previous) => previous + 1
+  const promotionHasFinished =
+    !sidebarLoading &&
+    !promotionRetryPending &&
+    (
+      promotionSettled ||
+      sidebarLoaded ||
+      Boolean(sidebarError)
     );
-  }, []);
 
   // =====================================================
-  // DISPLAY STATES
+  // PROMOTION LOADING STATE
   // =====================================================
 
   const promotionIsLoading =
@@ -662,21 +1062,147 @@ function HomeSidebar({
     !promotionTimedOut &&
     (
       sidebarLoading ||
+
       promotionRetryPending ||
-      !promotionSettled
+
+      !promotionHasFinished
     );
+
+  // =====================================================
+  // PROMOTION TIMEOUT
+  // =====================================================
+
+  useEffect(() => {
+    if (
+      hasPromotions ||
+      promotionTimedOut ||
+      !promotionIsLoading
+    ) {
+      return undefined;
+    }
+
+    const timerId = window.setTimeout(
+      () => {
+        setPromotionTimedOut(true);
+      },
+
+      PROMOTION_REQUEST_TIMEOUT_MS
+    );
+
+    return () => {
+      window.clearTimeout(
+        timerId
+      );
+    };
+  }, [
+    hasPromotions,
+    promotionIsLoading,
+    promotionTimedOut,
+    promotionRetryKey,
+  ]);
+
+  // =====================================================
+  // RETRY PROMOTIONS
+  // =====================================================
+
+  const retryPromotions = useCallback(() => {
+    // ===============================================
+    // IGNORE DUPLICATE RETRIES
+    // ===============================================
+
+    if (
+      !promotionTimedOut &&
+      (
+        sidebarLoading ||
+        promotionRetryPending
+      )
+    ) {
+      return;
+    }
+
+    // ===============================================
+    // STORE PREVIOUS REQUEST STATE
+    // ===============================================
+
+    promotionRetryBaselineRef.current = {
+      sidebarLoaded,
+
+      sidebarError,
+
+      sidebarProjects,
+    };
+
+    // ===============================================
+    // RESET REQUEST LIFECYCLE
+    // ===============================================
+
+    promotionLoadingObservedRef.current =
+      false;
+
+    setPromotionSettled(false);
+
+    setPromotionTimedOut(false);
+
+    setPromotionRetryPending(true);
+
+    // ===============================================
+    // REMOUNT SPOTLIGHT
+    // ===============================================
+
+    setPromotionRetryKey(
+      (previous) => previous + 1
+    );
+  }, [
+    sidebarLoaded,
+    sidebarError,
+    sidebarProjects,
+    sidebarLoading,
+    promotionRetryPending,
+    promotionTimedOut,
+  ]);
+
+  // =====================================================
+  // PROMOTION ERROR STATE
+  // =====================================================
 
   const promotionDisplayError =
     promotionTimedOut
-      ? "Reklama serveri javob bermadi. Qayta urinib ko‘ring."
+      ? PROMOTION_TIMEOUT_MESSAGE
       : sidebarError;
+
+  // =====================================================
+  // BIRTHDAY INITIAL LOADING STATE
+  // =====================================================
+  //
+  // Existing birthday users remain visible
+  // during background refresh.
+  //
+  // Display skeleton when no data is available
+  // and the request has not finished.
+  //
+  // =====================================================
 
   const showBirthdaySkeleton =
     !hasBirthdayUsers &&
     (
-      !birthdayUsersLoaded ||
-      birthdayUsersLoading
+      birthdayUsersLoading ||
+
+      (
+        !birthdayUsersLoaded &&
+        !birthdayResponseReceived &&
+        !birthdayUsersError
+      )
     );
+
+  // =====================================================
+  // BIRTHDAY DISPLAY ERROR
+  // =====================================================
+
+  const birthdayDisplayError =
+    hasBirthdayUsers ||
+    showBirthdaySkeleton
+      ? null
+      : birthdayUsersError;
 
   // =====================================================
   // RENDER
@@ -703,7 +1229,7 @@ function HomeSidebar({
         className={
           welcomeDesktopOnly
             ? "hidden lg:block"
-            : ""
+            : "w-full min-w-0"
         }
       >
         <WelcomeCard
@@ -718,7 +1244,10 @@ function HomeSidebar({
 
       <div
         className={`
-          space-y-3 sm:space-y-4
+          w-full min-w-0
+
+          space-y-3
+          sm:space-y-4
 
           ${
             welcomeDesktopOnly
@@ -728,17 +1257,28 @@ function HomeSidebar({
         `}
       >
         {/* =====================================
-            PROMOTION
+            PROMOTION SECTION
         ===================================== */}
 
-        <div className="min-w-0">
-          {/* Keep original Spotlight mounted.
-              It owns promotion fetching and
-              carousel state. */}
+        <div
+          className="w-full min-w-0"
+          aria-busy={promotionIsLoading}
+        >
+          {/* ===================================
+              ACTIVE PROMOTION SPOTLIGHT
+          =================================== */}
+          {/*
+            Keep HomePromotionSpotlight mounted.
+
+            It owns API fetching, Redux actions
+            and carousel state.
+          */}
 
           <div
             className={
-              hasPromotions ? "" : "hidden"
+              hasPromotions
+                ? "w-full min-w-0"
+                : "hidden"
             }
           >
             <HomePromotionSpotlight
@@ -747,7 +1287,7 @@ function HomeSidebar({
           </div>
 
           {/* ===================================
-              LOADING / EMPTY / ERROR
+              PROMOTION LOADING / EMPTY / ERROR
           =================================== */}
 
           {!hasPromotions && (
@@ -757,31 +1297,65 @@ function HomeSidebar({
               />
             ) : (
               <PromotionEmptyCard
-                error={promotionDisplayError}
-                onRetry={retryPromotions}
+                error={
+                  promotionDisplayError
+                }
+
+                loading={
+                  promotionIsLoading
+                }
+
+                onRetry={
+                  retryPromotions
+                }
               />
             )
           )}
         </div>
 
         {/* =====================================
-            BIRTHDAY USERS
+            BIRTHDAY USERS SECTION
         ===================================== */}
+        {/*
+          Existing BirthdayUsersCard design is
+          preserved.
 
-        <div className="min-w-0">
+          The current authenticated user is now
+          included in the birthday results.
+
+          No additional countdown, animation
+          or separate birthday card.
+        */}
+
+        <div
+          className="w-full min-w-0"
+          aria-busy={showBirthdaySkeleton}
+        >
           {showBirthdaySkeleton ? (
-            <BirthdayUsersSkeleton rows={2} />
+            <BirthdayUsersSkeleton
+              rows={
+                BIRTHDAY_SKELETON_ROWS
+              }
+            />
           ) : (
             <BirthdayUsersCard
-              users={safeBirthdayUsers}
-              count={birthdayUsersCount}
-              loading={false}
-              error={
-                hasBirthdayUsers
-                  ? null
-                  : birthdayUsersError
+              users={
+                safeBirthdayUsers
               }
-              onRetry={fetchBirthdayUsers}
+
+              count={
+                safeBirthdayUsersCount
+              }
+
+              loading={false}
+
+              error={
+                birthdayDisplayError
+              }
+
+              onRetry={
+                fetchBirthdayUsers
+              }
             />
           )}
         </div>
@@ -789,6 +1363,17 @@ function HomeSidebar({
         {/* =====================================
             COMMUNITY TREE 2027
         ===================================== */}
+        {/*
+          Standalone component:
+
+          src/components/home/sidebar/
+          CommunityTreeSidebarCard.jsx
+
+          Existing image:
+
+          public/images/community-tree/
+          fsociety-community-tree-2027-sidebar.webp
+        */}
 
         <CommunityTreeSidebarCard />
       </div>

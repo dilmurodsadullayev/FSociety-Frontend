@@ -1,3 +1,4 @@
+// src/components/home/sidebar/BirthdayUsersCard.jsx
 
 import React, {
   memo,
@@ -67,30 +68,40 @@ import {
 // │   ├── Full Name / Username
 // │   ├── Birthday Date
 // │   ├── Turning Age
-// │   └── Days Remaining
+// │   └── Birthday Status
 // ├── Loading State
 // ├── Error State
 // └── Compact Empty State
 //
 // Backend fields:
 //
-// id
-// username
-// first_name
-// last_name
-// image_url
-// birthday
-// days_left
-// turning_age
+// - id
+// - username
+// - first_name
+// - last_name
+// - full_name
+// - image_url
+// - birthday
+// - birthday_day
+// - days_left
+// - birthday_label
+// - turning_age (optional)
+// - is_me
+// - is_birthday_today
+// - is_upcoming
+// - is_past
 //
 // Features:
 //
-// - Minimal compact card
+// - Existing compact card design
+// - Include current authenticated user
+// - Preserve backend ordering
 // - Full name or username
 // - Real user avatar
 // - Equipped profile frame
 // - Birthday date (12-may)
-// - Days until birthday
+// - Signed birthday days
+// - Today / tomorrow / upcoming / past
 // - Turning age
 // - Clickable profile
 // - Backend-calculated data priority
@@ -99,28 +110,57 @@ import {
 // - Dark / Light mode
 // - Responsive design
 //
+// No additional countdown or special self card.
+//
 // =========================================================
 
 // =========================================================
-// HELPERS
+// CONFIGURATION
 // =========================================================
 
-// Validate non-negative integer from backend.
+const BIRTHDAY_TIMEZONE = "Asia/Tashkent";
 
-const getSafeInteger = (value) => {
+const EMPTY_USERS = [];
+
+// =========================================================
+// HELPERS — SAFE INTEGER
+// =========================================================
+//
+// allowNegative:
+//
+// false — Age and non-negative values
+// true  — Birthday days including past birthdays
+//
+// =========================================================
+
+const getSafeInteger = (
+  value,
+  allowNegative = false
+) => {
   if (
     value === null ||
     value === undefined ||
-    value === "" ||
-    typeof value === "boolean"
+    typeof value === "boolean" ||
+    (
+      typeof value !== "number" &&
+      typeof value !== "string"
+    ) ||
+    (
+      typeof value === "string" &&
+      !value.trim()
+    )
   ) {
     return null;
   }
 
   const number = Number(value);
 
+  if (!Number.isSafeInteger(number)) {
+    return null;
+  }
+
   if (
-    !Number.isSafeInteger(number) ||
+    !allowNegative &&
     number < 0
   ) {
     return null;
@@ -130,25 +170,121 @@ const getSafeInteger = (value) => {
 };
 
 // =========================================================
+// HELPERS — CURRENT YEAR
+// =========================================================
+//
+// Match the backend's Asia/Tashkent timezone.
+//
+// =========================================================
+
+const getCurrentBirthdayYear = () => {
+  try {
+    const year = new Intl.DateTimeFormat(
+      "en-US",
+      {
+        year: "numeric",
+
+        timeZone: BIRTHDAY_TIMEZONE,
+      }
+    ).format(
+      new Date()
+    );
+
+    return Number(year);
+  } catch {
+    return new Date().getFullYear();
+  }
+};
+
+// =========================================================
+// HELPERS — BIRTH YEAR
+// =========================================================
+//
+// Backend birthday format:
+//
+// YYYY-MM-DD
+//
+// Example:
+//
+// 2004-12-07
+//
+// =========================================================
+
+const getBirthYear = (birthday) => {
+  if (typeof birthday !== "string") {
+    return null;
+  }
+
+  const match = birthday
+    .trim()
+    .match(/^(\d{4})-\d{2}-\d{2}$/);
+
+  if (!match) {
+    return null;
+  }
+
+  const year = Number(match[1]);
+
+  if (
+    !Number.isSafeInteger(year) ||
+    year < 1
+  ) {
+    return null;
+  }
+
+  return year;
+};
+
+// =========================================================
 // DAYS LEFT
+// =========================================================
+//
+// Backend values:
+//
+//  0 — Today
+//  1 — Tomorrow
+// >1 — Upcoming birthday
+// <0 — Birthday already passed
+//
 // =========================================================
 
 const getDaysLeft = (
   user,
   summary
 ) => {
-  // Backend is the main source.
+  // =====================================================
+  // BACKEND IS THE MAIN SOURCE
+  // =====================================================
 
-  const backendDays =
-    getSafeInteger(user?.days_left);
+  const backendDays = getSafeInteger(
+    user?.days_left,
+
+    true
+  );
 
   if (backendDays !== null) {
     return backendDays;
   }
 
-  // Fallback to shared frontend utils.
+  // =====================================================
+  // BACKEND BIRTHDAY STATUS
+  // =====================================================
 
-  return summary.daysRemaining;
+  if (
+    user?.is_birthday_today === true
+  ) {
+    return 0;
+  }
+
+  // =====================================================
+  // FRONTEND UTILS FALLBACK
+  // =====================================================
+
+  return getSafeInteger(
+    summary?.daysRemaining,
+
+    true
+  );
 };
 
 // =========================================================
@@ -159,20 +295,60 @@ const getBirthdayAge = (
   user,
   summary
 ) => {
-  // Backend calculates the user's age on
-  // their upcoming birthday.
+  // =====================================================
+  // BACKEND TURNING AGE
+  // =====================================================
 
-  const backendAge =
-    getSafeInteger(user?.turning_age);
+  const backendAge = getSafeInteger(
+    user?.turning_age
+  );
 
   if (backendAge !== null) {
     return backendAge;
   }
 
-  // Use shared birthday utils if the backend
-  // did not provide an age.
+  // =====================================================
+  // CURRENT YEAR BIRTHDAY AGE
+  // =====================================================
+  //
+  // Monthly birthday users always belong to
+  // the current calendar month.
+  //
+  // Use the current year's birthday age instead
+  // of calculating the next year's birthday age
+  // when the birthday has already passed.
+  //
+  // =====================================================
 
-  return summary.turningAge;
+  const birthYear = getBirthYear(
+    user?.birthday
+  );
+
+  if (birthYear !== null) {
+    const currentYear =
+      getCurrentBirthdayYear();
+
+    const age =
+      currentYear - birthYear;
+
+    const safeAge = getSafeInteger(
+      age
+    );
+
+    if (safeAge !== null) {
+      return safeAge;
+    }
+
+    return null;
+  }
+
+  // =====================================================
+  // FRONTEND UTILS FALLBACK
+  // =====================================================
+
+  return getSafeInteger(
+    summary?.turningAge
+  );
 };
 
 // =========================================================
@@ -183,21 +359,71 @@ const getDaysLabel = (days) => {
   if (
     days === null ||
     days === undefined ||
-    !Number.isInteger(days) ||
-    days < 0
+    !Number.isSafeInteger(days)
   ) {
     return "—";
   }
+
+  // =====================================================
+  // BIRTHDAY TODAY
+  // =====================================================
 
   if (days === 0) {
     return "Bugun!";
   }
 
+  // =====================================================
+  // BIRTHDAY TOMORROW
+  // =====================================================
+
   if (days === 1) {
     return "Ertaga";
   }
 
+  // =====================================================
+  // PAST BIRTHDAY
+  // =====================================================
+
+  if (days < 0) {
+    return `${Math.abs(days)} kun oldin`;
+  }
+
+  // =====================================================
+  // UPCOMING BIRTHDAY
+  // =====================================================
+
   return `${days} kun`;
+};
+
+// =========================================================
+// FORMAT DAYS TOOLTIP
+// =========================================================
+
+const getDaysTooltip = (days) => {
+  if (
+    days === null ||
+    days === undefined ||
+    !Number.isSafeInteger(days)
+  ) {
+    return "Tug‘ilgan kun holati noma’lum";
+  }
+
+  if (days === 0) {
+    return "Tug‘ilgan kuni bugun";
+  }
+
+  if (days === 1) {
+    return "Tug‘ilgan kuni ertaga";
+  }
+
+  if (days < 0) {
+    return (
+      `Tug‘ilgan kuni ` +
+      `${Math.abs(days)} kun oldin bo‘lgan`
+    );
+  }
+
+  return `${days} kun qoldi`;
 };
 
 // =========================================================
@@ -211,15 +437,35 @@ const getAgeLabel = (
   if (
     age === null ||
     age === undefined ||
-    !Number.isInteger(age) ||
+    !Number.isSafeInteger(age) ||
     age < 0
   ) {
     return null;
   }
 
-  if (daysLeft === 0) {
+  // =====================================================
+  // UNKNOWN BIRTHDAY STATUS
+  // =====================================================
+
+  if (
+    daysLeft === null ||
+    daysLeft === undefined ||
+    !Number.isSafeInteger(daysLeft)
+  ) {
+    return null;
+  }
+
+  // =====================================================
+  // TODAY OR PAST BIRTHDAY
+  // =====================================================
+
+  if (daysLeft <= 0) {
     return `${age} yoshga to‘ldi`;
   }
+
+  // =====================================================
+  // UPCOMING BIRTHDAY
+  // =====================================================
 
   return `${age} yoshga to‘ladi`;
 };
@@ -227,9 +473,15 @@ const getAgeLabel = (
 // =========================================================
 // BIRTHDAY STATUS CLASSES
 // =========================================================
+//
+// Existing color scheme preserved.
+//
+// =========================================================
 
 const getDaysBadgeClass = (days) => {
-  // Birthday is today.
+  // =====================================================
+  // BIRTHDAY TODAY
+  // =====================================================
 
   if (days === 0) {
     return `
@@ -243,7 +495,9 @@ const getDaysBadgeClass = (days) => {
     `;
   }
 
-  // Birthday is tomorrow.
+  // =====================================================
+  // BIRTHDAY TOMORROW
+  // =====================================================
 
   if (days === 1) {
     return `
@@ -257,7 +511,13 @@ const getDaysBadgeClass = (days) => {
     `;
   }
 
-  // Other upcoming birthdays.
+  // =====================================================
+  // OTHER BIRTHDAYS
+  // =====================================================
+  //
+  // Preserve the original cyan badge design.
+  //
+  // =====================================================
 
   return `
     border-cyan-400/20
@@ -291,9 +551,12 @@ const CompactBirthdayUser = memo(
     // ===================================================
     // AVATAR
     // ===================================================
-
-    // New backend supplies image_url.
+    //
+    // Backend image_url has priority.
+    //
     // Keep compatibility with existing user.image.
+    //
+    // ===================================================
 
     const avatarUrl =
       (
@@ -310,28 +573,51 @@ const CompactBirthdayUser = memo(
     const summary =
       getBirthdaySummary(user);
 
-    // Birthday format:
+    // Birthday date format:
+    //
     // "12-may"
 
     const birthdayDate =
-      summary.dateLabel;
+      summary?.dateLabel || "—";
 
-    // Use backend days_left when available.
+    // ===================================================
+    // BIRTHDAY DAYS
+    // ===================================================
 
     const daysLeft =
-      getDaysLeft(user, summary);
+      getDaysLeft(
+        user,
+        summary
+      );
 
-    // Use backend turning_age when available.
+    // ===================================================
+    // TURNING AGE
+    // ===================================================
 
     const turningAge =
-      getBirthdayAge(user, summary);
+      getBirthdayAge(
+        user,
+        summary
+      );
+
+    // ===================================================
+    // DISPLAY LABELS
+    // ===================================================
 
     const daysLabel =
-      getDaysLabel(daysLeft);
+      getDaysLabel(
+        daysLeft
+      );
+
+    const daysTooltip =
+      getDaysTooltip(
+        daysLeft
+      );
 
     const ageLabel =
       getAgeLabel(
         turningAge,
+
         daysLeft
       );
 
@@ -344,22 +630,41 @@ const CompactBirthdayUser = memo(
       : "/users";
 
     // ===================================================
+    // PROFILE TITLE
+    // ===================================================
+
+    const profileTitle = username
+      ? `${displayName} — @${username}`
+      : displayName;
+
+    // ===================================================
+    // ACCESSIBILITY LABEL
+    // ===================================================
+
+    const accessibilityLabel = [
+      displayName,
+
+      birthdayDate,
+
+      ageLabel || "yoshi ko‘rsatilmagan",
+
+      daysTooltip,
+    ].join(", ");
+
+    // ===================================================
     // RENDER
     // ===================================================
 
     return (
       <Link
         to={profileUrl}
-        title={
-          username
-            ? `${displayName} — @${username}`
-            : displayName
-        }
+
+        title={profileTitle}
+
         aria-label={
-          `${displayName}, ${birthdayDate}, ` +
-          `${ageLabel || "yoshi ko‘rsatilmagan"}, ` +
-          `${daysLabel}`
+          accessibilityLabel
         }
+
         className="
           group/birthday
 
@@ -408,11 +713,17 @@ const CompactBirthdayUser = memo(
         >
           <PublicFramedAvatar
             username={username}
+
             avatarUrl={avatarUrl}
+
             displayName={displayName}
+
             className="h-10 w-10"
+
             plainClassName="rounded-full"
+
             showFrame={Boolean(username)}
+
             loading="lazy"
           />
         </span>
@@ -432,6 +743,7 @@ const CompactBirthdayUser = memo(
 
           <p
             title={displayName}
+
             className="
               truncate
 
@@ -481,6 +793,7 @@ const CompactBirthdayUser = memo(
           {ageLabel && (
             <p
               title={ageLabel}
+
               className="
                 mt-0.5
 
@@ -498,19 +811,12 @@ const CompactBirthdayUser = memo(
         </div>
 
         {/* =====================================
-            DAYS REMAINING
+            BIRTHDAY STATUS
         ===================================== */}
 
         <span
-          title={
-            daysLeft === null
-              ? "Qolgan vaqt noma’lum"
-              : daysLeft === 0
-                ? "Tug‘ilgan kuni bugun"
-                : daysLeft === 1
-                  ? "Tug‘ilgan kuni ertaga"
-                  : `${daysLeft} kun qoldi`
-          }
+          title={daysTooltip}
+
           className={`
             inline-flex
             shrink-0
@@ -567,13 +873,16 @@ const CompactBirthdayEmpty = memo(
       >
         <Cake
           size={20}
+
           strokeWidth={1.8}
+
           className="
             mb-2
 
             text-pink-500
             dark:text-pink-300
           "
+
           aria-hidden="true"
         />
 
@@ -598,24 +907,37 @@ const CompactBirthdayEmpty = memo(
 // =========================================================
 
 function BirthdayUsersCard({
-  users = [],
+  users = EMPTY_USERS,
+
   loading = false,
+
   error = null,
+
   onRetry,
 }) {
   // =====================================================
   // SAFE USER DATA
   // =====================================================
+  //
+  // Remove invalid objects only.
+  //
+  // Never exclude the current authenticated user.
+  //
+  // Preserve backend ordering.
+  //
+  // The backend places the current user's birthday
+  // first when it belongs to the current month.
+  //
+  // =====================================================
 
-  const safeUsers =
-    Array.isArray(users)
-      ? users.filter(
-          (user) =>
-            user &&
-            typeof user === "object" &&
-            !Array.isArray(user)
-        )
-      : [];
+  const safeUsers = Array.isArray(users)
+    ? users.filter(
+        (user) =>
+          user &&
+          typeof user === "object" &&
+          !Array.isArray(user)
+      )
+    : EMPTY_USERS;
 
   // =====================================================
   // DISPLAY STATES
@@ -624,13 +946,26 @@ function BirthdayUsersCard({
   const hasUsers =
     safeUsers.length > 0;
 
-  // If we already have users, preserve them
-  // while a refresh is running.
+  // =====================================================
+  // LOADING STATE
+  // =====================================================
+  //
+  // Preserve existing users while a refresh
+  // is running.
+  //
+  // =====================================================
 
   const showLoading =
-    loading && !hasUsers;
+    loading &&
+    !hasUsers;
 
-  // Only show error when no user data exists.
+  // =====================================================
+  // ERROR STATE
+  // =====================================================
+  //
+  // Show the error only when no user data exists.
+  //
+  // =====================================================
 
   const showError =
     Boolean(error) &&
@@ -702,13 +1037,16 @@ function BirthdayUsersCard({
 
         <Cake
           size={17}
+
           strokeWidth={2}
+
           className="
             shrink-0
 
             text-pink-500
             dark:text-pink-300
           "
+
           aria-hidden="true"
         />
       </div>
@@ -724,7 +1062,7 @@ function BirthdayUsersCard({
         "
       >
         {/* ===================================
-            LOADING
+            LOADING STATE
         =================================== */}
 
         {showLoading ? (
@@ -737,6 +1075,7 @@ function BirthdayUsersCard({
 
           <BirthdayErrorState
             error={error}
+
             onRetry={onRetry}
           />
 
@@ -744,6 +1083,17 @@ function BirthdayUsersCard({
           /* =================================
               BIRTHDAY USER LIST
           ================================= */
+          /*
+            Render all valid birthday users.
+
+            The current authenticated user uses
+            the exact same compact row component.
+
+            No special design.
+            No special animation.
+            No countdown.
+            No frontend sorting.
+          */
 
           <div
             className="
@@ -759,6 +1109,7 @@ function BirthdayUsersCard({
                     user.username ??
                     index
                   }
+
                   user={user}
                 />
               )

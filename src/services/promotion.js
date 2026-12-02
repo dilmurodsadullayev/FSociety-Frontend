@@ -1,3 +1,4 @@
+
 // src/services/promotion.js
 
 import axios from "./api";
@@ -7,10 +8,31 @@ import {
     normalizePromotionCampaign,
     normalizePromotionCampaigns,
     normalizePromotionPlans,
-    safePromotionArray,
     safePromotionPositiveNumber,
 } from "../utils/promotion";
 
+// =========================================================
+// FSOCIETY — PROMOTION SERVICE
+// =========================================================
+//
+// Existing functionality:
+//
+// - Public promotion plans
+// - Public project promotion status
+// - Owner promotion management
+// - FCoin promotion purchase
+// - Home sidebar promoted projects
+//
+// Improvements:
+//
+// - AbortController support preserved
+// - Canceled requests are not logged as errors
+// - Sidebar API response validation
+// - Invalid responses are not treated as empty lists
+// - Safe sidebar limit
+// - Existing response fields preserved
+//
+// =========================================================
 
 // =========================================================
 // CANCELED REQUEST
@@ -32,7 +54,6 @@ const isCanceledRequest = (
     );
 };
 
-
 // =========================================================
 // ERROR LOGGER
 // =========================================================
@@ -50,7 +71,6 @@ const logPromotionError = (
         return;
     }
 
-
     console.error(
         label,
 
@@ -63,7 +83,6 @@ const logPromotionError = (
         error
     );
 };
-
 
 // =========================================================
 // NORMALIZE PLANS RESPONSE
@@ -80,13 +99,11 @@ const normalizePlansResponse = (
             data
         );
 
-
     return {
 
         count:
             safePromotionPositiveNumber(
                 data?.count,
-
                 plans.length
             ),
 
@@ -94,7 +111,6 @@ const normalizePlansResponse = (
 
     };
 };
-
 
 // =========================================================
 // NORMALIZE MANAGE RESPONSE
@@ -110,24 +126,20 @@ const normalizeManageResponse = (
             data?.plans
         );
 
-
     const activeCampaign =
         normalizePromotionCampaign(
             data?.active_campaign
         );
-
 
     const queue =
         normalizePromotionCampaigns(
             data?.queue
         );
 
-
     const history =
         normalizePromotionCampaigns(
             data?.history
         );
-
 
     return {
 
@@ -167,7 +179,6 @@ const normalizeManageResponse = (
         total_purchases:
             safePromotionPositiveNumber(
                 data?.total_purchases,
-
                 history.length
             ),
 
@@ -178,7 +189,6 @@ const normalizeManageResponse = (
 
     };
 };
-
 
 // =========================================================
 // NORMALIZE PUBLIC RESPONSE
@@ -193,7 +203,6 @@ const normalizePublicResponse = (
         normalizePromotionCampaign(
             data?.promotion
         );
-
 
     return {
 
@@ -221,7 +230,6 @@ const normalizePublicResponse = (
     };
 };
 
-
 // =========================================================
 // NORMALIZE PURCHASE RESPONSE
 // =========================================================
@@ -235,7 +243,6 @@ const normalizePurchaseResponse = (
         normalizePromotionCampaign(
             data?.campaign
         );
-
 
     return {
 
@@ -307,52 +314,98 @@ const normalizePurchaseResponse = (
     };
 };
 
-
 // =========================================================
 // NORMALIZE SIDEBAR PROJECTS
+// =========================================================
+//
+// Supported backend responses:
+//
+// [project1, project2]
+//
+// {
+//     projects: [project1, project2]
+// }
+//
+// {
+//     results: [project1, project2]
+// }
+//
+// Important:
+//
+// An invalid response must throw an error.
+// It must NOT silently become an empty array.
+//
 // =========================================================
 
 const normalizeSidebarProjects = (
     data
 ) => {
 
+    // =====================================================
+    // DIRECT ARRAY RESPONSE
+    // =====================================================
+
     if (
         Array.isArray(
             data
         )
     ) {
-        return data;
+
+        return data.filter(
+            (project) =>
+                project &&
+                typeof project === "object" &&
+                !Array.isArray(project)
+        );
     }
 
+    // =====================================================
+    // OBJECT RESPONSE
+    // =====================================================
 
     if (
-        Array.isArray(
-            data?.projects
-        )
+        data &&
+        typeof data === "object"
     ) {
-        return data.projects;
+
+        const projects =
+            Array.isArray(
+                data.projects
+            )
+                ? data.projects
+                : Array.isArray(
+                    data.results
+                )
+                    ? data.results
+                    : null;
+
+        if (
+            projects !== null
+        ) {
+
+            return projects.filter(
+                (project) =>
+                    project &&
+                    typeof project === "object" &&
+                    !Array.isArray(project)
+            );
+        }
     }
 
+    // =====================================================
+    // INVALID RESPONSE
+    // =====================================================
 
-    if (
-        Array.isArray(
-            data?.results
-        )
-    ) {
-        return data.results;
-    }
-
-
-    return [];
+    throw new Error(
+        "Promotion serveri noto‘g‘ri ma’lumot qaytardi."
+    );
 };
-
 
 // =========================================================
 // PROMOTION SERVICE
 // =========================================================
 
 const PromotionService = {
-
 
     // =====================================================
     // PUBLIC PLANS
@@ -383,13 +436,11 @@ const PromotionService = {
                 }
             );
 
-
             return (
                 normalizePlansResponse(
                     data
                 )
             );
-
 
         } catch (
             error
@@ -397,15 +448,12 @@ const PromotionService = {
 
             logPromotionError(
                 "Promotion planlarni olishda xato:",
-
                 error
             );
-
 
             throw error;
         }
     },
-
 
     // =====================================================
     // PUBLIC PROJECT PROMOTION STATUS
@@ -437,7 +485,6 @@ const PromotionService = {
                 }
             );
 
-
             return (
                 normalizePublicResponse(
                     projectId,
@@ -445,22 +492,18 @@ const PromotionService = {
                 )
             );
 
-
         } catch (
             error
         ) {
 
             logPromotionError(
                 "Project promotion statusini olishda xato:",
-
                 error
             );
-
 
             throw error;
         }
     },
-
 
     // =====================================================
     // OWNER PROMOTION MANAGE
@@ -502,7 +545,6 @@ const PromotionService = {
                 }
             );
 
-
             return (
                 normalizeManageResponse(
                     projectId,
@@ -510,22 +552,18 @@ const PromotionService = {
                 )
             );
 
-
         } catch (
             error
         ) {
 
             logPromotionError(
                 "Project promotion boshqaruv ma’lumotlarini olishda xato:",
-
                 error
             );
-
 
             throw error;
         }
     },
-
 
     // =====================================================
     // PURCHASE
@@ -533,9 +571,13 @@ const PromotionService = {
     // POST:
     // /promotions/projects/<id>/purchase/
     //
+    // Request body:
+    //
     // {
     //     plan_code: "premium"
     // }
+    //
+    // Existing FCoin purchase flow preserved.
     // =====================================================
 
     async purchaseProjectPromotion(
@@ -548,14 +590,22 @@ const PromotionService = {
                 planCode
             );
 
+        // =================================================
+        // VALIDATE PLAN
+        // =================================================
 
-        if (!normalizedPlanCode) {
+        if (
+            !normalizedPlanCode
+        ) {
 
             throw new Error(
                 "Promotion plani tanlanmagan."
             );
         }
 
+        // =================================================
+        // API REQUEST
+        // =================================================
 
         try {
 
@@ -576,6 +626,9 @@ const PromotionService = {
                 }
             );
 
+            // =============================================
+            // NORMALIZE RESPONSE
+            // =============================================
 
             return (
                 normalizePurchaseResponse(
@@ -584,28 +637,29 @@ const PromotionService = {
                 )
             );
 
-
         } catch (
             error
         ) {
 
             logPromotionError(
                 "Project promotion sotib olishda xato:",
-
                 error
             );
-
 
             throw error;
         }
     },
-
 
     // =====================================================
     // HOME SIDEBAR PROMOTED PROJECTS
     //
     // GET:
     // /promotions/projects/sidebar/?limit=5
+    //
+    // Returns an array for Redux:
+    //
+    // getSidebarPromotionsSuccess(projects)
+    //
     // =====================================================
 
     async getHomeSidebarProjects(
@@ -617,20 +671,29 @@ const PromotionService = {
 
         try {
 
+            // =============================================
+            // VALIDATE LIMIT
+            // =============================================
+
             const safeLimit =
-                Math.min(
-                    10,
+                Math.trunc(
+                    Math.min(
+                        10,
 
-                    Math.max(
-                        1,
+                        Math.max(
+                            1,
 
-                        safePromotionPositiveNumber(
-                            limit,
-                            5
+                            safePromotionPositiveNumber(
+                                limit,
+                                5
+                            )
                         )
                     )
                 );
 
+            // =============================================
+            // GET SIDEBAR PROJECTS
+            // =============================================
 
             const {
                 data,
@@ -651,6 +714,9 @@ const PromotionService = {
                 }
             );
 
+            // =============================================
+            // NORMALIZE RESPONSE
+            // =============================================
 
             return (
                 normalizeSidebarProjects(
@@ -658,17 +724,14 @@ const PromotionService = {
                 )
             );
 
-
         } catch (
             error
         ) {
 
             logPromotionError(
                 "Home promotion projectlarini olishda xato:",
-
                 error
             );
-
 
             throw error;
         }
@@ -676,5 +739,8 @@ const PromotionService = {
 
 };
 
+// =========================================================
+// EXPORT
+// =========================================================
 
 export default PromotionService;

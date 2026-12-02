@@ -1,3 +1,4 @@
+// src/services/user.js
 
 import axios from "./api";
 
@@ -17,7 +18,10 @@ import axios from "./api";
 // - Monthly birthday users
 // - Current month API
 // - Upcoming-only filtering
-// - Exclude current user
+// - Include current user by default
+// - Optional current user exclusion
+// - Current user birthday priority
+// - Birthday status fields support
 // - Safe query parameters
 // - Request cancellation support
 // - Backend error handling
@@ -76,7 +80,10 @@ const getErrorMessage = (
 ) => {
   const data = error?.response?.data;
 
-  if (typeof data === "string" && data.trim()) {
+  if (
+    typeof data === "string" &&
+    data.trim()
+  ) {
     return data.trim();
   }
 
@@ -117,7 +124,9 @@ const getErrorMessage = (
     // DRF FIELD VALIDATION
     // ===============================================
 
-    for (const value of Object.values(data)) {
+    for (
+      const value of Object.values(data)
+    ) {
       if (
         typeof value === "string" &&
         value.trim()
@@ -135,6 +144,10 @@ const getErrorMessage = (
     }
   }
 
+  // =====================================================
+  // ORIGINAL ERROR MESSAGE
+  // =====================================================
+
   if (
     typeof error?.message === "string" &&
     error.message.trim()
@@ -143,6 +156,20 @@ const getErrorMessage = (
   }
 
   return fallback;
+};
+
+// =========================================================
+// REQUEST CANCELLATION HELPER
+// =========================================================
+
+const isCanceledRequest = (error) => {
+  return (
+    error?.code === "ERR_CANCELED" ||
+
+    error?.name === "CanceledError" ||
+
+    error?.name === "AbortError"
+  );
 };
 
 // =========================================================
@@ -157,9 +184,13 @@ const normalizeBirthdayResponse = (data) => {
   if (Array.isArray(data)) {
     return {
       today: null,
+
       month: null,
+
       count: data.length,
+
       limit: data.length,
+
       results: data,
     };
   }
@@ -178,9 +209,25 @@ const normalizeBirthdayResponse = (data) => {
     );
   }
 
-  const count = Number(data.count);
-  const limit = Number(data.limit);
-  const month = Number(data.month);
+  // ===============================================
+  // NORMALIZE METADATA
+  // ===============================================
+
+  const count = Number(
+    data.count
+  );
+
+  const limit = Number(
+    data.limit
+  );
+
+  const month = Number(
+    data.month
+  );
+
+  // ===============================================
+  // NORMALIZED RESPONSE
+  // ===============================================
 
   return {
     // =============================================
@@ -200,12 +247,16 @@ const normalizeBirthdayResponse = (data) => {
         : null,
 
     count:
+      data.count !== null &&
+      data.count !== undefined &&
       Number.isSafeInteger(count) &&
       count >= 0
         ? count
         : data.results.length,
 
     limit:
+      data.limit !== null &&
+      data.limit !== undefined &&
       Number.isSafeInteger(limit) &&
       limit >= 0
         ? limit
@@ -217,16 +268,34 @@ const normalizeBirthdayResponse = (data) => {
     //
     // No client-side mutation or field removal.
     //
-    // The backend returns:
+    // Existing fields:
     //
     // - id
     // - username
     // - first_name
     // - last_name
+    // - full_name
     // - image_url
+    // - skill_level
+    // - coins
+    // - total_rating
     // - birthday
+    // - birthday_day
     // - days_left
-    // - turning_age
+    // - birthday_label
+    // - turning_age (if provided by backend)
+    //
+    // New birthday fields:
+    //
+    // - is_me
+    // - is_birthday_today
+    // - is_upcoming
+    // - is_past
+    //
+    // Backend ordering is preserved.
+    //
+    // The authenticated user's own birthday
+    // is prioritized by the backend.
     //
     // =============================================
 
@@ -251,12 +320,16 @@ const UserService = {
 
   async getUsers(
     page = DEFAULT_PAGE,
+
     pageSize = DEFAULT_PAGE_SIZE,
+
     search = "",
+
     ordering = "Reyting"
   ) {
     try {
-      const params = new URLSearchParams();
+      const params =
+        new URLSearchParams();
 
       // ===============================================
       // PAGINATION
@@ -288,6 +361,7 @@ const UserService = {
 
       params.set(
         "ordering",
+
         typeof ordering === "string" &&
         ordering.trim()
           ? ordering.trim()
@@ -311,21 +385,39 @@ const UserService = {
       }
 
       // ===============================================
-      // REQUEST
+      // HTTP REQUEST
       // ===============================================
 
       const { data } = await axios.get(
         `/users/?${params.toString()}`,
+
         {
           withCredentials: true,
         }
       );
 
+      // ===============================================
+      // RESPONSE
+      // ===============================================
+
       return data;
     } catch (error) {
+      // ===============================================
+      // REQUEST CANCELLATION
+      // ===============================================
+
+      if (isCanceledRequest(error)) {
+        throw error;
+      }
+
+      // ===============================================
+      // NORMALIZE ERROR
+      // ===============================================
+
       throw new Error(
         getErrorMessage(
           error,
+
           "Foydalanuvchilarni olishda xato yuz berdi."
         )
       );
@@ -338,29 +430,38 @@ const UserService = {
   //
   // GET /api/users/birthdays/month/
   //
-  // Example:
+  // Default example:
   //
   // getMonthlyBirthdayUsers({
   //   limit: 5,
   //   upcomingOnly: false,
-  //   excludeMe: true,
+  //   excludeMe: false,
   // })
   //
   // Rules:
   //
   // - Current month only
   // - Active users only (backend)
+  // - Include authenticated user by default
+  // - Current user receives backend ordering priority
   // - Birthdays ordered by backend
   // - Optional upcoming-only filter
   // - Optional exclusion of logged-in user
-  // - Total count preserved
+  // - Maximum limit is 30
+  // - Response count preserved
+  // - Birthday status fields preserved
+  // - AbortController support
+  // - Cookie authentication support
   //
   // =====================================================
 
   async getMonthlyBirthdayUsers({
     limit = DEFAULT_BIRTHDAY_LIMIT,
+
     upcomingOnly = false,
-    excludeMe = true,
+
+    excludeMe = false,
+
     signal,
   } = {}) {
     try {
@@ -368,11 +469,18 @@ const UserService = {
       // QUERY PARAMETERS
       // ===============================================
 
-      const params = new URLSearchParams();
+      const params =
+        new URLSearchParams();
+
+      // ===============================================
+      // NORMALIZE LIMIT
+      // ===============================================
 
       const safeLimit = positiveInteger(
         limit,
+
         DEFAULT_BIRTHDAY_LIMIT,
+
         MAX_BIRTHDAY_LIMIT
       );
 
@@ -384,64 +492,121 @@ const UserService = {
       // ===============================================
       // UPCOMING ONLY
       // ===============================================
+      //
+      // upcoming_only = 0
+      //
+      // Show all birthdays in the current month:
+      //
+      // - Today
+      // - Upcoming
+      // - Already passed
+      //
+      // upcoming_only = 1
+      //
+      // Show today and upcoming birthdays only.
+      //
+      // ===============================================
 
-      if (upcomingOnly === true) {
-        params.set(
-          "upcoming_only",
-          "1"
-        );
-      }
+      params.set(
+        "upcoming_only",
+
+        upcomingOnly === true
+          ? "1"
+          : "0"
+      );
 
       // ===============================================
-      // EXCLUDE CURRENT USER
+      // INCLUDE / EXCLUDE CURRENT USER
+      // ===============================================
+      //
+      // exclude_me = 0 (default)
+      //
+      // The authenticated user's own birthday
+      // is included when eligible.
+      //
+      // The backend prioritizes the current user
+      // before applying the result limit.
+      //
+      // exclude_me = 1
+      //
+      // Explicitly exclude the authenticated user.
+      //
       // ===============================================
 
-      if (excludeMe === true) {
-        params.set(
-          "exclude_me",
-          "1"
-        );
-      }
+      params.set(
+        "exclude_me",
+
+        excludeMe === true
+          ? "1"
+          : "0"
+      );
 
       // ===============================================
-      // HTTP REQUEST
+      // HTTP CONFIGURATION
       // ===============================================
 
       const config = {
         withCredentials: true,
       };
 
+      // ===============================================
+      // ABORT CONTROLLER
+      // ===============================================
+
       if (signal) {
         config.signal = signal;
       }
 
+      // ===============================================
+      // HTTP REQUEST
+      // ===============================================
+
       const { data } = await axios.get(
         `/users/birthdays/month/?${params.toString()}`,
+
         config
       );
 
       // ===============================================
       // VALIDATE RESPONSE
       // ===============================================
+      //
+      // Preserve all user fields, including
+      // the newly added birthday status fields.
+      //
+      // Do not filter out the authenticated user.
+      //
+      // Do not change backend ordering.
+      //
+      // ===============================================
 
       return normalizeBirthdayResponse(
         data
       );
     } catch (error) {
-      // Axios cancellation should remain identifiable
+      // ===============================================
+      // REQUEST CANCELLATION
+      // ===============================================
+      //
+      // Axios cancellation must remain identifiable
       // to callers using AbortController.
+      //
+      // Do not convert cancellation to a normal error.
+      //
+      // ===============================================
 
-      if (
-        error?.code === "ERR_CANCELED" ||
-        error?.name === "CanceledError" ||
-        error?.name === "AbortError"
-      ) {
+      if (isCanceledRequest(error)) {
         throw error;
       }
+
+      // ===============================================
+      // NORMALIZE ERROR
+      // ===============================================
 
       throw new Error(
         getErrorMessage(
           error,
+
           "Tug‘ilgan kunlarni olishda xato yuz berdi."
         )
       );

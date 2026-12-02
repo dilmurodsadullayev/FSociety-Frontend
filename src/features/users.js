@@ -1,3 +1,4 @@
+// src/features/users.js
 
 import { createSlice } from "@reduxjs/toolkit";
 
@@ -13,6 +14,10 @@ import { createSlice } from "@reduxjs/toolkit";
 // - Users list and pagination
 // - Existing users actions preserved
 // - Monthly birthday users
+// - Current authenticated user support
+// - Backend birthday ordering preserved
+// - Birthday status fields preserved
+// - Signed birthday days support
 // - Backend birthday response integration
 // - Initial loading / refresh distinction
 // - Preserve existing data during refresh
@@ -37,10 +42,17 @@ import { createSlice } from "@reduxjs/toolkit";
 //       username,
 //       first_name,
 //       last_name,
+//       full_name,
 //       image_url,
 //       birthday,
+//       birthday_day,
 //       days_left,
-//       turning_age
+//       birthday_label,
+//       turning_age,
+//       is_me,
+//       is_birthday_today,
+//       is_upcoming,
+//       is_past
 //     }
 //   ]
 // }
@@ -48,7 +60,7 @@ import { createSlice } from "@reduxjs/toolkit";
 // =========================================================
 
 // =========================================================
-// HELPERS
+// HELPERS — NON-NEGATIVE INTEGER
 // =========================================================
 
 const toNonNegativeInteger = (
@@ -58,7 +70,15 @@ const toNonNegativeInteger = (
   if (
     value === null ||
     value === undefined ||
-    value === ""
+    typeof value === "boolean" ||
+    (
+      typeof value !== "number" &&
+      typeof value !== "string"
+    ) ||
+    (
+      typeof value === "string" &&
+      !value.trim()
+    )
   ) {
     return fallback;
   }
@@ -75,10 +95,18 @@ const toNonNegativeInteger = (
   return number;
 };
 
+// =========================================================
+// HELPERS — NORMALIZE ERROR
+// =========================================================
+
 const normalizeError = (
   value,
-  fallback
+  fallback = "Kutilmagan xatolik yuz berdi."
 ) => {
+  // =====================================================
+  // STRING ERROR
+  // =====================================================
+
   if (
     typeof value === "string" &&
     value.trim()
@@ -86,27 +114,162 @@ const normalizeError = (
     return value.trim();
   }
 
+  // =====================================================
+  // DRF RESPONSE DETAIL
+  // =====================================================
+
+  const detail =
+    value?.response?.data?.detail ??
+    value?.detail;
+
   if (
-    value &&
-    typeof value.message === "string" &&
+    typeof detail === "string" &&
+    detail.trim()
+  ) {
+    return detail.trim();
+  }
+
+  // =====================================================
+  // BACKEND RESPONSE MESSAGE
+  // =====================================================
+
+  const responseMessage =
+    value?.response?.data?.message;
+
+  if (
+    typeof responseMessage === "string" &&
+    responseMessage.trim()
+  ) {
+    return responseMessage.trim();
+  }
+
+  // =====================================================
+  // ERROR OBJECT MESSAGE
+  // =====================================================
+
+  if (
+    typeof value?.message === "string" &&
     value.message.trim()
   ) {
     return value.message.trim();
   }
 
+  // =====================================================
+  // FALLBACK
+  // =====================================================
+
   return fallback;
 };
 
-const normalizeBirthdayPayload = (payload) => {
+// =========================================================
+// HELPERS — SAFE BIRTHDAY USERS
+// =========================================================
+//
+// Rules:
+//
+// - Remove invalid values only.
+// - Preserve all valid user objects.
+// - Preserve backend ordering.
+// - Preserve current authenticated user.
+// - Do not remove is_me.
+// - Do not modify days_left.
+// - Do not calculate age in Redux.
+// - Do not mutate backend user objects.
+//
+// =========================================================
+
+const normalizeBirthdayUsers = (
+  users
+) => {
+  if (!Array.isArray(users)) {
+    return [];
+  }
+
+  return users.filter(
+    (user) =>
+      user !== null &&
+      typeof user === "object" &&
+      !Array.isArray(user)
+  );
+};
+
+// =========================================================
+// HELPERS — NORMALIZE BIRTHDAY DATE
+// =========================================================
+
+const normalizeBirthdayToday = (
+  value
+) => {
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  const date = value.trim();
+
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(date)
+  ) {
+    return null;
+  }
+
+  return date;
+};
+
+// =========================================================
+// HELPERS — NORMALIZE BIRTHDAY MONTH
+// =========================================================
+
+const normalizeBirthdayMonth = (
+  value
+) => {
+  const month = toNonNegativeInteger(
+    value,
+    0
+  );
+
+  if (
+    month < 1 ||
+    month > 12
+  ) {
+    return null;
+  }
+
+  return month;
+};
+
+// =========================================================
+// HELPERS — NORMALIZE BIRTHDAY PAYLOAD
+// =========================================================
+
+const normalizeBirthdayPayload = (
+  payload
+) => {
+  // =====================================================
+  // BACKWARD-COMPATIBLE ARRAY RESPONSE
+  // =====================================================
+
   if (Array.isArray(payload)) {
+    const results =
+      normalizeBirthdayUsers(
+        payload
+      );
+
     return {
-      results: payload,
-      count: payload.length,
+      results,
+
+      count: results.length,
+
       today: null,
+
       month: null,
-      limit: payload.length,
+
+      limit: results.length,
     };
   }
+
+  // =====================================================
+  // CURRENT BACKEND RESPONSE
+  // =====================================================
 
   const data =
     payload &&
@@ -114,42 +277,67 @@ const normalizeBirthdayPayload = (payload) => {
       ? payload
       : {};
 
-  const results = Array.isArray(data.results)
-    ? data.results
-    : [];
+  // =====================================================
+  // BIRTHDAY USERS
+  // =====================================================
+
+  const results =
+    normalizeBirthdayUsers(
+      data.results
+    );
+
+  // =====================================================
+  // RESULT COUNT
+  // =====================================================
+  //
+  // Preserve the count supplied by the API.
+  //
+  // The current backend returns the number of
+  // users in the limited result set.
+  //
+  // Never allow count to be smaller than the
+  // number of valid returned users.
+  //
+  // =====================================================
 
   const count = Math.max(
     results.length,
+
     toNonNegativeInteger(
       data.count,
+
       results.length
     )
   );
 
-  const month = toNonNegativeInteger(
-    data.month,
-    0
-  );
+  // =====================================================
+  // RESPONSE LIMIT
+  // =====================================================
 
   const limit = toNonNegativeInteger(
     data.limit,
+
     results.length
   );
 
+  // =====================================================
+  // NORMALIZED RESPONSE
+  // =====================================================
+
   return {
     results,
+
     count,
 
     today:
-      typeof data.today === "string" &&
-      /^\d{4}-\d{2}-\d{2}$/.test(data.today)
-        ? data.today
-        : null,
+      normalizeBirthdayToday(
+        data.today
+      ),
 
     month:
-      month >= 1 && month <= 12
-        ? month
-        : null,
+      normalizeBirthdayMonth(
+        data.month
+      ),
 
     limit,
   };
@@ -167,11 +355,15 @@ const initialState = {
   isLoading: false,
 
   users: [],
+
   count: 0,
+
   next: null,
+
   previous: null,
 
   languages: [],
+
   userDetail: null,
 
   error: null,
@@ -182,19 +374,45 @@ const initialState = {
 
   birthdayUsersLoading: false,
 
+  // =====================================================
+  // BIRTHDAY LOADED STATE
+  // =====================================================
+  //
   // False until the first request succeeds or fails.
-  // Helps distinguish "not loaded" from "empty result".
+  //
+  // Used to distinguish:
+  //
+  // - Not loaded
+  // - Initial loading
+  // - Successfully loaded
+  // - Empty response
+  // - Failed request
+  //
+  // =====================================================
 
   birthdayUsersLoaded: false,
 
+  // =====================================================
+  // BIRTHDAY USERS DATA
+  // =====================================================
+
   birthdayUsers: [],
 
-  // Total matching users before API limit.
   birthdayUsersCount: 0,
 
+  // =====================================================
+  // BIRTHDAY RESPONSE METADATA
+  // =====================================================
+
   birthdayUsersToday: null,
+
   birthdayUsersMonth: null,
+
   birthdayUsersLimit: 0,
+
+  // =====================================================
+  // BIRTHDAY ERROR
+  // =====================================================
 
   birthdayUsersError: null,
 };
@@ -215,6 +433,7 @@ export const UserSlice = createSlice({
 
     getUserStart: (state) => {
       state.isLoading = true;
+
       state.error = null;
     },
 
@@ -224,6 +443,7 @@ export const UserSlice = createSlice({
 
     getUserSuccess: (state, action) => {
       state.isLoading = false;
+
       state.error = null;
 
       const payload = action.payload;
@@ -237,15 +457,18 @@ export const UserSlice = createSlice({
         !Array.isArray(payload) &&
         Array.isArray(payload.results)
       ) {
-        state.users = payload.results;
+        state.users =
+          payload.results;
 
         state.count =
           toNonNegativeInteger(
             payload.count,
+
             payload.results.length
           );
 
-        state.next = payload.next || null;
+        state.next =
+          payload.next || null;
 
         state.previous =
           payload.previous || null;
@@ -260,9 +483,11 @@ export const UserSlice = createSlice({
       if (Array.isArray(payload)) {
         state.users = payload;
 
-        state.count = payload.length;
+        state.count =
+          payload.length;
 
         state.next = null;
+
         state.previous = null;
 
         return;
@@ -273,8 +498,11 @@ export const UserSlice = createSlice({
       // ===============================================
 
       state.users = [];
+
       state.count = 0;
+
       state.next = null;
+
       state.previous = null;
     },
 
@@ -287,15 +515,20 @@ export const UserSlice = createSlice({
 
       state.error = normalizeError(
         action.payload,
+
         "Foydalanuvchilarni olishda xatolik yuz berdi."
       );
 
-      // Preserve the existing behavior for the
-      // general users listing.
+      // ===============================================
+      // PRESERVE EXISTING USERS LIST BEHAVIOR
+      // ===============================================
 
       state.users = [];
+
       state.count = 0;
+
       state.next = null;
+
       state.previous = null;
     },
 
@@ -305,19 +538,19 @@ export const UserSlice = createSlice({
     //
     // Important:
     //
-    // Do not clear existing birthday users when
-    // a refresh starts.
+    // Do not clear previously loaded birthday users
+    // when a refresh starts.
     //
-    // This avoids:
+    // This prevents:
     //
     // - Flickering
     // - Empty card flashing
     // - Community Tree jumping upward
-    // - Existing user rows disappearing
+    // - Existing birthday rows disappearing
     //
-    // On the first request, birthdayUsersLoaded is
-    // still false, allowing the sidebar to render
-    // its loading skeleton.
+    // On the first request, birthdayUsersLoaded
+    // remains false so HomeSidebar can display
+    // the independent loading skeleton.
     //
     // ===================================================
 
@@ -331,44 +564,104 @@ export const UserSlice = createSlice({
     // MONTHLY BIRTHDAY USERS — SUCCESS
     // ===================================================
 
-    getBirthdayUsersSuccess: (state, action) => {
-      const payload = normalizeBirthdayPayload(
-        action.payload
-      );
+    getBirthdayUsersSuccess: (
+      state,
+      action
+    ) => {
+      // ===============================================
+      // NORMALIZE RESPONSE
+      // ===============================================
+
+      const payload =
+        normalizeBirthdayPayload(
+          action.payload
+        );
+
+      // ===============================================
+      // LOADING STATE
+      // ===============================================
 
       state.birthdayUsersLoading = false;
+
       state.birthdayUsersLoaded = true;
+
+      // ===============================================
+      // CLEAR PREVIOUS ERROR
+      // ===============================================
 
       state.birthdayUsersError = null;
 
-      // Preserve the backend's complete, compact
-      // birthday objects.
+      // ===============================================
+      // STORE BIRTHDAY USERS
+      // ===============================================
       //
-      // Fields:
+      // Preserve complete backend user objects.
       //
-      // id
-      // username
-      // first_name
-      // last_name
-      // image_url
-      // birthday
-      // days_left
-      // turning_age
+      // Existing fields:
       //
-      // Display formatting belongs to frontend utils.
+      // - id
+      // - username
+      // - first_name
+      // - last_name
+      // - full_name
+      // - image_url
+      // - skill_level
+      // - coins
+      // - total_rating
+      // - birthday
+      // - birthday_day
+      // - days_left
+      // - birthday_label
+      // - turning_age (optional)
+      //
+      // New fields:
+      //
+      // - is_me
+      // - is_birthday_today
+      // - is_upcoming
+      // - is_past
+      //
+      // Do not exclude the authenticated user.
+      //
+      // Do not sort the results again.
+      //
+      // Do not change signed days_left values.
+      //
+      // Display formatting belongs to
+      // BirthdayUsersCard and frontend utils.
+      //
+      // ===============================================
 
-      state.birthdayUsers = payload.results;
+      state.birthdayUsers =
+        payload.results;
 
-      // Total matching users, not the limited
-      // results array length.
+      // ===============================================
+      // STORE RESULT COUNT
+      // ===============================================
 
-      state.birthdayUsersCount = payload.count;
+      state.birthdayUsersCount =
+        payload.count;
 
-      state.birthdayUsersToday = payload.today;
+      // ===============================================
+      // STORE SERVER DATE
+      // ===============================================
 
-      state.birthdayUsersMonth = payload.month;
+      state.birthdayUsersToday =
+        payload.today;
 
-      state.birthdayUsersLimit = payload.limit;
+      // ===============================================
+      // STORE SERVER MONTH
+      // ===============================================
+
+      state.birthdayUsersMonth =
+        payload.month;
+
+      // ===============================================
+      // STORE REQUEST LIMIT
+      // ===============================================
+
+      state.birthdayUsersLimit =
+        payload.limit;
     },
 
     // ===================================================
@@ -377,26 +670,56 @@ export const UserSlice = createSlice({
     //
     // Preserve previously loaded birthday users.
     //
-    // If the initial request fails:
+    // Initial failure:
+    //
     // - birthdayUsers remains empty
     // - birthdayUsersLoaded becomes true
+    // - birthdayUsersLoading becomes false
     // - birthdayUsersError contains the error
     //
-    // If refresh fails:
-    // - Existing users remain on screen
-    // - Error state is available for a retry
+    // Refresh failure:
+    //
+    // - Existing users remain available
+    // - Error state is preserved
     //
     // ===================================================
 
-    getBirthdayUsersFailure: (state, action) => {
+    getBirthdayUsersFailure: (
+      state,
+      action
+    ) => {
+      // ===============================================
+      // FINISH LOADING
+      // ===============================================
+
       state.birthdayUsersLoading = false;
 
       state.birthdayUsersLoaded = true;
 
-      state.birthdayUsersError = normalizeError(
-        action.payload,
-        "Tug‘ilgan kunlarni olishda xatolik yuz berdi."
-      );
+      // ===============================================
+      // STORE ERROR MESSAGE
+      // ===============================================
+
+      state.birthdayUsersError =
+        normalizeError(
+          action.payload,
+
+          "Tug‘ilgan kunlarni olishda xatolik yuz berdi."
+        );
+
+      // ===============================================
+      // PRESERVE EXISTING BIRTHDAY DATA
+      // ===============================================
+      //
+      // Do not reset:
+      //
+      // - birthdayUsers
+      // - birthdayUsersCount
+      // - birthdayUsersToday
+      // - birthdayUsersMonth
+      // - birthdayUsersLimit
+      //
+      // ===============================================
     },
 
     // ===================================================
@@ -416,13 +739,29 @@ export const UserSlice = createSlice({
 // =========================================================
 
 export const {
+  // =====================================================
+  // USERS
+  // =====================================================
+
   getUserStart,
+
   getUserFailure,
+
   getUserSuccess,
 
+  // =====================================================
+  // MONTHLY BIRTHDAY USERS
+  // =====================================================
+
   getBirthdayUsersStart,
+
   getBirthdayUsersSuccess,
+
   getBirthdayUsersFailure,
+
+  // =====================================================
+  // ERRORS
+  // =====================================================
 
   clearUserErrors,
 } = UserSlice.actions;

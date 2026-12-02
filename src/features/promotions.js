@@ -1,4 +1,3 @@
-// src/features/promotions.js
 
 import {
     createSlice,
@@ -11,6 +10,24 @@ import {
     safePromotionPositiveNumber,
 } from "../utils/promotion";
 
+// =========================================================
+// FSOCIETY — PROMOTIONS REDUX SLICE
+// =========================================================
+//
+// Features:
+// - Public promotion plans
+// - Project promotion management
+// - Active campaign
+// - Scheduled campaign queue
+// - Purchase history
+// - FCoin purchases
+// - Home sidebar promotions
+// - Explicit sidebarLoaded flag
+// - Preserve sidebar data during refresh
+//
+// All existing action and selector names preserved.
+//
+// =========================================================
 
 // =========================================================
 // INITIAL STATE
@@ -33,7 +50,6 @@ const initialState = {
 
     plansError:
         null,
-
 
     // =====================================================
     // CURRENT PROJECT PROMOTION
@@ -72,7 +88,6 @@ const initialState = {
     manageError:
         null,
 
-
     // =====================================================
     // PURCHASE
     // =====================================================
@@ -86,7 +101,6 @@ const initialState = {
     lastPurchase:
         null,
 
-
     // =====================================================
     // HOME SIDEBAR
     // =====================================================
@@ -97,11 +111,22 @@ const initialState = {
     sidebarLoading:
         false,
 
+    // False:
+    //   No request completed yet, or loading.
+    //
+    // True:
+    //   Request completed (success or failure).
+    //
+    // An empty successful result is distinguishable
+    // from the initial, not-yet-loaded state.
+
+    sidebarLoaded:
+        false,
+
     sidebarError:
         null,
 
 };
-
 
 // =========================================================
 // SLICE
@@ -116,7 +141,6 @@ export const promotionSlice =
         initialState,
 
         reducers: {
-
 
             // =================================================
             // PLANS START
@@ -133,7 +157,6 @@ export const promotionSlice =
                     null;
             },
 
-
             // =================================================
             // PLANS SUCCESS
             // =================================================
@@ -149,34 +172,27 @@ export const promotionSlice =
                 state.plansError =
                     null;
 
-
                 const payload =
                     action.payload
                     ??
                     {};
 
-
                 const plans =
                     normalizePromotionPlans(
-
                         payload.plans
                         ??
                         payload
                     );
 
-
                 state.plans =
                     plans;
-
 
                 state.plansCount =
                     safePromotionPositiveNumber(
                         payload.count,
-
                         plans.length
                     );
             },
-
 
             // =================================================
             // PLANS FAILURE
@@ -196,7 +212,6 @@ export const promotionSlice =
                     "Promotion planlarni olishda xatolik yuz berdi.";
             },
 
-
             // =================================================
             // PROJECT MANAGE START
             // =================================================
@@ -211,7 +226,6 @@ export const promotionSlice =
                 state.manageError =
                     null;
             },
-
 
             // =================================================
             // PROJECT MANAGE SUCCESS
@@ -228,12 +242,10 @@ export const promotionSlice =
                 state.manageError =
                     null;
 
-
                 const payload =
                     action.payload
                     ??
                     {};
-
 
                 // ---------------------------------------------
                 // PROJECT
@@ -244,7 +256,6 @@ export const promotionSlice =
                     ??
                     state.projectId;
 
-
                 // ---------------------------------------------
                 // BALANCE
                 // ---------------------------------------------
@@ -253,7 +264,6 @@ export const promotionSlice =
                     safePromotionPositiveNumber(
                         payload.balance
                     );
-
 
                 // ---------------------------------------------
                 // PROMOTION STATUS
@@ -264,19 +274,17 @@ export const promotionSlice =
                         payload.is_promoted
                     );
 
-
                 state.promotionExpiresAt =
                     payload
                         .promotion_expires_at
                     ??
                     null;
 
-
                 // ---------------------------------------------
                 // PLANS
                 //
-                // Manage endpoint plans qaytarsa public plans
-                // state ham sync qilinadi.
+                // Manage endpoint plans qaytarsa,
+                // public plans state ham sync qilinadi.
                 // ---------------------------------------------
 
                 if (
@@ -290,11 +298,9 @@ export const promotionSlice =
                             payload.plans
                         );
 
-
                     state.plansCount =
                         state.plans.length;
                 }
-
 
                 // ---------------------------------------------
                 // ACTIVE CAMPAIGN
@@ -305,7 +311,6 @@ export const promotionSlice =
                         payload.active_campaign
                     );
 
-
                 // ---------------------------------------------
                 // QUEUE
                 // ---------------------------------------------
@@ -314,7 +319,6 @@ export const promotionSlice =
                     normalizePromotionCampaigns(
                         payload.queue
                     );
-
 
                 // ---------------------------------------------
                 // HISTORY
@@ -325,7 +329,6 @@ export const promotionSlice =
                         payload.history
                     );
 
-
                 // ---------------------------------------------
                 // TOTAL
                 // ---------------------------------------------
@@ -333,17 +336,14 @@ export const promotionSlice =
                 state.totalPurchases =
                     safePromotionPositiveNumber(
                         payload.total_purchases,
-
                         state.history.length
                     );
-
 
                 state.totalSpent =
                     safePromotionPositiveNumber(
                         payload.total_spent
                     );
             },
-
 
             // =================================================
             // PROJECT MANAGE FAILURE
@@ -363,7 +363,6 @@ export const promotionSlice =
                     "Promotion ma’lumotlarini olishda xatolik yuz berdi.";
             },
 
-
             // =================================================
             // PURCHASE START
             // =================================================
@@ -382,7 +381,6 @@ export const promotionSlice =
                     null;
             },
 
-
             // =================================================
             // PURCHASE SUCCESS
             // =================================================
@@ -398,16 +396,13 @@ export const promotionSlice =
                 state.purchaseError =
                     null;
 
-
                 const payload =
                     action.payload
                     ??
                     {};
 
-
                 state.lastPurchase =
                     payload;
-
 
                 // ---------------------------------------------
                 // PROJECT ID
@@ -421,7 +416,6 @@ export const promotionSlice =
                     state.projectId =
                         payload.project_id;
                 }
-
 
                 // ---------------------------------------------
                 // BALANCE
@@ -438,7 +432,6 @@ export const promotionSlice =
                         );
                 }
 
-
                 // ---------------------------------------------
                 // PUBLIC STATE
                 // ---------------------------------------------
@@ -454,7 +447,6 @@ export const promotionSlice =
                         );
                 }
 
-
                 if (
                     payload.promotion_expires_at !==
                     undefined
@@ -467,7 +459,6 @@ export const promotionSlice =
                         null;
                 }
 
-
                 // ---------------------------------------------
                 // NEW CAMPAIGN
                 // ---------------------------------------------
@@ -477,11 +468,9 @@ export const promotionSlice =
                         payload.campaign
                     );
 
-
                 if (!campaign) {
                     return;
                 }
-
 
                 // ---------------------------------------------
                 // ACTIVE
@@ -495,7 +484,6 @@ export const promotionSlice =
                     state.activeCampaign =
                         campaign;
                 }
-
 
                 // ---------------------------------------------
                 // SCHEDULED
@@ -524,7 +512,6 @@ export const promotionSlice =
                                 )
                         );
 
-
                     if (
                         !alreadyExists
                     ) {
@@ -532,7 +519,6 @@ export const promotionSlice =
                         state.queue.push(
                             campaign
                         );
-
 
                         state.queue.sort(
                             (
@@ -547,14 +533,12 @@ export const promotionSlice =
                                         0
                                     ).getTime();
 
-
                                 const bTime =
                                     new Date(
                                         b.starts_at
                                         ??
                                         0
                                     ).getTime();
-
 
                                 return (
                                     aTime -
@@ -564,7 +548,6 @@ export const promotionSlice =
                         );
                     }
                 }
-
 
                 // ---------------------------------------------
                 // HISTORY
@@ -588,7 +571,6 @@ export const promotionSlice =
                             )
                     );
 
-
                 if (
                     !historyExists
                 ) {
@@ -597,15 +579,12 @@ export const promotionSlice =
                         campaign
                     );
 
-
                     state.totalPurchases =
                         state.history.length;
-
 
                     state.totalSpent =
                         Math.max(
                             0,
-
                             state.totalSpent
                             +
                             safePromotionPositiveNumber(
@@ -614,7 +593,6 @@ export const promotionSlice =
                         );
                 }
             },
-
 
             // =================================================
             // PURCHASE FAILURE
@@ -634,7 +612,6 @@ export const promotionSlice =
                     "Promotion sotib olishda xatolik yuz berdi.";
             },
 
-
             // =================================================
             // CLEAR LAST PURCHASE
             // =================================================
@@ -650,7 +627,6 @@ export const promotionSlice =
                     null;
             },
 
-
             // =================================================
             // SIDEBAR START
             // =================================================
@@ -662,10 +638,15 @@ export const promotionSlice =
                 state.sidebarLoading =
                     true;
 
+                // New request has not completed yet.
+                // Keep existing projects during refresh.
+
+                state.sidebarLoaded =
+                    false;
+
                 state.sidebarError =
                     null;
             },
-
 
             // =================================================
             // SIDEBAR SUCCESS
@@ -679,9 +660,11 @@ export const promotionSlice =
                 state.sidebarLoading =
                     false;
 
+                state.sidebarLoaded =
+                    true;
+
                 state.sidebarError =
                     null;
-
 
                 state.sidebarProjects =
                     Array.isArray(
@@ -690,7 +673,6 @@ export const promotionSlice =
                         ? action.payload
                         : [];
             },
-
 
             // =================================================
             // SIDEBAR FAILURE
@@ -704,12 +686,17 @@ export const promotionSlice =
                 state.sidebarLoading =
                     false;
 
+                state.sidebarLoaded =
+                    true;
+
+                // Preserve existing projects
+                // if refreshing failed.
+
                 state.sidebarError =
                     action.payload
                     ||
                     "Reklama loyihalarini olishda xatolik yuz berdi.";
             },
-
 
             // =================================================
             // CLEAR CURRENT PROJECT
@@ -762,7 +749,6 @@ export const promotionSlice =
                     null;
             },
 
-
             // =================================================
             // CLEAR ERRORS
             // =================================================
@@ -784,7 +770,6 @@ export const promotionSlice =
                     null;
             },
 
-
             // =================================================
             // RESET ALL
             // =================================================
@@ -800,9 +785,8 @@ export const promotionSlice =
 
     });
 
-
 // =========================================================
-// ACTIONS
+// ACTIONS — ALL EXISTING EXPORTS
 // =========================================================
 
 export const {
@@ -813,13 +797,11 @@ export const {
 
     getPromotionPlansFailure,
 
-
     getProjectPromotionStart,
 
     getProjectPromotionSuccess,
 
     getProjectPromotionFailure,
-
 
     purchasePromotionStart,
 
@@ -827,13 +809,11 @@ export const {
 
     purchasePromotionFailure,
 
-
     getSidebarPromotionsStart,
 
     getSidebarPromotionsSuccess,
 
     getSidebarPromotionsFailure,
-
 
     clearPromotionPurchase,
 
@@ -845,9 +825,8 @@ export const {
 
 } = promotionSlice.actions;
 
-
 // =========================================================
-// SELECTORS
+// SELECTORS — ALL EXISTING EXPORTS
 // =========================================================
 
 export const selectPromotionState = (
@@ -861,7 +840,6 @@ export const selectPromotionState = (
     );
 };
 
-
 export const selectPromotionPlans = (
     state
 ) => {
@@ -872,7 +850,6 @@ export const selectPromotionPlans = (
         []
     );
 };
-
 
 export const selectActivePromotionCampaign = (
     state
@@ -886,7 +863,6 @@ export const selectActivePromotionCampaign = (
     );
 };
 
-
 export const selectPromotionQueue = (
     state
 ) => {
@@ -897,7 +873,6 @@ export const selectPromotionQueue = (
         []
     );
 };
-
 
 export const selectPromotionHistory = (
     state
@@ -910,7 +885,6 @@ export const selectPromotionHistory = (
     );
 };
 
-
 export const selectSidebarPromotions = (
     state
 ) => {
@@ -922,7 +896,6 @@ export const selectSidebarPromotions = (
         []
     );
 };
-
 
 // =========================================================
 // REDUCER
