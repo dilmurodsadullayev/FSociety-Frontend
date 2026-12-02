@@ -1,3 +1,4 @@
+// src/components/Main.jsx
 
 import React, { memo } from "react";
 
@@ -8,7 +9,9 @@ import { useSelector } from "react-redux";
 // =========================================================
 
 import HomeSidebar from "./HomeSidebar";
+
 import WelcomeCard from "./home/sidebar/WelcomeCard";
+
 import SiteUpdates from "./SiteUpdates";
 
 // =========================================================
@@ -16,8 +19,6 @@ import SiteUpdates from "./SiteUpdates";
 // =========================================================
 
 import HomeHero from "./home/main/HomeHero";
-
-import HomeTrendingProblems from "./home/main/HomeTrendingProblems";
 
 import HomeRewards from "./home/main/HomeRewards";
 
@@ -46,7 +47,9 @@ import homeStyles from "./home/main/homeStyles";
 // Main.jsx
 // │
 // ├── Mobile WelcomeCard (visible below lg)
-// ├── HomeSidebar (desktop welcome + additional cards)
+// │
+// ├── HomeSidebar
+// │   ├── Desktop WelcomeCard
 // │   ├── Promotions
 // │   ├── Birthdays
 // │   └── Community Tree
@@ -56,7 +59,6 @@ import homeStyles from "./home/main/homeStyles";
 //     │   ├── HomeHeroStat
 //     │   └── HomeProblemRadar
 //     │
-//     ├── HomeTrendingProblems
 //     ├── SiteUpdates
 //     ├── HomeRewards
 //     ├── HomeCallToAction
@@ -64,21 +66,32 @@ import homeStyles from "./home/main/homeStyles";
 //         └── CommentSection
 //
 // Popular problems:
+//
 // useHomePopularProblems
 //
+// HomeProblemRadar is the main trending problems
+// section of the Home page.
+//
+// The duplicate HomeTrendingProblems section
+// has been removed.
+//
 // Authentication:
-// Existing Redux auth state
+//
+// Existing Redux auth state.
 //
 // Theme:
-// Existing ThemeContext / Tailwind
+//
+// Existing ThemeContext / Tailwind.
 //
 // Background:
+//
 // Managed globally by App.jsx.
 //
 // WinterBackground is NOT rendered here.
 // It is rendered only once in App.jsx.
 //
 // Main page background:
+//
 // Transparent, so the global background
 // remains visible behind the Home page.
 //
@@ -99,11 +112,14 @@ const Main = () => {
     // =====================================================
 
     const isLoggedIn = useSelector(
-        (state) => Boolean(state.auth?.isLoggedIn)
+        (state) => Boolean(
+            state.auth?.isLoggedIn
+        )
     );
 
     const user = useSelector(
-        (state) => state.auth?.user ?? null
+        (state) =>
+            state.auth?.user ?? null
     );
 
 
@@ -111,6 +127,7 @@ const Main = () => {
     // POPULAR PROBLEMS CONTROLLER
     //
     // Handles:
+    //
     // - Django API
     // - Redux actions
     // - Popular problems loading
@@ -118,16 +135,24 @@ const Main = () => {
     // - AbortController
     // - Top 3 radar data
     //
+    // HomeHero is the main consumer of popular
+    // problems on the Home page.
+    //
     // No duplicate API requests in Main.jsx.
     //
     // =====================================================
 
     const {
         popularProblems,
+
         radarProblems,
+
         popularCount,
+
         isLoading,
+
         error,
+
         retry,
     } = useHomePopularProblems();
 
@@ -139,6 +164,7 @@ const Main = () => {
     return (
         <main
             id="fsociety-home"
+
             className={`
                 ${homeStyles.page}
 
@@ -151,9 +177,12 @@ const Main = () => {
                 !bg-transparent
                 dark:!bg-transparent
             `}
+
             style={{
                 background: "transparent",
+
                 backgroundColor: "transparent",
+
                 backgroundImage: "none",
             }}
         >
@@ -227,40 +256,74 @@ const Main = () => {
             >
 
                 {/* ========================================
-                    LEFT SIDEBAR
+                    MOBILE WELCOME CARD
 
-                    Existing component preserved.
+                    Visible below the lg breakpoint.
 
-                    Desktop: Welcome + Sidebar cards.
-                    Mobile: Sidebar cards after Main.
-                    User welcome is rendered above
-                    Hero on mobile. API logic remains
-                    mounted only once.
+                    User greeting is displayed before
+                    the main Hero on mobile devices.
+
+                    Desktop greeting remains inside
+                    HomeSidebar.
                 ======================================== */}
 
-                {/* MOBILE FIRST: GREETING BEFORE HERO */}
-                <div className="order-1 min-w-0 lg:hidden">
+                <div
+                    className="
+                        order-1
+                        min-w-0
+                        lg:hidden
+                    "
+                >
                     <WelcomeCard
                         isLoggedIn={isLoggedIn}
+
                         user={user}
                     />
                 </div>
 
+
+                {/* ========================================
+                    LEFT SIDEBAR
+
+                    Existing component preserved.
+
+                    Desktop:
+                    - WelcomeCard
+                    - Promotion Spotlight
+                    - Birthday Users
+                    - Community Tree
+
+                    Mobile:
+                    Sidebar cards after Main Content.
+
+                    API logic remains mounted only once.
+                ======================================== */}
+
                 <HomeSidebar
                     isLoggedIn={isLoggedIn}
+
                     user={user}
+
                     welcomeDesktopOnly
-                    className="order-3 lg:order-1"
+
+                    className="
+                        order-3
+                        lg:order-1
+                    "
                 />
 
 
                 {/* ========================================
                     MAIN CONTENT WINDOW
 
-                    Section order is preserved.
-
                     Shared card styles come from
                     homeStyles.js.
+
+                    Duplicate trending problems section
+                    has been removed.
+
+                    The Hero Problem Radar remains the
+                    primary trending problems section.
                 ======================================== */}
 
                 <div
@@ -280,7 +343,14 @@ const Main = () => {
                         - Main navigation buttons
                         - Current user's FCoin
                         - Popular problems count
-                        - Problem radar
+                        - Problem Radar
+
+                        Problem Radar is the single
+                        trending problems section
+                        on the Home page.
+
+                        Existing API data, loading,
+                        error and retry are preserved.
                     ================================== */}
 
                     <HomeHero
@@ -300,37 +370,22 @@ const Main = () => {
                             popularCount
                         }
 
-                        isLoading={isLoading}
+                        isLoading={
+                            isLoading
+                        }
 
-                        error={error}
+                        error={
+                            error
+                        }
 
-                        onRetry={retry}
+                        onRetry={
+                            retry
+                        }
                     />
 
 
                     {/* ==================================
-                        2. TRENDING PROBLEMS
-
-                        Existing PopularProblemCard
-                        is rendered inside this module.
-
-                        Data comes from the same
-                        controller as HomeHero.
-                    ================================== */}
-
-                    <HomeTrendingProblems
-                        problems={popularProblems}
-
-                        isLoading={isLoading}
-
-                        error={error}
-
-                        onRetry={retry}
-                    />
-
-
-                    {/* ==================================
-                        3. SITE UPDATES
+                        2. SITE UPDATES
 
                         Existing component preserved.
 
@@ -339,13 +394,16 @@ const Main = () => {
                         - Dropdown
                         - Accordion
                         - Loading / Retry
+
+                        Rendered immediately after
+                        the Home Hero.
                     ================================== */}
 
                     <SiteUpdates />
 
 
                     {/* ==================================
-                        4. REWARD SYSTEM
+                        3. REWARD SYSTEM
 
                         - Help other developers
                         - FCoin reward system
@@ -357,7 +415,7 @@ const Main = () => {
 
 
                     {/* ==================================
-                        5. CALL TO ACTION
+                        4. CALL TO ACTION
 
                         Guest:
                         /register
@@ -370,12 +428,14 @@ const Main = () => {
                     ================================== */}
 
                     <HomeCallToAction
-                        isLoggedIn={isLoggedIn}
+                        isLoggedIn={
+                            isLoggedIn
+                        }
                     />
 
 
                     {/* ==================================
-                        6. COMMUNITY
+                        5. COMMUNITY
 
                         Existing CommentSection
                         is rendered inside this module.

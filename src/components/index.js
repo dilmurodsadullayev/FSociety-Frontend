@@ -1,4 +1,3 @@
-
 // src/components/index.js
 
 // =========================================================
@@ -74,17 +73,6 @@ export {
 
 
 // =========================================================
-// POPULAR PROBLEM CARD
-//
-// Existing compatibility exports preserved.
-// =========================================================
-
-export {
-    default as PopularProblemCard,
-} from "./PopularProblemCard";
-
-
-// =========================================================
 // FEEDBACK
 // =========================================================
 
@@ -110,12 +98,13 @@ export {
 // FSOCIETY — FRAME VAULT
 // =========================================================
 //
-// New Profile Frames Shop page.
+// Profile Frames Shop page.
 //
 // URL: /frames/shop
 //
 // Existing universal PurchaseConfirmationModal
 // is reused by FrameShopPurchaseConfirmation.
+//
 // =========================================================
 
 export {

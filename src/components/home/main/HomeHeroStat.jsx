@@ -1,45 +1,211 @@
+// src/components/home/main/HomeHeroStat.jsx
 
 import React, { memo } from "react";
+
+// =========================================================
+// SHARED HOME STYLES
+// =========================================================
 
 import homeStyles from "./homeStyles";
 
 // =========================================================
 // FSOCIETY — HOME HERO STAT
+// =========================================================
+//
+// Location:
+// src/components/home/main/HomeHeroStat.jsx
 //
 // Props:
+//
 // - Icon
 // - label
 // - value
 // - accentClass
 // - title
+// - loading
+//
+// Features:
+//
+// - Compact statistics card
+// - Responsive layout
+// - Safe display values
+// - Independent value skeleton
+// - Full value tooltip
+// - Long value wrapping
+// - Dark / Light mode
+// - Reduced motion support
+// - Accessibility support
 //
 // Reusable for:
+//
 // - Trending problems
-// - FCoin
+// - FCoin balance
 // - Platform status
+//
+// No Redux.
+// No API requests.
+//
 // =========================================================
 
-const HomeHeroStat = ({
-    Icon,
-    label,
+// =========================================================
+// HELPERS — SAFE DISPLAY VALUE
+// =========================================================
+
+const getSafeDisplayValue = (
     value,
+    fallback = "—"
+) => {
+    if (
+        typeof value === "number" &&
+        Number.isFinite(value)
+    ) {
+        return String(value);
+    }
+
+    if (
+        typeof value === "string" &&
+        value.trim()
+    ) {
+        return value.trim();
+    }
+
+    return fallback;
+};
+
+// =========================================================
+// HERO STAT VALUE SKELETON
+// =========================================================
+
+const HeroStatSkeleton = memo(
+    function HeroStatSkeleton() {
+        return (
+            <div
+                role="status"
+
+                className="
+                    mt-1
+
+                    flex
+                    h-4
+
+                    min-w-0
+
+                    items-center
+                "
+            >
+                <span className="sr-only">
+                    Ma’lumot yuklanmoqda
+                </span>
+
+                <div
+                    aria-hidden="true"
+
+                    className="
+                        h-3
+                        w-[72%]
+                        max-w-[100px]
+
+                        rounded-md
+
+                        bg-slate-200
+
+                        animate-pulse
+
+                        dark:bg-white/[0.09]
+
+                        motion-reduce:animate-none
+                    "
+                />
+            </div>
+        );
+    }
+);
+
+// =========================================================
+// HOME HERO STAT
+// =========================================================
+
+function HomeHeroStat({
+    Icon,
+
+    label,
+
+    value,
+
     accentClass = "",
+
     title,
-}) => {
+
+    loading = false,
+}) {
+    // =====================================================
+    // SAFE LABEL
+    // =====================================================
+
+    const safeLabel = getSafeDisplayValue(
+        label,
+        "Statistika"
+    );
+
+    // =====================================================
+    // SAFE VALUE
+    // =====================================================
+
+    const safeValue = getSafeDisplayValue(
+        value
+    );
+
+    // =====================================================
+    // TOOLTIP
+    // =====================================================
+
+    const tooltip = getSafeDisplayValue(
+        title,
+
+        `${safeLabel}: ${safeValue}`
+    );
+
+    // =====================================================
+    // ACCESSIBILITY LABEL
+    // =====================================================
+
+    const accessibilityLabel = loading
+        ? `${safeLabel}: yuklanmoqda`
+        : `${safeLabel}: ${safeValue}`;
+
+    // =====================================================
+    // RENDER
+    // =====================================================
+
     return (
         <div
-            title={title}
+            title={tooltip}
+
+            role="group"
+
+            aria-label={accessibilityLabel}
+
+            aria-busy={Boolean(loading)}
+
             className={`
                 flex
+
+                h-full
+                min-h-[65px]
+
+                w-full
                 min-w-0
+
                 items-center
-                gap-3
+
+                gap-2
 
                 rounded-2xl
+
                 border
 
-                px-3.5
-                py-3
+                px-2.5
+                py-2.5
 
                 transition-colors
                 duration-200
@@ -49,82 +215,131 @@ const HomeHeroStat = ({
                 motion-reduce:transition-none
             `}
         >
-            {/* ======================================
-                ICON
-            ====================================== */}
+            {/* =============================================
+                STAT ICON
+            ============================================= */}
 
-            <div
-                className={`
-                    grid
-                    h-9
-                    w-9
+            {Icon && (
+                <div
+                    className={`
+                        grid
 
-                    shrink-0
+                        h-8
+                        w-8
 
-                    place-items-center
+                        shrink-0
 
-                    rounded-xl
+                        place-items-center
 
-                    border
-                    border-[#e2e8f2]
+                        rounded-xl
 
-                    bg-white
+                        border
+                        border-[#e2e8f2]
 
-                    dark:border-white/[0.08]
-                    dark:bg-white/[0.04]
+                        bg-white
 
-                    ${accentClass}
-                `}
-            >
-                {Icon && (
+                        dark:border-white/[0.08]
+                        dark:bg-white/[0.04]
+
+                        ${accentClass}
+                    `}
+                >
                     <Icon
-                        size={16}
+                        size={15}
+
                         strokeWidth={2}
+
                         aria-hidden="true"
                     />
-                )}
-            </div>
+                </div>
+            )}
 
-            {/* ======================================
-                TEXT
-            ====================================== */}
+            {/* =============================================
+                STAT INFORMATION
+            ============================================= */}
 
-            <div className="min-w-0 flex-1">
+            <div
+                className="
+                    min-w-0
+                    flex-1
+                "
+            >
+                {/* =========================================
+                    STAT LABEL
+                ========================================= */}
+
                 <p
+                    title={safeLabel}
+
                     className={`
-                        truncate
+                        min-w-0
+
+                        break-words
 
                         text-[9px]
+
                         font-black
 
                         uppercase
-                        tracking-[0.14em]
+
+                        leading-3.5
+
+                        tracking-[0.08em]
 
                         ${homeStyles.eyebrow}
                     `}
                 >
-                    {label}
+                    {safeLabel}
                 </p>
 
-                <p
-                    className="
-                        mt-0.5
-                        truncate
+                {/* =========================================
+                    LOADING SKELETON
+                ========================================= */}
 
-                        text-sm
-                        font-black
-                        tabular-nums
+                {loading ? (
+                    <HeroStatSkeleton />
 
-                        text-slate-800
+                ) : (
+                    /* =====================================
+                        STAT VALUE
 
-                        dark:text-slate-100
-                    "
-                >
-                    {value}
-                </p>
+                        Avoid truncating important values.
+                        Allow wrapping in narrow layouts.
+                    ===================================== */
+
+                    <p
+                        title={safeValue}
+
+                        className="
+                            mt-1
+
+                            min-w-0
+
+                            break-words
+
+                            text-[12px]
+
+                            font-black
+
+                            leading-4
+
+                            tabular-nums
+
+                            text-slate-800
+
+                            dark:text-slate-100
+                        "
+                    >
+                        {safeValue}
+                    </p>
+                )}
             </div>
         </div>
     );
-};
+}
+
+// =========================================================
+// EXPORT
+// =========================================================
 
 export default memo(HomeHeroStat);
