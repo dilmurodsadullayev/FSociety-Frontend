@@ -8,6 +8,7 @@ import { useSelector } from "react-redux";
 // =========================================================
 
 import HomeSidebar from "./HomeSidebar";
+import WelcomeCard from "./home/sidebar/WelcomeCard";
 import SiteUpdates from "./SiteUpdates";
 
 // =========================================================
@@ -44,10 +45,11 @@ import homeStyles from "./home/main/homeStyles";
 //
 // Main.jsx
 // │
-// ├── HomeSidebar
-// │   ├── Welcome
+// ├── Mobile WelcomeCard (visible below lg)
+// ├── HomeSidebar (desktop welcome + additional cards)
 // │   ├── Promotions
-// │   └── Birthdays
+// │   ├── Birthdays
+// │   └── Community Tree
 // │
 // └── Main Content
 //     ├── HomeHero
@@ -185,7 +187,8 @@ const Main = () => {
                 Sidebar + main content
 
                 Mobile / Tablet:
-                Sidebar above main content
+                Welcome first, Main Content second,
+                remaining Sidebar cards last
 
                 All interactive elements are kept
                 above the global background.
@@ -204,12 +207,17 @@ const Main = () => {
                     max-w-[1540px]
 
                     items-start
-                    gap-5
+                    gap-3
 
                     px-3
-                    py-5
+                    pt-2 pb-5
 
+                    sm:gap-4
                     sm:px-6
+                    sm:pt-4 sm:pb-7
+
+                    lg:gap-5
+                    lg:py-5
 
                     lg:grid-cols-[300px_minmax(0,1fr)]
 
@@ -223,14 +231,26 @@ const Main = () => {
 
                     Existing component preserved.
 
-                    Includes its original API calls,
-                    promotion widgets, birthday
-                    information and user information.
+                    Desktop: Welcome + Sidebar cards.
+                    Mobile: Sidebar cards after Main.
+                    User welcome is rendered above
+                    Hero on mobile. API logic remains
+                    mounted only once.
                 ======================================== */}
+
+                {/* MOBILE FIRST: GREETING BEFORE HERO */}
+                <div className="order-1 min-w-0 lg:hidden">
+                    <WelcomeCard
+                        isLoggedIn={isLoggedIn}
+                        user={user}
+                    />
+                </div>
 
                 <HomeSidebar
                     isLoggedIn={isLoggedIn}
                     user={user}
+                    welcomeDesktopOnly
+                    className="order-3 lg:order-1"
                 />
 
 
@@ -247,7 +267,9 @@ const Main = () => {
                     className={`
                         ${homeStyles.mainCard}
 
+                        order-2
                         min-w-0
+                        lg:order-2
                     `}
                 >
 

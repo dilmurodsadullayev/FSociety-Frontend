@@ -49,9 +49,13 @@ import WelcomeCard from "./home/sidebar/WelcomeCard";
 
 import BirthdayUsersCard from "./home/sidebar/BirthdayUsersCard";
 
+import BirthdayUsersSkeleton from "./home/sidebar/BirthdayUsersSkeleton";
+
 import CommunityTreeSidebarCard from "./home/sidebar/CommunityTreeSidebarCard";
 
 import HomePromotionSpotlight from "./promotions/HomePromotionSpotlight";
+
+import PromotionSpotlightSkeleton from "./promotions/spotlight/PromotionSpotlightSkeleton";
 
 // =========================================================
 // FSOCIETY — HOME SIDEBAR
@@ -60,45 +64,30 @@ import HomePromotionSpotlight from "./promotions/HomePromotionSpotlight";
 // Architecture:
 //
 // HomeSidebar
-// ├── WelcomeCard
-// ├── HomePromotionSpotlight
-// │   ├── Active promotions
-// │   └── Existing carousel
-// ├── PromotionEmptyCard
-// ├── BirthdayUsersCard
-// │   ├── Birthday user list
-// │   ├── Empty state
-// │   └── Error / retry
+// ├── WelcomeCard (desktop when requested)
+// ├── Promotion
+// │   ├── HomePromotionSpotlight (original API + carousel)
+// │   ├── PromotionSpotlightSkeleton (separate component)
+// │   └── PromotionEmptyCard (empty / error / retry)
+// ├── Birthday
+// │   ├── BirthdayUsersSkeleton (separate component)
+// │   └── BirthdayUsersCard
 // └── CommunityTreeSidebarCard
-//     └── Realistic Christmas Tree 2027
 //
-// Features:
-//
-// - Original welcome card
-// - Promotion API integration
-// - Existing promotion carousel
-// - Empty advertising card
-// - No infinite advertisement skeleton
-// - Monthly birthday users
-// - Birthday loading / error / empty states
-// - Request timeout protection
-// - Ignore stale birthday responses
-// - Independent Community Tree card
-// - Correct Christmas tree image integration
-// - Dark / Light mode
-// - Responsive design
+// Preserves original Redux actions and API contracts.
 //
 // =========================================================
 
 const BIRTHDAY_REQUEST_TIMEOUT_MS = 12000;
 
+const PROMOTION_REQUEST_TIMEOUT_MS = 15000;
+
 // =========================================================
-// EMPTY PROMOTION CARD
+// PROMOTION EMPTY / ERROR CARD
 // =========================================================
 
 const PromotionEmptyCard = memo(
   function PromotionEmptyCard({
-    loading = false,
     error = null,
     onRetry,
   }) {
@@ -107,13 +96,12 @@ const PromotionEmptyCard = memo(
     return (
       <section
         aria-label="Loyihalar reklamasi"
-        aria-busy={loading}
         className="
+          min-h-[190px]
           overflow-hidden
           rounded-3xl
 
           border border-[#dce5f0]
-
           bg-[#f9fbff]
 
           shadow-[0_12px_35px_rgba(30,41,59,0.06)]
@@ -132,8 +120,7 @@ const PromotionEmptyCard = memo(
             flex items-center
             justify-between gap-3
 
-            border-b
-            border-[#e1e8f2]
+            border-b border-[#e1e8f2]
 
             px-4 py-3.5
 
@@ -143,12 +130,12 @@ const PromotionEmptyCard = memo(
           <div className="min-w-0">
             <p
               className="
-                font-mono text-[10px]
+                font-mono
+                text-[10px]
                 font-black uppercase
                 tracking-[.2em]
 
                 text-slate-500
-                dark:text-slate-500
               "
             >
               Community
@@ -189,15 +176,14 @@ const PromotionEmptyCard = memo(
         </div>
 
         {/* =====================================
-            CONTENT
+            EMPTY / ERROR
         ===================================== */}
 
         <div className="px-4 pb-3 pt-3">
           <div
             className="
-              rounded-2xl
-
-              border border-dashed
+              rounded-2xl border
+              border-dashed
               border-[#dce5f0]
 
               bg-[#f8faff]
@@ -209,24 +195,17 @@ const PromotionEmptyCard = memo(
               dark:bg-white/[0.025]
             "
           >
-            {/* TITLE */}
-
             <p
               className="
                 text-sm font-black
-
                 text-slate-900
                 dark:text-white
               "
             >
-              {loading
-                ? "Reklamalar tekshirilmoqda..."
-                : hasError
-                  ? "Reklamani yuklab bo‘lmadi"
-                  : "Hozir faol reklama yo‘q"}
+              {hasError
+                ? "Reklamani yuklab bo‘lmadi"
+                : "Hozir faol reklama yo‘q"}
             </p>
-
-            {/* DESCRIPTION */}
 
             <p
               className="
@@ -239,21 +218,18 @@ const PromotionEmptyCard = memo(
                 dark:text-gray-500
               "
             >
-              {loading
-                ? "Faol loyihalar tekshirilmoqda."
-                : hasError
-                  ? "Server bilan ulanishni tekshirib, qayta urinib ko‘ring."
-                  : "Faol targ‘ibot loyihalari bo‘lsa, shu yerda ko‘rinadi."}
+              {hasError
+                ? "Server bilan ulanishni tekshirib, qayta urinib ko‘ring."
+                : "Faol targ‘ibot loyihalari bo‘lsa, shu yerda ko‘rinadi."}
             </p>
 
-            {/* ERROR RETRY */}
+            {/* RETRY */}
 
             {hasError &&
               typeof onRetry === "function" && (
                 <button
                   type="button"
                   onClick={onRetry}
-                  disabled={loading}
                   className="
                     mt-2 inline-flex
                     min-h-8 items-center
@@ -276,9 +252,6 @@ const PromotionEmptyCard = memo(
                     focus-visible:outline-none
                     focus-visible:ring-2
                     focus-visible:ring-cyan-400
-
-                    disabled:cursor-not-allowed
-                    disabled:opacity-50
 
                     dark:text-cyan-300
                   "
@@ -305,6 +278,8 @@ const PromotionEmptyCard = memo(
 function HomeSidebar({
   isLoggedIn = false,
   user = null,
+  welcomeDesktopOnly = false,
+  className = "",
 }) {
   // =====================================================
   // REDUX
@@ -316,13 +291,29 @@ function HomeSidebar({
   // BIRTHDAY REDUX STATE
   // =====================================================
 
-  const {
-    birthdayUsersLoading = false,
-    birthdayUsers = [],
-    birthdayUsersError = null,
-    birthdayUsersCount = 0,
-  } = useSelector(
-    (state) => state.user || {}
+  const birthdayUsersLoading = useSelector(
+    (state) =>
+      Boolean(state.user?.birthdayUsersLoading)
+  );
+
+  const birthdayUsersLoaded = useSelector(
+    (state) =>
+      Boolean(state.user?.birthdayUsersLoaded)
+  );
+
+  const birthdayUsers = useSelector(
+    (state) =>
+      state.user?.birthdayUsers ?? []
+  );
+
+  const birthdayUsersError = useSelector(
+    (state) =>
+      state.user?.birthdayUsersError ?? null
+  );
+
+  const birthdayUsersCount = useSelector(
+    (state) =>
+      state.user?.birthdayUsersCount ?? 0
   );
 
   // =====================================================
@@ -337,15 +328,13 @@ function HomeSidebar({
     promotionState?.sidebarProjects;
 
   const sidebarLoading =
-    Boolean(
-      promotionState?.sidebarLoading
-    );
+    Boolean(promotionState?.sidebarLoading);
 
   const sidebarError =
     promotionState?.sidebarError || null;
 
   // =====================================================
-  // LOCAL STATE
+  // LOCAL STATE — PROMOTION
   // =====================================================
 
   const [
@@ -354,8 +343,18 @@ function HomeSidebar({
   ] = useState(0);
 
   const [
-    birthdayResponseReceived,
-    setBirthdayResponseReceived,
+    promotionSettled,
+    setPromotionSettled,
+  ] = useState(false);
+
+  const [
+    promotionTimedOut,
+    setPromotionTimedOut,
+  ] = useState(false);
+
+  const [
+    promotionRetryPending,
+    setPromotionRetryPending,
   ] = useState(false);
 
   // =====================================================
@@ -366,6 +365,11 @@ function HomeSidebar({
 
   const requestNumberRef = useRef(0);
 
+  const birthdayControllerRef = useRef(null);
+
+  const promotionLoadingObservedRef =
+    useRef(false);
+
   // =====================================================
   // SAFE PROMOTION DATA
   // =====================================================
@@ -375,7 +379,8 @@ function HomeSidebar({
       ? sidebarProjects.filter(
           (project) =>
             project &&
-            typeof project === "object"
+            typeof project === "object" &&
+            !Array.isArray(project)
         )
       : [];
 
@@ -388,99 +393,85 @@ function HomeSidebar({
 
   const safeBirthdayUsers =
     Array.isArray(birthdayUsers)
-      ? birthdayUsers
+      ? birthdayUsers.filter(
+          (person) =>
+            person &&
+            typeof person === "object" &&
+            !Array.isArray(person)
+        )
       : [];
 
   const hasBirthdayUsers =
     safeBirthdayUsers.length > 0;
 
   // =====================================================
-  // FETCH BIRTHDAY USERS
+  // BIRTHDAY REQUEST
+  // =====================================================
+  //
+  // - Preserves users during refresh
+  // - Cancels earlier requests
+  // - Prevents stale responses
+  // - Supports request timeout
+  //
   // =====================================================
 
   const fetchBirthdayUsers = useCallback(
     async () => {
-      // ===============================================
-      // REQUEST IDENTIFIER
-      // ===============================================
-
       const requestNumber =
         ++requestNumberRef.current;
 
-      let timeoutId;
+      // Cancel previous request.
 
-      setBirthdayResponseReceived(false);
+      birthdayControllerRef.current?.abort();
+
+      const controller = new AbortController();
+
+      birthdayControllerRef.current =
+        controller;
+
+      let timedOut = false;
+
+      const timeoutId = window.setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, BIRTHDAY_REQUEST_TIMEOUT_MS);
 
       dispatch(
         getBirthdayUsersStart()
       );
 
-      // ===============================================
-      // GET MONTHLY BIRTHDAY USERS
-      // ===============================================
-
       try {
-        const response = await Promise.race([
-          UserService.getMonthlyBirthdayUsers({
+        const response =
+          await UserService.getMonthlyBirthdayUsers({
             limit: 5,
             excludeMe: true,
             upcomingOnly: false,
-          }),
+            signal: controller.signal,
+          });
 
-          new Promise((_, reject) => {
-            timeoutId = window.setTimeout(
-              () => {
-                reject(
-                  new Error(
-                    "Tug‘ilgan kunlar serveri javob bermadi. Qayta urinib ko‘ring."
-                  )
-                );
-              },
-              BIRTHDAY_REQUEST_TIMEOUT_MS
-            );
-          }),
-        ]);
-
-        // =============================================
-        // IGNORE STALE RESPONSES
-        // =============================================
+        // Ignore outdated responses.
 
         if (
           !mountedRef.current ||
           requestNumber !==
-            requestNumberRef.current
+            requestNumberRef.current ||
+          controller.signal.aborted
         ) {
           return;
         }
 
-        // =============================================
-        // NORMALIZE RESPONSE
-        // =============================================
-
-        const payload =
-          Array.isArray(response)
-            ? {
-                results: response,
-                count: response.length,
-              }
-            : response || {};
-
-        // =============================================
-        // REDUX SUCCESS
-        // =============================================
+        const payload = Array.isArray(response)
+          ? {
+              results: response,
+              count: response.length,
+              limit: response.length,
+            }
+          : response;
 
         dispatch(
-          getBirthdayUsersSuccess(
-            payload
-          )
+          getBirthdayUsersSuccess(payload)
         );
-
-        setBirthdayResponseReceived(true);
       } catch (error) {
-        // =============================================
-        // IGNORE STALE ERRORS
-        // =============================================
-
         if (
           !mountedRef.current ||
           requestNumber !==
@@ -489,35 +480,33 @@ function HomeSidebar({
           return;
         }
 
-        // =============================================
-        // NORMALIZE ERROR
-        // =============================================
+        // Normal cancellation is not an error.
 
-        const detail =
-          error?.response?.data?.detail;
+        if (
+          controller.signal.aborted &&
+          !timedOut
+        ) {
+          return;
+        }
 
-        const errorMessage =
-          typeof detail === "string"
-            ? detail
-            : error?.message ||
-              "Tug‘ilgan kunlarni yuklashda xatolik yuz berdi.";
-
-        // =============================================
-        // REDUX FAILURE
-        // =============================================
+        const errorMessage = timedOut
+          ? "Tug‘ilgan kunlar serveri javob bermadi. Qayta urinib ko‘ring."
+          : error?.message ||
+            "Tug‘ilgan kunlarni yuklashda xatolik yuz berdi.";
 
         dispatch(
           getBirthdayUsersFailure(
             errorMessage
           )
         );
-
-        setBirthdayResponseReceived(true);
       } finally {
-        if (timeoutId !== undefined) {
-          window.clearTimeout(
-            timeoutId
-          );
+        window.clearTimeout(timeoutId);
+
+        if (
+          birthdayControllerRef.current ===
+          controller
+        ) {
+          birthdayControllerRef.current = null;
         }
       }
     },
@@ -525,59 +514,168 @@ function HomeSidebar({
   );
 
   // =====================================================
-  // INITIAL BIRTHDAY LOAD
+  // INITIAL BIRTHDAY LOAD + CLEANUP
   // =====================================================
 
   useEffect(() => {
     mountedRef.current = true;
 
-    fetchBirthdayUsers();
+    void fetchBirthdayUsers();
 
     return () => {
       mountedRef.current = false;
 
-      // Prevent pending responses from modifying
-      // Redux after the component is unmounted.
-
       requestNumberRef.current += 1;
+
+      birthdayControllerRef.current?.abort();
+
+      birthdayControllerRef.current = null;
     };
   }, [fetchBirthdayUsers]);
 
   // =====================================================
-  // RETRY PROMOTIONS
+  // PROMOTION REQUEST LIFECYCLE
+  // =====================================================
+  //
+  // HomePromotionSpotlight owns:
+  // - Promotion API fetching
+  // - Redux actions
+  // - Carousel navigation
+  // - Auto rotation
+  //
+  // Initial sidebarLoading=false must not be treated
+  // as an already finished request.
+  //
+  // =====================================================
+
+  useEffect(() => {
+    // ===============================================
+    // REQUEST STARTED
+    // ===============================================
+
+    if (sidebarLoading) {
+      promotionLoadingObservedRef.current = true;
+
+      setPromotionRetryPending(false);
+      setPromotionTimedOut(false);
+      setPromotionSettled(false);
+
+      return;
+    }
+
+    // ===============================================
+    // RETRY NOT STARTED YET
+    // ===============================================
+
+    if (
+      promotionRetryPending &&
+      !hasPromotions
+    ) {
+      return;
+    }
+
+    // ===============================================
+    // REQUEST FINISHED
+    // ===============================================
+
+    const requestFinished =
+      hasPromotions ||
+      Boolean(sidebarError) ||
+      promotionLoadingObservedRef.current ||
+      promotionState?.sidebarLoaded === true ||
+      promotionState?.sidebarFetched === true;
+
+    if (requestFinished) {
+      setPromotionSettled(true);
+      setPromotionTimedOut(false);
+      setPromotionRetryPending(false);
+    }
+  }, [
+    sidebarLoading,
+    hasPromotions,
+    sidebarError,
+    promotionRetryPending,
+    promotionState?.sidebarLoaded,
+    promotionState?.sidebarFetched,
+  ]);
+
+  // =====================================================
+  // PROMOTION TIMEOUT
+  // =====================================================
+  //
+  // Prevent infinite loading if request never starts
+  // or never returns.
+  //
+  // The underlying API request still belongs to
+  // HomePromotionSpotlight.
+  //
+  // =====================================================
+
+  useEffect(() => {
+    if (
+      hasPromotions ||
+      promotionSettled ||
+      promotionTimedOut
+    ) {
+      return undefined;
+    }
+
+    const timerId = window.setTimeout(() => {
+      setPromotionTimedOut(true);
+      setPromotionRetryPending(false);
+    }, PROMOTION_REQUEST_TIMEOUT_MS);
+
+    return () => {
+      window.clearTimeout(timerId);
+    };
+  }, [
+    hasPromotions,
+    promotionSettled,
+    promotionTimedOut,
+    promotionRetryKey,
+  ]);
+
+  // =====================================================
+  // RETRY PROMOTION
   // =====================================================
 
   const retryPromotions = useCallback(() => {
+    promotionLoadingObservedRef.current = false;
+
+    setPromotionSettled(false);
+    setPromotionTimedOut(false);
+    setPromotionRetryPending(true);
+
+    // Remount Spotlight, triggering its API request.
+
     setPromotionRetryKey(
       (previous) => previous + 1
     );
   }, []);
 
   // =====================================================
-  // BIRTHDAY CARD VISIBILITY
-  // =====================================================
-  //
-  // Do not show unnecessary loading skeletons.
-  //
-  // Show the birthday card when:
-  //
-  // - Birthday users are available
-  // - The API returned an empty result
-  // - The API returned an error
-  //
-  // Keep existing birthday users visible
-  // during a refresh.
-  //
+  // DISPLAY STATES
   // =====================================================
 
-  const showBirthdayCard =
-    hasBirthdayUsers ||
+  const promotionIsLoading =
+    !hasPromotions &&
+    !promotionTimedOut &&
     (
-      !birthdayUsersLoading &&
-      (
-        birthdayResponseReceived ||
-        Boolean(birthdayUsersError)
-      )
+      sidebarLoading ||
+      promotionRetryPending ||
+      !promotionSettled
+    );
+
+  const promotionDisplayError =
+    promotionTimedOut
+      ? "Reklama serveri javob bermadi. Qayta urinib ko‘ring."
+      : sidebarError;
+
+  const showBirthdaySkeleton =
+    !hasBirthdayUsers &&
+    (
+      !birthdayUsersLoaded ||
+      birthdayUsersLoading
     );
 
   // =====================================================
@@ -587,42 +685,56 @@ function HomeSidebar({
   return (
     <aside
       aria-label="Bosh sahifa yon paneli"
-      className="
+      className={`
         w-full min-w-0
 
         lg:sticky
         lg:top-24
         lg:h-fit
-      "
-    >
-      <div className="space-y-4">
-        {/* =====================================
-            WELCOME CARD
-        ===================================== */}
 
+        ${className}
+      `}
+    >
+      {/* =====================================
+          WELCOME CARD
+      ===================================== */}
+
+      <div
+        className={
+          welcomeDesktopOnly
+            ? "hidden lg:block"
+            : ""
+        }
+      >
         <WelcomeCard
           isLoggedIn={isLoggedIn}
           user={user}
         />
+      </div>
 
+      {/* =====================================
+          SIDEBAR CONTENT
+      ===================================== */}
+
+      <div
+        className={`
+          space-y-3 sm:space-y-4
+
+          ${
+            welcomeDesktopOnly
+              ? "lg:mt-4"
+              : "mt-4"
+          }
+        `}
+      >
         {/* =====================================
             PROMOTION
         ===================================== */}
-        {/*
-          Keep HomePromotionSpotlight mounted.
-
-          It is responsible for loading active
-          promotions into Redux.
-
-          Hide its UI when no promotions exist,
-          while showing a compact empty card.
-
-          Active promotions retain the existing
-          carousel and its navigation.
-        */}
 
         <div className="min-w-0">
-          {/* ACTIVE PROMOTION */}
+          {/* Keep original Spotlight mounted.
+              It owns promotion fetching and
+              carousel state. */}
 
           <div
             className={
@@ -634,14 +746,21 @@ function HomeSidebar({
             />
           </div>
 
-          {/* EMPTY / LOADING / ERROR */}
+          {/* ===================================
+              LOADING / EMPTY / ERROR
+          =================================== */}
 
           {!hasPromotions && (
-            <PromotionEmptyCard
-              loading={sidebarLoading}
-              error={sidebarError}
-              onRetry={retryPromotions}
-            />
+            promotionIsLoading ? (
+              <PromotionSpotlightSkeleton
+                showNavigation
+              />
+            ) : (
+              <PromotionEmptyCard
+                error={promotionDisplayError}
+                onRetry={retryPromotions}
+              />
+            )
           )}
         </div>
 
@@ -649,30 +768,27 @@ function HomeSidebar({
             BIRTHDAY USERS
         ===================================== */}
 
-        {showBirthdayCard && (
-          <BirthdayUsersCard
-            users={safeBirthdayUsers}
-            count={birthdayUsersCount}
-            loading={false}
-            error={birthdayUsersError}
-            onRetry={fetchBirthdayUsers}
-          />
-        )}
+        <div className="min-w-0">
+          {showBirthdaySkeleton ? (
+            <BirthdayUsersSkeleton rows={2} />
+          ) : (
+            <BirthdayUsersCard
+              users={safeBirthdayUsers}
+              count={birthdayUsersCount}
+              loading={false}
+              error={
+                hasBirthdayUsers
+                  ? null
+                  : birthdayUsersError
+              }
+              onRetry={fetchBirthdayUsers}
+            />
+          )}
+        </div>
 
         {/* =====================================
             COMMUNITY TREE 2027
         ===================================== */}
-        {/*
-          Standalone component:
-
-          src/components/home/sidebar/
-          CommunityTreeSidebarCard.jsx
-
-          Existing image:
-
-          public/images/community-tree/
-          fsociety-community-tree-2027-sidebar.webp
-        */}
 
         <CommunityTreeSidebarCard />
       </div>
