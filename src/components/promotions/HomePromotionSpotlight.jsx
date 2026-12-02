@@ -1,399 +1,425 @@
 
 import React, {
-    useCallback,
-    useEffect,
-    useMemo,
-    useRef,
-    useState,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
 } from "react";
 
-import {
-    useDispatch,
-    useSelector,
-} from "react-redux";
-
-// =========================================================
-// REDUX
-// =========================================================
+import { useDispatch, useSelector } from "react-redux";
 
 import {
-    getSidebarPromotionsFailure,
-    getSidebarPromotionsStart,
-    getSidebarPromotionsSuccess,
-    selectPromotionState,
+  getSidebarPromotionsFailure,
+  getSidebarPromotionsStart,
+  getSidebarPromotionsSuccess,
+  selectPromotionState,
 } from "../../features/promotions";
 
-// =========================================================
-// SERVICE
-// =========================================================
-
 import PromotionService from "../../services/promotion";
-
-// =========================================================
-// COMPONENTS
-// =========================================================
 
 import PromotionSpotlightCard from "./spotlight/PromotionSpotlightCard";
 
 import {
-    PromotionSpotlightSkeleton,
-    PromotionSpotlightError,
-} from "./spotlight/PromotionSpotlightStates";
-
-// =========================================================
-// UTILS
-// =========================================================
-
-import {
-    PROMOTION_LIMIT,
-    AUTO_ROTATE_DELAY,
-    getErrorMessage,
-    isCanceledRequest,
+  PROMOTION_LIMIT,
+  AUTO_ROTATE_DELAY,
+  getErrorMessage,
+  isCanceledRequest,
 } from "./spotlight/spotlightUtils";
 
 // =========================================================
 // FSOCIETY — HOME PROMOTION SPOTLIGHT
+// =========================================================
 //
-// Redux + API:
-// Existing contracts preserved.
-//
-// Carousel:
-// - 7 second auto-rotation
-// - Previous / Next
-// - Dot navigation
-// - Pause on hover
-// - Pause on keyboard focus
+// - No advertisements: return null
+// - No loading skeleton for an empty advertisement
+// - Keep existing active promotion carousel
+// - Abort old requests on unmount
+// - Request timeout protection
+// - Previous / Next / Dot navigation
+// - Pause on hover and keyboard focus
 // - Respect reduced motion
 //
-// Request management:
-// - Abort previous request
-// - Abort request on unmount
-// - Ignore canceled responses
 // =========================================================
 
-const HomePromotionSpotlight = () => {
-    const dispatch = useDispatch();
+const PROMOTION_REQUEST_TIMEOUT_MS = 12000;
 
-    // =====================================================
-    // REDUX
-    // =====================================================
+// =========================================================
+// COMPONENT
+// =========================================================
 
-    const promotionState =
-        useSelector(selectPromotionState);
+function HomePromotionSpotlight() {
+  const dispatch = useDispatch();
 
-    const {
-        sidebarProjects = [],
-        sidebarLoading = false,
-        sidebarError = null,
-    } = promotionState || {};
+  // =====================================================
+  // REDUX
+  // =====================================================
 
-    // =====================================================
-    // STATE
-    // =====================================================
+  const promotionState = useSelector(
+    selectPromotionState
+  );
 
-    const [currentIndex, setCurrentIndex] =
-        useState(0);
+  const sidebarProjects =
+    promotionState?.sidebarProjects;
 
-    const [isHovered, setIsHovered] =
-        useState(false);
+  // =====================================================
+  // LOCAL STATE
+  // =====================================================
 
-    const [isFocused, setIsFocused] =
-        useState(false);
+  const [currentIndex, setCurrentIndex] =
+    useState(0);
 
-    // =====================================================
-    // REQUEST REF
-    // =====================================================
+  const [isHovered, setIsHovered] =
+    useState(false);
 
-    const requestControllerRef = useRef(null);
+  const [isFocused, setIsFocused] =
+    useState(false);
 
-    // =====================================================
-    // SAFE PROJECTS
-    // =====================================================
+  const [hasLoaded, setHasLoaded] =
+    useState(false);
 
-    const projects = useMemo(() => {
-        return Array.isArray(sidebarProjects)
-            ? sidebarProjects
-            : [];
-    }, [sidebarProjects]);
+  // =====================================================
+  // REQUEST REF
+  // =====================================================
 
-    // =====================================================
-    // VALID INDEX
-    // =====================================================
+  const requestRef = useRef(null);
 
-    const safeIndex =
-        projects.length > 0
-            ? currentIndex % projects.length
-            : 0;
+  // =====================================================
+  // SAFE PROJECTS
+  // =====================================================
 
-    const currentProject =
-        projects[safeIndex] ?? null;
+  const projects = useMemo(() => {
+    return Array.isArray(sidebarProjects)
+      ? sidebarProjects.filter(
+          (item) =>
+            item &&
+            typeof item === "object"
+        )
+      : [];
+  }, [sidebarProjects]);
 
-    // =====================================================
-    // FETCH PROMOTIONS
-    // =====================================================
+  // =====================================================
+  // VALID INDEX
+  // =====================================================
 
-    const loadPromotions = useCallback(
-        async () => {
-            // Cancel any earlier request.
-            requestControllerRef.current?.abort();
+  const safeIndex = projects.length
+    ? currentIndex % projects.length
+    : 0;
 
-            const controller = new AbortController();
+  const currentProject =
+    projects[safeIndex] ?? null;
 
-            requestControllerRef.current =
-                controller;
+  // =====================================================
+  // FETCH PROMOTIONS
+  // =====================================================
 
-            dispatch(
-                getSidebarPromotionsStart()
-            );
+  const loadPromotions = useCallback(async () => {
+    // Cancel previous request.
 
-            try {
-                const response =
-                    await PromotionService.getHomeSidebarProjects({
-                        limit: PROMOTION_LIMIT,
-                        signal: controller.signal,
-                    });
+    if (requestRef.current) {
+      requestRef.current.controller.abort();
 
-                // Do not update Redux after cancellation.
-                if (controller.signal.aborted) {
-                    return;
-                }
+      window.clearTimeout(
+        requestRef.current.timeoutId
+      );
+    }
 
-                dispatch(
-                    getSidebarPromotionsSuccess(response)
-                );
+    const controller =
+      new AbortController();
 
-            } catch (error) {
-                if (
-                    controller.signal.aborted ||
-                    isCanceledRequest(error)
-                ) {
-                    return;
-                }
+    const request = {
+      controller,
+      timeoutId: null,
+    };
 
-                dispatch(
-                    getSidebarPromotionsFailure(
-                        getErrorMessage(error)
-                    )
-                );
+    requestRef.current = request;
 
-            } finally {
-                if (
-                    requestControllerRef.current ===
-                    controller
-                ) {
-                    requestControllerRef.current = null;
-                }
-            }
-        },
-        [dispatch]
+    setHasLoaded(false);
+
+    dispatch(
+      getSidebarPromotionsStart()
     );
 
-    // =====================================================
-    // INITIAL LOAD + CLEANUP
-    // =====================================================
+    // ===================================================
+    // TIMEOUT
+    // ===================================================
 
-    useEffect(() => {
-        loadPromotions();
-
-        return () => {
-            requestControllerRef.current?.abort();
-        };
-    }, [loadPromotions]);
-
-    // =====================================================
-    // KEEP INDEX IN RANGE
-    // =====================================================
-
-    useEffect(() => {
-        setCurrentIndex((previous) => {
-            if (
-                projects.length === 0 ||
-                previous >= projects.length
-            ) {
-                return 0;
-            }
-
-            return previous;
-        });
-    }, [projects.length]);
-
-    // =====================================================
-    // PAUSE CONDITIONS
-    // =====================================================
-
-    const isPaused = isHovered || isFocused;
-
-    // =====================================================
-    // AUTO ROTATE
-    // =====================================================
-
-    useEffect(() => {
-        if (projects.length <= 1 || isPaused) {
-            return undefined;
-        }
-
-        // Avoid automatic carousel motion when the
-        // user requests reduced motion.
-        const reduceMotion =
-            typeof window.matchMedia === "function" &&
-            window.matchMedia(
-                "(prefers-reduced-motion: reduce)"
-            ).matches;
-
-        if (reduceMotion) {
-            return undefined;
-        }
-
-        const timer = window.setInterval(() => {
-            // Don't advance while browser tab is hidden.
-            if (document.visibilityState === "hidden") {
-                return;
-            }
-
-            setCurrentIndex((previous) => {
-                return (
-                    previous + 1
-                ) % projects.length;
-            });
-        }, AUTO_ROTATE_DELAY);
-
-        return () => {
-            window.clearInterval(timer);
-        };
-
-    }, [
-        projects.length,
-        isPaused,
-    ]);
-
-    // =====================================================
-    // PREVIOUS SLIDE
-    // =====================================================
-
-    const handlePrevious = useCallback(() => {
-        if (projects.length <= 1) {
-            return;
-        }
-
-        setCurrentIndex((previous) => {
-            return (
-                previous - 1 + projects.length
-            ) % projects.length;
-        });
-    }, [projects.length]);
-
-    // =====================================================
-    // NEXT SLIDE
-    // =====================================================
-
-    const handleNext = useCallback(() => {
-        if (projects.length <= 1) {
-            return;
-        }
-
-        setCurrentIndex((previous) => {
-            return (
-                previous + 1
-            ) % projects.length;
-        });
-    }, [projects.length]);
-
-    // =====================================================
-    // SELECT SLIDE
-    // =====================================================
-
-    const handleSelect = useCallback(
-        (index) => {
-            if (
-                index < 0 ||
-                index >= projects.length
-            ) {
-                return;
-            }
-
-            setCurrentIndex(index);
-        },
-        [projects.length]
-    );
-
-    // =====================================================
-    // FOCUS HANDLING
-    // =====================================================
-
-    const handleFocusCapture = useCallback(() => {
-        setIsFocused(true);
-    }, []);
-
-    const handleBlurCapture = useCallback((event) => {
-        // Continue only after focus leaves the card.
+    request.timeoutId = window.setTimeout(
+      () => {
         if (
-            !event.currentTarget.contains(
-                event.relatedTarget
-            )
+          requestRef.current !== request ||
+          controller.signal.aborted
         ) {
-            setIsFocused(false);
+          return;
         }
-    }, []);
 
-    // =====================================================
-    // LOADING
-    // =====================================================
-
-    if (
-        sidebarLoading &&
-        projects.length === 0
-    ) {
-        return <PromotionSpotlightSkeleton />;
-    }
-
-    // =====================================================
-    // ERROR
-    // =====================================================
-
-    if (
-        sidebarError &&
-        projects.length === 0
-    ) {
-        return (
-            <PromotionSpotlightError
-                error={sidebarError}
-                onRetry={loadPromotions}
-            />
+        dispatch(
+          getSidebarPromotionsFailure(
+            "Reklamalarni yuklash vaqti tugadi."
+          )
         );
-    }
 
-    // =====================================================
-    // EMPTY
-    //
-    // If there are no active promotions,
-    // don't render an empty advertising card.
-    // =====================================================
-
-    if (!currentProject) {
-        return null;
-    }
-
-    // =====================================================
-    // JSX
-    // =====================================================
-
-    return (
-        <PromotionSpotlightCard
-            project={currentProject}
-            projects={projects}
-            currentIndex={safeIndex}
-
-            onPrevious={handlePrevious}
-            onNext={handleNext}
-            onSelect={handleSelect}
-
-            onMouseEnter={() => setIsHovered(true)}
-            onMouseLeave={() => setIsHovered(false)}
-
-            onFocusCapture={handleFocusCapture}
-            onBlurCapture={handleBlurCapture}
-        />
+        controller.abort();
+      },
+      PROMOTION_REQUEST_TIMEOUT_MS
     );
-};
+
+    // ===================================================
+    // API REQUEST
+    // ===================================================
+
+    try {
+      const response =
+        await PromotionService.getHomeSidebarProjects({
+          limit: PROMOTION_LIMIT,
+          signal: controller.signal,
+        });
+
+      if (
+        controller.signal.aborted ||
+        requestRef.current !== request
+      ) {
+        return;
+      }
+
+      dispatch(
+        getSidebarPromotionsSuccess(
+          response
+        )
+      );
+
+      setHasLoaded(true);
+    } catch (error) {
+      if (
+        controller.signal.aborted ||
+        requestRef.current !== request ||
+        isCanceledRequest(error)
+      ) {
+        return;
+      }
+
+      dispatch(
+        getSidebarPromotionsFailure(
+          getErrorMessage(error)
+        )
+      );
+    } finally {
+      window.clearTimeout(
+        request.timeoutId
+      );
+
+      if (
+        requestRef.current === request
+      ) {
+        requestRef.current = null;
+      }
+    }
+  }, [dispatch]);
+
+  // =====================================================
+  // INITIAL LOAD AND CLEANUP
+  // =====================================================
+
+  useEffect(() => {
+    loadPromotions();
+
+    return () => {
+      if (requestRef.current) {
+        requestRef.current.controller.abort();
+
+        window.clearTimeout(
+          requestRef.current.timeoutId
+        );
+
+        requestRef.current = null;
+      }
+    };
+  }, [loadPromotions]);
+
+  // =====================================================
+  // INDEX GUARD
+  // =====================================================
+
+  useEffect(() => {
+    setCurrentIndex((previous) => {
+      return projects.length &&
+        previous < projects.length
+        ? previous
+        : 0;
+    });
+  }, [projects.length]);
+
+  // =====================================================
+  // AUTO ROTATION
+  // =====================================================
+
+  const isPaused =
+    isHovered || isFocused;
+
+  useEffect(() => {
+    if (
+      projects.length <= 1 ||
+      isPaused
+    ) {
+      return undefined;
+    }
+
+    const reduceMotion =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+      ).matches;
+
+    if (reduceMotion) {
+      return undefined;
+    }
+
+    const intervalId = window.setInterval(
+      () => {
+        if (
+          document.visibilityState === "hidden"
+        ) {
+          return;
+        }
+
+        setCurrentIndex(
+          (previous) =>
+            (previous + 1) % projects.length
+        );
+      },
+      AUTO_ROTATE_DELAY
+    );
+
+    return () => {
+      window.clearInterval(intervalId);
+    };
+  }, [
+    projects.length,
+    isPaused,
+  ]);
+
+  // =====================================================
+  // PREVIOUS SLIDE
+  // =====================================================
+
+  const handlePrevious = useCallback(() => {
+    if (projects.length <= 1) {
+      return;
+    }
+
+    setCurrentIndex(
+      (previous) =>
+        (
+          previous -
+          1 +
+          projects.length
+        ) % projects.length
+    );
+  }, [projects.length]);
+
+  // =====================================================
+  // NEXT SLIDE
+  // =====================================================
+
+  const handleNext = useCallback(() => {
+    if (projects.length <= 1) {
+      return;
+    }
+
+    setCurrentIndex(
+      (previous) =>
+        (previous + 1) % projects.length
+    );
+  }, [projects.length]);
+
+  // =====================================================
+  // SELECT SLIDE
+  // =====================================================
+
+  const handleSelect = useCallback(
+    (index) => {
+      if (
+        !Number.isInteger(index) ||
+        index < 0 ||
+        index >= projects.length
+      ) {
+        return;
+      }
+
+      setCurrentIndex(index);
+    },
+    [projects.length]
+  );
+
+  // =====================================================
+  // FOCUS HANDLING
+  // =====================================================
+
+  const handleFocusCapture = useCallback(
+    () => {
+      setIsFocused(true);
+    },
+    []
+  );
+
+  const handleBlurCapture = useCallback(
+    (event) => {
+      if (
+        !event.currentTarget.contains(
+          event.relatedTarget
+        )
+      ) {
+        setIsFocused(false);
+      }
+    },
+    []
+  );
+
+  // =====================================================
+  // NO PROMOTION = NO CARD
+  // =====================================================
+  //
+  // Do not show an advertisement skeleton if there
+  // is no actual promoted project.
+  //
+  // The API request and Redux bookkeeping
+  // continue normally.
+  //
+  // =====================================================
+
+  if (
+    !hasLoaded ||
+    !currentProject
+  ) {
+    return null;
+  }
+
+  // =====================================================
+  // EXISTING CAROUSEL
+  // =====================================================
+
+  return (
+    <PromotionSpotlightCard
+      project={currentProject}
+      projects={projects}
+      currentIndex={safeIndex}
+      onPrevious={handlePrevious}
+      onNext={handleNext}
+      onSelect={handleSelect}
+      onMouseEnter={() =>
+        setIsHovered(true)
+      }
+      onMouseLeave={() =>
+        setIsHovered(false)
+      }
+      onFocusCapture={
+        handleFocusCapture
+      }
+      onBlurCapture={
+        handleBlurCapture
+      }
+    />
+  );
+}
 
 export default HomePromotionSpotlight;
