@@ -38,6 +38,7 @@ import WinterSettingToggle from "./WinterSettingToggle";
 import MusicPlayer from "./MusicPlayer";
 import MusicPlaylist from "./MusicPlaylist";
 import VolumeControl from "./VolumeControl";
+import WinterRealisticTreeScene from "./WinterRealisticTreeScene";
 
 // =========================================================
 // WINTER AUDIO
@@ -71,7 +72,7 @@ import { fireworksAudio } from "../utils/fireworksAudio";
 // │   ├── MusicPlayer
 // │   ├── VolumeControl
 // │   └── MusicPlaylist
-// └── Bottom Shaded Snowy Pines & Snowman Illustration
+// └── Bottom Realistic Christmas Tree & Snowman (with SVG fallback)
 //
 // IMPORTANT:
 //
@@ -1060,7 +1061,7 @@ function WinterSettingsSidebar({
       return;
     }
 
-    // Reserve the next 10 seconds immediately.
+    // Reserve the next 5 seconds immediately.
     const until =
       now + FIREWORK_COOLDOWN_MS;
 
@@ -2061,10 +2062,13 @@ function WinterSettingsSidebar({
           </div>
 
           {/* ============================================
-              BOTTOM SNOWY PINES & DETAILED SNOWMAN
+              REALISTIC CHRISTMAS TREE & SNOWMAN
+              Keep the original SVG as an image fallback.
           ============================================ */}
 
-          <WinterCardIllustration />
+          <WinterRealisticTreeScene
+            fallback={<WinterCardIllustration />}
+          />
         </div>
       </aside>
     </div>

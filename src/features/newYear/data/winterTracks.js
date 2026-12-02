@@ -1,3 +1,4 @@
+
 /* =========================================================
    FSOCIETY — WINTER MUSIC TRACKS
    =========================================================
@@ -11,14 +12,15 @@
    - Audio file paths
    - Track categories
    - Safe track lookup helpers
+   - MP3 and M4A support
 
    Audio location:
    public/music/winter/
 
    Public URL:
-   /music/winter/filename.mp3
-   ========================================================= */
+   /music/winter/filename.ext
 
+   ========================================================= */
 
 // =========================================================
 // WINTER TRACKS
@@ -200,6 +202,81 @@ export const WINTER_TRACKS = Object.freeze([
     enabled: true,
   }),
 
+
+  // =======================================================
+  // 8. CAROL OF THE BELLS — INSTRUMENTAL
+  // =======================================================
+
+  Object.freeze({
+    id: "carol-of-the-bells-instrumental",
+
+    title: "Carol of the Bells (Instrumental)",
+
+    artist: "Instrumental versiya",
+
+    description: "Bayramona qo‘ng‘iroqlar ohangidagi instrumental kuy.",
+
+    fileName: "carol-of-the-bells-instrumental.m4a",
+
+    audioSrc: "/music/winter/carol-of-the-bells-instrumental.m4a",
+
+    category: "christmas",
+
+    icon: "bell",
+
+    enabled: true,
+  }),
+
+
+  // =======================================================
+  // 9. DECK THE HALLS — INSTRUMENTAL
+  // =======================================================
+
+  Object.freeze({
+    id: "deck-the-halls-instrumental",
+
+    title: "Deck the Halls (Instrumental)",
+
+    artist: "Alex Oshua",
+
+    description: "Yangi yil kayfiyatidagi instrumental ijro.",
+
+    fileName: "deck-the-halls-instrumental.m4a",
+
+    audioSrc: "/music/winter/deck-the-halls-instrumental.m4a",
+
+    category: "christmas",
+
+    icon: "music",
+
+    enabled: true,
+  }),
+
+
+  // =======================================================
+  // 10. JINGLE BELLS — GUITAR COVER
+  // =======================================================
+
+  Object.freeze({
+    id: "jingle-bells-guitar-cover",
+
+    title: "Jingle Bells (Guitar Cover)",
+
+    artist: "Gitarada ijro",
+
+    description: "Mashhur bayram kuyining gitara talqini.",
+
+    fileName: "jingle-bells-guitar-cover.mp3",
+
+    audioSrc: "/music/winter/jingle-bells-guitar-cover.mp3",
+
+    category: "christmas",
+
+    icon: "music",
+
+    enabled: true,
+  }),
+
 ]);
 
 
@@ -250,7 +327,6 @@ export const getAvailableWinterTracks = () => {
 // =========================================================
 
 export const WINTER_TRACK_CATEGORIES = Object.freeze({
-
   CLASSIC: "classic",
 
   CHRISTMAS: "christmas",
@@ -258,7 +334,6 @@ export const WINTER_TRACK_CATEGORIES = Object.freeze({
   PEACEFUL: "peaceful",
 
   UZBEK: "uzbek",
-
 });
 
 
