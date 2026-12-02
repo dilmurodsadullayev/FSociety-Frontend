@@ -1,29 +1,71 @@
 
 import React, { memo } from "react";
+
 import { Link } from "react-router-dom";
+
+import { TreePine, Sparkles } from "lucide-react";
 
 import { NAV_LINKS } from "./navConfig";
 
 // =========================================================
-// FSOCIETY — DESKTOP NAVBAR LINKS
+// FSOCIETY — RESPONSIVE DESKTOP NAVBAR LINKS
 // =========================================================
 //
-//  < 1024px : MobileNavbarSidebar
-//  1024–1279 : Compact icon navigation
-//  >= 1280px : Icons + labels
+// Location:
+// src/components/navbar/NavbarLinks.jsx
 //
-// Preserves:
-// - All NAV_LINKS
-// - Active route styling
+// Breakpoints:
+//
+// < 1024px:
+// - Navigation handled by MobileNavbarSidebar
+//
+// 1024px – 1599px:
+// - Compact icon navigation
+// - Accessible labels via aria-label and title
+//
+// >= 1600px:
+// - Icons + text labels
+//
+// Community Tree:
+// - Green Christmas tree icon only
+// - No visible "Community Tree" label
+// - No duplicate links created
+//
+// Features:
+// - Original NAV_LINKS preserved
+// - Active route indication
 // - Light / Dark mode
 // - Keyboard accessibility
-// - Existing isActive prop
+// - Responsive compact sizing
+// - Reduced motion support
 //
+// =========================================================
+
+const COMMUNITY_TREE_PATH = "/community-tree";
+
+// =========================================================
+// HELPERS
+// =========================================================
+
+function normalizePath(path) {
+  if (
+    typeof path !== "string" ||
+    !path.trim()
+  ) {
+    return "/";
+  }
+
+  return path.replace(/\/+$/, "") || "/";
+}
+
+// =========================================================
+// MAIN COMPONENT
 // =========================================================
 
 function NavbarLinks({
   isActive,
   className = "",
+  onNavigate,
 }) {
   return (
     <nav
@@ -31,13 +73,16 @@ function NavbarLinks({
       className={`
         hidden lg:flex
 
-        min-w-0 shrink-0
+        max-w-full min-w-0
+        shrink-0
+
         items-center justify-center
 
-        gap-0.5 xl:gap-1
+        gap-0.5
 
-        rounded-2xl
-        border border-[#ccd7e9]/90
+        rounded-2xl border
+        border-[#ccd7e9]/90
+
         bg-[#f6f8ff]/80
 
         p-1
@@ -58,47 +103,128 @@ function NavbarLinks({
           Icon,
         } = link;
 
+        // =========================================
+        // ROUTE TYPE
+        // =========================================
+
+        const isCommunityTree =
+          normalizePath(path) ===
+          COMMUNITY_TREE_PATH;
+
+        // =========================================
+        // ACTIVE ROUTE
+        // =========================================
+
         const active =
           typeof isActive === "function"
-            ? isActive(path)
+            ? Boolean(isActive(path))
             : false;
+
+        // =========================================
+        // ICON
+        // =========================================
+
+        const LinkIcon = isCommunityTree
+          ? TreePine
+          : Icon;
+
+        const label = isCommunityTree
+          ? "Community Tree — Yangi yil archasi"
+          : text;
+
+        // =========================================
+        // LINK CLASSES
+        // =========================================
+
+        const activeClasses = isCommunityTree
+          ? `
+            border-emerald-400/50
+
+            bg-emerald-500/[0.14]
+            text-emerald-700
+
+            shadow-[inset_0_0_0_1px_rgba(16,185,129,.12)]
+
+            dark:text-emerald-300
+          `
+          : `
+            border-transparent
+
+            bg-indigo-500/[0.11]
+            text-indigo-700
+
+            shadow-[inset_0_0_0_1px_rgba(79,70,229,.16)]
+
+            dark:bg-indigo-500/15
+            dark:text-indigo-300
+          `;
+
+        const inactiveClasses = isCommunityTree
+          ? `
+            border-emerald-500/20
+
+            bg-emerald-500/[0.065]
+            text-emerald-700
+
+            hover:border-emerald-400/50
+            hover:bg-emerald-500/[0.13]
+
+            dark:text-emerald-300
+          `
+          : `
+            border-transparent
+
+            text-slate-600
+
+            hover:bg-white
+            hover:text-indigo-700
+
+            dark:text-slate-400
+
+            dark:hover:bg-white/[0.07]
+            dark:hover:text-indigo-300
+          `;
+
+        // =========================================
+        // RENDER LINK
+        // =========================================
 
         return (
           <Link
             key={path}
             to={path}
-            title={text}
-            aria-label={text}
+            onClick={onNavigate}
+            title={label}
+            aria-label={label}
             aria-current={
               active ? "page" : undefined
             }
             className={`
-              group/nav
-              relative
+              group/nav relative
 
               inline-flex
-              h-10 shrink-0
+              h-9 shrink-0
 
-              items-center
-              justify-center
+              items-center justify-center
 
-              gap-0 xl:gap-2
+              gap-0
+              min-[1600px]:gap-2
 
               whitespace-nowrap
-              rounded-xl
+
+              rounded-xl border
 
               px-2.5
-              xl:px-3
-              2xl:px-4
+              min-[1600px]:h-10
+              min-[1600px]:px-3
 
               text-[11px]
-              font-bold
-              uppercase
+              font-bold uppercase
               tracking-[0.07em]
 
               outline-none
 
-              transition-[background-color,color,box-shadow]
+              transition-[background-color,color,border-color,box-shadow]
               duration-200
 
               focus-visible:ring-2
@@ -110,85 +236,102 @@ function NavbarLinks({
 
               ${
                 active
-                  ? `
-                    bg-indigo-500/[0.11]
-                    text-indigo-700
-
-                    shadow-[inset_0_0_0_1px_rgba(79,70,229,0.16)]
-
-                    dark:bg-indigo-500/15
-                    dark:text-indigo-300
-
-                    dark:shadow-[inset_0_0_0_1px_rgba(99,102,241,0.18)]
-                  `
-                  : `
-                    text-slate-600
-
-                    hover:bg-white
-                    hover:text-indigo-700
-
-                    dark:text-slate-400
-
-                    dark:hover:bg-white/[0.07]
-                    dark:hover:text-indigo-300
-                  `
+                  ? activeClasses
+                  : inactiveClasses
               }
             `}
           >
-            {/* ICON */}
+            {/* =================================
+                ICON
+            ================================= */}
 
-            {Icon && (
-              <Icon
-                size={17}
-                strokeWidth={2}
+            {LinkIcon && (
+              <LinkIcon
+                size={
+                  isCommunityTree ? 21 : 17
+                }
+                strokeWidth={
+                  isCommunityTree ? 2.3 : 2
+                }
                 aria-hidden="true"
-                className="
+                className={`
                   shrink-0
 
                   transition-transform
                   duration-200
 
-                  group-hover/nav:scale-105
+                  group-hover/nav:scale-110
 
                   motion-reduce:transform-none
+
+                  ${
+                    isCommunityTree
+                      ? "drop-shadow-[0_0_5px_rgba(16,185,129,.3)]"
+                      : ""
+                  }
+                `}
+              />
+            )}
+
+            {/* =================================
+                GOLD SPARKLE FOR TREE
+            ================================= */}
+
+            {isCommunityTree && (
+              <Sparkles
+                size={9}
+                strokeWidth={2}
+                aria-hidden="true"
+                className="
+                  absolute
+                  -right-0.5 -top-0.5
+
+                  text-amber-500
+                  dark:text-amber-300
                 "
               />
             )}
 
-            {/* LABEL
-                Hide labels on compact desktops.
-                Keep aria-label on the Link.
-            */}
+            {/* =================================
+                NORMAL NAVIGATION LABELS
+            ================================= */}
 
-            <span
-              className="
-                hidden xl:inline
+            {!isCommunityTree && (
+              <span
+                className="
+                  hidden
+                  min-[1600px]:inline
 
-                font-semibold
-                leading-none
-              "
-            >
-              {text}
-            </span>
+                  font-semibold
+                  leading-none
+                "
+              >
+                {text}
+              </span>
+            )}
 
-            {/* ACTIVE INDICATOR */}
+            {/* =================================
+                ACTIVE INDICATOR
+            ================================= */}
 
             {active && (
               <span
                 aria-hidden="true"
-                className="
-                  absolute
-                  bottom-[3px]
+                className={`
+                  absolute bottom-[2px]
                   left-1/2
 
                   h-[2px] w-4
                   -translate-x-1/2
 
                   rounded-full
-                  bg-indigo-500
 
-                  dark:bg-indigo-400
-                "
+                  ${
+                    isCommunityTree
+                      ? "bg-emerald-500 dark:bg-emerald-300"
+                      : "bg-indigo-500 dark:bg-indigo-400"
+                  }
+                `}
               />
             )}
           </Link>
@@ -197,5 +340,9 @@ function NavbarLinks({
     </nav>
   );
 }
+
+// =========================================================
+// EXPORT
+// =========================================================
 
 export default memo(NavbarLinks);

@@ -19,6 +19,7 @@ import {
 } from "react-router-dom";
 
 import {
+  Gift,
   TreePine,
 } from "lucide-react";
 
@@ -30,9 +31,7 @@ import NavbarBrand from "./navbar/NavbarBrand";
 
 import NavbarLinks from "./navbar/NavbarLinks";
 
-import CommunityTreeNavLink, {
-  COMMUNITY_TREE_PATH,
-} from "./navbar/CommunityTreeNavLink";
+import CommunityTreeNavLink from "./navbar/CommunityTreeNavLink";
 
 import NavbarActions from "./navbar/NavbarActions";
 
@@ -78,33 +77,42 @@ import {
 // ├── ChristmasLights
 // ├── NavbarBrand
 // ├── NavbarLinks
-// ├── CommunityTreeNavLink (desktop)
+// ├── CommunityTreeNavLink
 // ├── NavbarActions
 // │   ├── NavbarCoin
+// │   ├── NavbarEventGiftButton
 // │   ├── ThemeToggle
 // │   ├── WinterExperienceButton
 // │   ├── NotificationDropdown
 // │   └── NavbarUserMenu
+// │       └── NavbarFramedAvatar
+// │           ├── User Avatar
+// │           └── Equipped Profile Frame
 // │
 // ├── MobileNavbarSidebar
-// │   └── Community Tree navigation
+// │   └── Community Tree + Events
 // │
 // └── WinterSettingsSidebar
 //
 // Features:
 //
 // - Responsive navbar
-// - Community Tree desktop/mobile link
+// - Mobile navigation below 1024px
+// - Compact desktop links from 1024px
+// - Full desktop labels from 1600px
+// - FCoin icon visible on logged-in phones
+// - FCoin balance from 640px
+// - User avatar visible on all logged-in devices
+// - Equipped avatar frame support
+// - Community Tree green icon
 // - No duplicate navigation items
 // - Light / Dark mode
-// - FSociety / Fix Society brand
-// - Mr. Robot-inspired logo glitch
-// - Compact FCoin balance
+// - FSociety brand and glitch
 // - Notifications
 // - User dropdown
-// - Mobile navigation sidebar
+// - Universal seasonal event navigation
 // - Winter Experience sidebar
-// - Christmas lights decoration
+// - Christmas lights
 // - Protected logout
 // - Route-aware active navigation
 // - Outside click handling
@@ -112,6 +120,17 @@ import {
 // - Keyboard accessibility
 //
 // =========================================================
+
+
+// =========================================================
+// RESPONSIVE NAVIGATION CONSTANTS
+// =========================================================
+
+const COMMUNITY_TREE_PATH =
+  "/community-tree";
+
+const DESKTOP_NAV_MEDIA_QUERY =
+  "(min-width: 1024px)";
 
 
 // =========================================================
@@ -137,7 +156,7 @@ const normalizePath = (path) => {
 // COMMUNITY TREE NAVIGATION
 // =========================================================
 //
-// MobileNavbarSidebar expects navigation items with:
+// MobileNavbarSidebar expects navigation items:
 //
 // {
 //   path: string,
@@ -145,30 +164,44 @@ const normalizePath = (path) => {
 //   Icon: React component
 // }
 //
-// Preserve NAV_LINKS from navConfig.
+// Preserve all NAV_LINKS.
 //
-// If Community Tree already exists in navConfig,
-// do not create a duplicate.
+// Community Tree and Events are added only
+// if they do not already exist in navConfig.
 //
 // =========================================================
 
-const hasCommunityTreeLink = NAV_LINKS.some(
-  (item) =>
-    normalizePath(item.path) ===
-    COMMUNITY_TREE_PATH
-);
+const hasCommunityTreeLink =
+  NAV_LINKS.some(
+    (item) =>
+      normalizePath(item.path) ===
+      COMMUNITY_TREE_PATH
+  );
 
-const mobileNavLinks = hasCommunityTreeLink
-  ? NAV_LINKS
-  : [
-      ...NAV_LINKS,
 
-      {
-        path: COMMUNITY_TREE_PATH,
-        text: "Community Tree",
-        Icon: TreePine,
-      },
-    ];
+const mobileNavLinks = [
+  ...NAV_LINKS,
+
+  ...[
+    {
+      path: COMMUNITY_TREE_PATH,
+      text: "Community Tree",
+      Icon: TreePine,
+    },
+    {
+      path: "/events",
+      text: "Bayramlar va sovg‘alar",
+      Icon: Gift,
+    },
+  ].filter(
+    (extra) =>
+      !NAV_LINKS.some(
+        (link) =>
+          normalizePath(link.path) ===
+          normalizePath(extra.path)
+      )
+  ),
+];
 
 
 // =========================================================
@@ -256,6 +289,17 @@ function Navbar() {
   // =====================================================
   // USER AVATAR
   // =====================================================
+  //
+  // Resolve the currently authenticated user's image.
+  //
+  // NavbarActions passes this URL to NavbarUserMenu.
+  //
+  // NavbarUserMenu uses NavbarFramedAvatar, which
+  // renders the avatar plus the equipped frame.
+  //
+  // Never hide that avatar with a generic CSS selector.
+  //
+  // =====================================================
 
   const avatarUrl = useMemo(
     () => getUserAvatarUrl(user),
@@ -271,6 +315,7 @@ function Navbar() {
     location.pathname
   );
 
+
   const isActive = useCallback(
     (path) => {
       const targetPath =
@@ -280,7 +325,9 @@ function Navbar() {
         return currentPath === "/";
       }
 
-      // Direct or nested route
+      // =================================================
+      // DIRECT / NESTED ROUTE
+      // =================================================
 
       if (
         currentPath === targetPath ||
@@ -292,7 +339,7 @@ function Navbar() {
       }
 
       // =================================================
-      // PROJECT DETAIL ROUTE
+      // PROJECT DETAIL ROUTES
       // =================================================
 
       if (targetPath === "/projects") {
@@ -329,8 +376,7 @@ function Navbar() {
         );
       }
 
-      // Community Tree requires no special condition:
-      // direct/nested route matching already handles it.
+      // Community Tree uses direct / nested matching.
 
       return false;
     },
@@ -403,7 +449,7 @@ function Navbar() {
       }
 
       // =================================================
-      // NOTIFICATION DROPDOWN
+      // NOTIFICATIONS
       // =================================================
 
       if (
@@ -458,7 +504,7 @@ function Navbar() {
 
 
   // =====================================================
-  // CLOSE MENUS WHEN AUTH CHANGES
+  // CLOSE MENUS ON AUTH CHANGE
   // =====================================================
 
   useEffect(() => {
@@ -469,6 +515,50 @@ function Navbar() {
     isLoggedIn,
     closeAllMenus,
   ]);
+
+
+  // =====================================================
+  // CLOSE MOBILE SIDEBAR ON DESKTOP RESIZE
+  // =====================================================
+  //
+  // If a mobile user rotates the device or resizes
+  // the browser to desktop width, close the mobile
+  // sidebar so page scrolling is restored.
+  //
+  // =====================================================
+
+  useEffect(() => {
+    if (
+      typeof window === "undefined" ||
+      typeof window.matchMedia !== "function"
+    ) {
+      return undefined;
+    }
+
+    const mediaQuery = window.matchMedia(
+      DESKTOP_NAV_MEDIA_QUERY
+    );
+
+    const handleDesktopResize = () => {
+      if (mediaQuery.matches) {
+        setIsMobileMenuOpen(false);
+      }
+    };
+
+    handleDesktopResize();
+
+    mediaQuery.addEventListener?.(
+      "change",
+      handleDesktopResize
+    );
+
+    return () => {
+      mediaQuery.removeEventListener?.(
+        "change",
+        handleDesktopResize
+      );
+    };
+  }, []);
 
 
   // =====================================================
@@ -489,14 +579,12 @@ function Navbar() {
         await AuthService.userLogout();
 
       } catch {
-        // Logout API may fail due to a network
-        // issue. Do not leave the frontend
-        // showing the previous authenticated
-        // session.
+        // Logout API may fail because of a network
+        // issue. Do not keep a stale authenticated
+        // session visible in the frontend.
         //
-        // Do not log full Axios errors,
-        // because request configuration
-        // may contain sensitive information.
+        // Do not log complete Axios errors,
+        // because they may contain private data.
 
       } finally {
         dispatch(logoutUser());
@@ -598,6 +686,86 @@ function Navbar() {
         "
       >
         {/* ======================================
+            RESPONSIVE NAVBAR SAFETY RULES
+        ====================================== */}
+
+        <style>{`
+          /*
+            Save room for action buttons while
+            preserving the FSociety logo.
+          */
+
+          @media (max-width: 1439px) {
+            .fs-navbar-brand > div:last-child {
+              display: none !important;
+            }
+          }
+
+          /*
+            Keep desktop navigation compact between
+            1024 and 1599px, without hiding its
+            active route indicator.
+          */
+
+          @media (min-width: 1024px) and (max-width: 1599px) {
+            .fs-navbar-links a > span:not([aria-hidden]) {
+              display: none !important;
+            }
+          }
+
+          /*
+            IMPORTANT AVATAR FIX
+
+            NavbarFramedAvatar renders:
+            <span role="img"> ... </span>
+
+            Previous CSS hid every direct span inside
+            the user-menu button, including the avatar.
+
+            Hide only the separate username span.
+            Never hide span[role="img"].
+          */
+
+          @media (max-width: 1279px) {
+            .fs-navbar-actions button[aria-label="Foydalanuvchi menyusi"] > span:not([role="img"]) {
+              display: none !important;
+            }
+          }
+
+          /*
+            Very small phones need FCoin, user avatar,
+            notifications and hamburger to fit.
+
+            Reduce spacing and hide only the chevron.
+            The avatar and equipped frame stay visible.
+          */
+
+          @media (max-width: 639px) {
+            .fs-navbar-actions button[aria-label="Foydalanuvchi menyusi"] {
+              gap: 0.25rem;
+              padding-right: 0.25rem;
+            }
+
+            .fs-navbar-actions button[aria-label="Foydalanuvchi menyusi"] > svg {
+              display: none !important;
+            }
+          }
+
+          /*
+            Explicit protection for the framed avatar.
+
+            Keep the outer avatar span visible, including
+            its inner picture and decorative frame.
+          */
+
+          .fs-navbar-actions button[aria-label="Foydalanuvchi menyusi"] > span[role="img"] {
+            display: inline-flex !important;
+            visibility: visible !important;
+          }
+        `}</style>
+
+
+        {/* ======================================
             CHRISTMAS LIGHTS
         ====================================== */}
 
@@ -614,7 +782,6 @@ function Navbar() {
             pointer-events-none
 
             absolute inset-x-0 bottom-0
-
             z-[3]
 
             h-px
@@ -635,15 +802,14 @@ function Navbar() {
 
         <div
           className="
-            relative
-            z-[2]
-
+            relative z-[2]
             mx-auto
 
-            w-full
-            max-w-[1600px]
+            w-full max-w-[1600px]
 
-            px-3
+            px-2
+            min-[390px]:px-3
+
             sm:px-5
             lg:px-5
             xl:px-6
@@ -657,28 +823,40 @@ function Navbar() {
             className="
               flex
               min-h-[66px]
+
               w-full min-w-0
 
               items-center
               justify-between
 
-              gap-2
+              gap-0.5
               pt-1.5
 
+              min-[390px]:gap-1.5
+
               sm:min-h-[72px]
-              sm:gap-3
+              sm:gap-2
               sm:pt-2
 
               lg:min-h-[74px]
+              lg:gap-2
 
-              xl:gap-4
+              xl:gap-3
+              2xl:gap-4
             "
           >
             {/* ================================
                 BRAND
             ================================ */}
 
-            <NavbarBrand />
+            <NavbarBrand
+              className="
+                fs-navbar-brand
+
+                mr-auto
+                lg:mr-0
+              "
+            />
 
 
             {/* ================================
@@ -687,96 +865,124 @@ function Navbar() {
 
             <NavbarLinks
               isActive={isActive}
+              onNavigate={closeAllMenus}
+              className="fs-navbar-links"
             />
 
 
             {/* ================================
-                COMMUNITY TREE — DESKTOP
+                COMMUNITY TREE
             ================================ */}
+            {/*
+              The tree is already available inside
+              the mobile navigation below 1024px.
 
-            {!hasCommunityTreeLink && (
-              <div
-                className="
-                  hidden
-                  shrink-0
-                  lg:block
-                "
-              >
-                <CommunityTreeNavLink
-                  variant="compact"
-                />
-              </div>
-            )}
+              Keep this green tree shortcut from
+              520px upward.
+
+              If NAV_LINKS already contains the
+              tree, NavbarLinks handles it on
+              desktop and this duplicate is hidden.
+            */}
+
+            <div
+              className={`
+                hidden
+                min-[520px]:flex
+
+                shrink-0
+                items-center
+
+                ${hasCommunityTreeLink ? "lg:hidden" : ""}
+              `}
+            >
+              <CommunityTreeNavLink
+                isActive={isActive}
+                onNavigate={closeAllMenus}
+              />
+            </div>
 
 
             {/* ================================
                 RIGHT ACTIONS
             ================================ */}
 
-            <NavbarActions
-              // AUTH
+            <div
+              className="
+                fs-navbar-actions
 
-              isLoggedIn={isLoggedIn}
+                ml-auto
+                min-w-0
+                shrink-0
 
-              user={user}
+                lg:ml-0
+              "
+            >
+              <NavbarActions
+                // AUTH
 
-              avatarUrl={avatarUrl}
+                isLoggedIn={isLoggedIn}
 
+                user={user}
 
-              // USER MENU
-
-              openUserMenu={openUserMenu}
-
-              setOpenUserMenu={
-                setOpenUserMenu
-              }
-
-              userMenuRef={userMenuRef}
-
-
-              // NOTIFICATIONS
-
-              openNotifications={
-                openNotifications
-              }
-
-              setOpenNotifications={
-                setOpenNotifications
-              }
-
-              notificationsRef={
-                notificationsRef
-              }
+                avatarUrl={avatarUrl}
 
 
-              // WINTER EXPERIENCE
+                // USER MENU
 
-              winterSettingsOpen={
-                isWinterSettingsOpen
-              }
+                openUserMenu={openUserMenu}
 
-              toggleWinterSettings={
-                toggleWinterSettings
-              }
+                setOpenUserMenu={
+                  setOpenUserMenu
+                }
 
-
-              // MOBILE SIDEBAR
-
-              isMobileMenuOpen={
-                isMobileMenuOpen
-              }
-
-              toggleMobileMenu={
-                toggleMobileMenu
-              }
+                userMenuRef={userMenuRef}
 
 
-              // LOGOUT
+                // NOTIFICATIONS
 
-              handleLogout={
-                handleLogout
-              }
-            />
+                openNotifications={
+                  openNotifications
+                }
+
+                setOpenNotifications={
+                  setOpenNotifications
+                }
+
+                notificationsRef={
+                  notificationsRef
+                }
+
+
+                // WINTER EXPERIENCE
+
+                winterSettingsOpen={
+                  isWinterSettingsOpen
+                }
+
+                toggleWinterSettings={
+                  toggleWinterSettings
+                }
+
+
+                // MOBILE SIDEBAR
+
+                isMobileMenuOpen={
+                  isMobileMenuOpen
+                }
+
+                toggleMobileMenu={
+                  toggleMobileMenu
+                }
+
+
+                // LOGOUT
+
+                handleLogout={
+                  handleLogout
+                }
+              />
+            </div>
           </div>
         </div>
       </header>
