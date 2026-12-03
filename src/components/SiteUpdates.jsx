@@ -1,3 +1,4 @@
+// src/components/SiteUpdates.jsx
 
 import React, {
     memo,
@@ -21,13 +22,11 @@ import {
 
 import {
     AlertTriangle,
-    ArrowRight,
     ChevronDown,
     History,
     Loader2,
     Newspaper,
     RefreshCw,
-    ShieldCheck,
 } from "lucide-react";
 
 // =========================================================
@@ -56,12 +55,58 @@ import {
 import SiteUpdateCard from "./siteUpdates/SiteUpdateCard";
 
 // =========================================================
+// SHARED HOME STYLES
+// =========================================================
+
+import homeStyles from "./home/main/homeStyles";
+
+// =========================================================
+// FSOCIETY — COMPACT SITE UPDATES
+// =========================================================
+//
+// Features:
+//
+// - Compact section header
+// - Original gradient title
+// - Original section description
+// - Shared Home background
+// - Hero-aligned horizontal spacing
+// - Reduced vertical spacing
+// - Featured update
+// - Recent updates dropdown
+// - Nested update accordion
+// - Like / Unlike
+// - Redux integration
+// - Loading skeleton
+// - Error and retry
+// - Background refresh
+// - Duplicate like request protection
+// - Stale response protection
+// - Dark / Light mode
+// - Responsive design
+// - Reduced motion support
+//
+// Removed:
+//
+// - Changelog system badge
+// - System Updates status card
+// - Independent section gradient
+// - Decorative grid background
+// - Decorative glow effects
+// - Decorative footer
+// - Excessive padding and margins
+//
+// =========================================================
+
+// =========================================================
 // CONSTANTS
 // =========================================================
 
 const UPDATES_LIMIT = 5;
 
 const EMPTY_ARRAY = [];
+
+const EMPTY_STATE = {};
 
 const ACCORDION_TRANSITION = {
     duration: 0.25,
@@ -76,17 +121,19 @@ const PANEL_CLASS = `
     relative
     min-w-0
     overflow-hidden
-    rounded-[22px]
+
+    rounded-2xl
     border
-    border-slate-200
-    bg-white/95
-    shadow-[0_12px_40px_rgba(15,23,42,0.045)]
 
-    sm:rounded-[26px]
+    border-[#dfe6f1]
+    bg-[#f8faff]
 
-    dark:border-white/[0.09]
-    dark:bg-[#0d131e]/95
-    dark:shadow-[0_20px_60px_rgba(0,0,0,0.20)]
+    shadow-[0_8px_24px_rgba(15,23,42,0.035)]
+
+    dark:border-white/[0.08]
+    dark:bg-white/[0.025]
+
+    dark:shadow-none
 `;
 
 const TEXT_MUTED_CLASS = `
@@ -94,8 +141,16 @@ const TEXT_MUTED_CLASS = `
     dark:text-slate-400
 `;
 
+const SKELETON_CLASS = `
+    rounded-lg
+
+    bg-slate-200/90
+
+    dark:bg-white/[0.08]
+`;
+
 // =========================================================
-// HELPERS
+// HELPERS — VALID ID
 // =========================================================
 
 const hasValidId = (value) =>
@@ -103,10 +158,18 @@ const hasValidId = (value) =>
     value !== undefined &&
     String(value).trim() !== "";
 
+// =========================================================
+// HELPERS — COMPARE IDS
+// =========================================================
+
 const sameId = (first, second) =>
     hasValidId(first) &&
     hasValidId(second) &&
     String(first) === String(second);
+
+// =========================================================
+// HELPERS — NORMALIZE ERROR
+// =========================================================
 
 const getErrorMessage = (
     error,
@@ -117,12 +180,24 @@ const getErrorMessage = (
         error?.response?.data;
 
     const values = [
-        typeof data === "string" ? data : null,
+        typeof error === "string"
+            ? error
+            : null,
+
+        typeof data === "string"
+            ? data
+            : null,
+
         data?.detail,
+
         data?.error,
+
         data?.message,
+
         data?.non_field_errors,
+
         error?.error,
+
         error?.message,
     ];
 
@@ -138,7 +213,10 @@ const getErrorMessage = (
             return value.trim();
         }
 
-        if (Array.isArray(value) && value.length) {
+        if (
+            Array.isArray(value) &&
+            value.length
+        ) {
             const first = value.find(
                 (item) =>
                     typeof item === "string" &&
@@ -146,7 +224,9 @@ const getErrorMessage = (
             );
 
             if (first) {
-                return first.trim();
+                return /<html|<!doctype/i.test(first)
+                    ? fallback
+                    : first.trim();
             }
         }
     }
@@ -154,13 +234,138 @@ const getErrorMessage = (
     return fallback;
 };
 
-const getSafeCount = (value, minimum = 0) => {
+// =========================================================
+// HELPERS — SAFE COUNT
+// =========================================================
+
+const getSafeCount = (
+    value,
+    minimum = 0
+) => {
+    if (
+        value === null ||
+        value === undefined ||
+        typeof value === "boolean" ||
+        (
+            typeof value === "string" &&
+            !value.trim()
+        )
+    ) {
+        return minimum;
+    }
+
     const count = Number(value);
 
     return Number.isFinite(count)
-        ? Math.max(minimum, Math.floor(count))
+        ? Math.max(
+            minimum,
+            Math.floor(count)
+        )
         : minimum;
 };
+
+// =========================================================
+// SECTION HEADER
+// =========================================================
+//
+// Keep the original title and description.
+//
+// Remove:
+// - Changelog badge
+// - System status card
+// - Large margins
+//
+// =========================================================
+
+const UpdatesHeader = memo(
+    function UpdatesHeader() {
+        return (
+            <header
+                className="
+                    w-full
+                    min-w-0
+
+                    mb-3
+
+                    sm:mb-4
+                "
+            >
+                {/* =====================================
+                    SECTION TITLE
+                ===================================== */}
+
+                <h2
+                    id="fsociety-updates-title"
+
+                    className="
+                        min-w-0
+
+                        break-words
+
+                        text-xl
+                        font-black
+
+                        leading-tight
+                        tracking-[-0.035em]
+
+                        text-slate-900
+
+                        sm:text-2xl
+                        lg:text-[28px]
+
+                        dark:text-white
+                    "
+                >
+                    Saytda{" "}
+
+                    <span
+                        className="
+                            bg-gradient-to-r
+
+                            from-cyan-600
+                            via-indigo-600
+                            to-fuchsia-600
+
+                            bg-clip-text
+                            text-transparent
+
+                            dark:from-cyan-300
+                            dark:via-indigo-300
+                            dark:to-fuchsia-300
+                        "
+                    >
+                        nimalar o‘zgardi?
+                    </span>
+                </h2>
+
+                {/* =====================================
+                    SECTION DESCRIPTION
+                ===================================== */}
+
+                <p
+                    className={`
+                        mt-1.5
+
+                        min-w-0
+                        max-w-3xl
+
+                        text-xs
+                        leading-5
+
+                        sm:text-sm
+                        sm:leading-6
+
+                        ${TEXT_MUTED_CLASS}
+                    `}
+                >
+                    Yangi imkoniyatlar, tuzatilgan
+                    xatolar, xavfsizlik yangilanishlari
+                    va platformadagi muhim o‘zgarishlar.
+                </p>
+            </header>
+        );
+    }
+);
 
 // =========================================================
 // SKELETON BLOCK
@@ -171,11 +376,9 @@ const SkeletonBlock = ({
 }) => (
     <div
         aria-hidden="true"
-        className={`
-            rounded-lg
-            bg-slate-200/90
 
-            dark:bg-white/[0.08]
+        className={`
+            ${SKELETON_CLASS}
 
             ${className}
         `}
@@ -186,420 +389,575 @@ const SkeletonBlock = ({
 // LOADING SKELETON
 // =========================================================
 
-const UpdatesSkeleton = memo(function UpdatesSkeleton() {
-    return (
-        <div
-            role="status"
-            aria-label="Yangiliklar yuklanmoqda"
-            className="
-                animate-pulse
-                space-y-4
-
-                motion-reduce:animate-none
-            "
-        >
-            <span className="sr-only">
-                Saytdagi yangiliklar yuklanmoqda.
-            </span>
-
-            {/* FEATURED UPDATE */}
-
+const UpdatesSkeleton = memo(
+    function UpdatesSkeleton() {
+        return (
             <div
-                className={`
-                    ${PANEL_CLASS}
+                role="status"
 
-                    p-4
-                    sm:p-6
-                `}
+                aria-label="Yangiliklar yuklanmoqda"
+
+                className="
+                    min-w-0
+
+                    animate-pulse
+                    space-y-3
+
+                    motion-reduce:animate-none
+                "
             >
-                <div className="flex items-start gap-4">
-                    <SkeletonBlock
-                        className="
-                            h-12
-                            w-12
-                            shrink-0
-                            rounded-2xl
-                        "
-                    />
+                <span className="sr-only">
+                    Saytdagi yangiliklar yuklanmoqda.
+                </span>
 
-                    <div className="min-w-0 flex-1">
+                {/* =====================================
+                    FEATURED UPDATE SKELETON
+                ===================================== */}
+
+                <div
+                    className={`
+                        ${PANEL_CLASS}
+
+                        p-3.5
+                        sm:p-4
+                    `}
+                >
+                    <div
+                        className="
+                            flex
+                            min-w-0
+
+                            items-start
+                            gap-3
+                        "
+                    >
+                        {/* ICON */}
+
+                        <SkeletonBlock
+                            className="
+                                h-11
+                                w-11
+
+                                shrink-0
+
+                                rounded-xl
+                            "
+                        />
+
+                        {/* CONTENT */}
+
+                        <div className="min-w-0 flex-1">
+
+                            <div
+                                className="
+                                    flex
+                                    flex-wrap
+                                    items-center
+                                    gap-2
+                                "
+                            >
+                                <SkeletonBlock
+                                    className="
+                                        h-2.5
+                                        w-24
+                                        max-w-full
+
+                                        rounded-full
+                                    "
+                                />
+
+                                <SkeletonBlock
+                                    className="
+                                        h-4
+                                        w-12
+                                    "
+                                />
+
+                                <SkeletonBlock
+                                    className="
+                                        h-4
+                                        w-16
+                                    "
+                                />
+                            </div>
+
+                            {/* TITLE */}
+
+                            <SkeletonBlock
+                                className="
+                                    mt-3
+
+                                    h-4
+                                    w-2/3
+
+                                    rounded-lg
+                                "
+                            />
+
+                            {/* DESCRIPTION */}
+
+                            <SkeletonBlock
+                                className="
+                                    mt-2.5
+
+                                    h-3
+                                    w-[85%]
+
+                                    rounded-full
+                                "
+                            />
+
+                            <SkeletonBlock
+                                className="
+                                    mt-2
+
+                                    h-3
+                                    w-1/2
+
+                                    rounded-full
+                                "
+                            />
+                        </div>
+
+                        {/* FEATURED BADGE */}
+
+                        <SkeletonBlock
+                            className="
+                                hidden
+
+                                h-6
+                                w-16
+
+                                shrink-0
+
+                                rounded-full
+
+                                sm:block
+                            "
+                        />
+                    </div>
+
+                    {/* =================================
+                        FEATURED FOOTER
+                    ================================= */}
+
+                    <div
+                        className={`
+                            mt-4
+
+                            flex
+                            flex-wrap
+
+                            items-center
+                            justify-between
+
+                            gap-3
+
+                            border-t
+
+                            pt-3
+
+                            ${homeStyles.divider}
+                        `}
+                    >
                         <SkeletonBlock
                             className="
                                 h-3
                                 w-28
-                                max-w-full
+
                                 rounded-full
                             "
                         />
 
                         <SkeletonBlock
                             className="
-                                mt-3
-                                h-5
-                                w-2/3
+                                h-8
+                                w-14
+
+                                rounded-xl
+                            "
+                        />
+                    </div>
+                </div>
+
+                {/* =====================================
+                    MORE UPDATES SKELETON
+                ===================================== */}
+
+                <div
+                    className={`
+                        ${PANEL_CLASS}
+
+                        p-3
+                        sm:p-3.5
+                    `}
+                >
+                    <div
+                        className="
+                            flex
+                            min-w-0
+
+                            items-center
+                            gap-3
+                        "
+                    >
+                        <SkeletonBlock
+                            className="
+                                h-9
+                                w-9
+
+                                shrink-0
+
+                                rounded-xl
+                            "
+                        />
+
+                        <div
+                            className="
+                                min-w-0
+                                flex-1
+
+                                space-y-2
+                            "
+                        >
+                            <SkeletonBlock
+                                className="
+                                    h-3
+                                    w-32
+                                    max-w-full
+
+                                    rounded-full
+                                "
+                            />
+
+                            <SkeletonBlock
+                                className="
+                                    h-2.5
+                                    w-24
+                                    max-w-full
+
+                                    rounded-full
+                                "
+                            />
+                        </div>
+
+                        <SkeletonBlock
+                            className="
+                                h-8
+                                w-8
+
+                                shrink-0
+
                                 rounded-lg
                             "
                         />
                     </div>
-
-                    <SkeletonBlock
-                        className="
-                            hidden
-                            h-8
-                            w-20
-                            rounded-full
-                            sm:block
-                        "
-                    />
-                </div>
-
-                <div className="mt-6 space-y-3">
-                    <SkeletonBlock
-                        className="h-3 w-[95%] rounded-full"
-                    />
-
-                    <SkeletonBlock
-                        className="h-3 w-[82%] rounded-full"
-                    />
-
-                    <SkeletonBlock
-                        className="h-3 w-[69%] rounded-full"
-                    />
-                </div>
-
-                <div
-                    className="
-                        mt-6
-                        flex
-                        flex-wrap
-                        items-center
-                        justify-between
-                        gap-3
-
-                        border-t
-                        border-slate-200
-
-                        pt-5
-
-                        dark:border-white/[0.08]
-                    "
-                >
-                    <SkeletonBlock
-                        className="h-9 w-28 rounded-xl"
-                    />
-
-                    <SkeletonBlock
-                        className="h-9 w-24 rounded-xl"
-                    />
                 </div>
             </div>
-
-            {/* MORE UPDATES */}
-
-            <div
-                className={`
-                    ${PANEL_CLASS}
-
-                    p-5
-                `}
-            >
-                <div className="flex items-center gap-3">
-                    <SkeletonBlock
-                        className="
-                            h-10
-                            w-10
-                            shrink-0
-                            rounded-xl
-                        "
-                    />
-
-                    <div className="flex-1 space-y-2">
-                        <SkeletonBlock
-                            className="
-                                h-3.5
-                                w-40
-                                max-w-full
-                                rounded-full
-                            "
-                        />
-
-                        <SkeletonBlock
-                            className="
-                                h-2.5
-                                w-24
-                                max-w-full
-                                rounded-full
-                            "
-                        />
-                    </div>
-
-                    <SkeletonBlock
-                        className="h-9 w-9 rounded-xl"
-                    />
-                </div>
-            </div>
-        </div>
-    );
-});
+        );
+    }
+);
 
 // =========================================================
 // ERROR STATE
 // =========================================================
 
-const UpdatesError = memo(function UpdatesError({
-    message,
-    onRetry,
-    isLoading = false,
-}) {
-    return (
-        <div
-            role="alert"
-            className="
-                rounded-[24px]
-                border
-                border-rose-200
-
-                bg-rose-50/80
-
-                px-5
-                py-9
-                text-center
-
-                sm:px-8
-                sm:py-11
-
-                dark:border-rose-400/20
-                dark:bg-rose-400/[0.055]
-            "
-        >
+const UpdatesError = memo(
+    function UpdatesError({
+        message,
+        onRetry,
+        isLoading = false,
+    }) {
+        return (
             <div
+                role="alert"
+
                 className="
-                    mx-auto
-
-                    grid
-                    h-14
-                    w-14
-
-                    place-items-center
+                    min-w-0
 
                     rounded-2xl
 
                     border
                     border-rose-200
 
-                    bg-rose-100
+                    bg-rose-50/80
 
-                    text-rose-700
+                    px-4
+                    py-5
+
+                    text-center
+
+                    sm:px-6
+                    sm:py-6
 
                     dark:border-rose-400/20
-                    dark:bg-rose-400/[0.10]
-                    dark:text-rose-300
+                    dark:bg-rose-400/[0.055]
                 "
             >
-                <AlertTriangle
-                    size={25}
-                    strokeWidth={1.8}
-                    aria-hidden="true"
-                />
-            </div>
+                {/* =====================================
+                    ERROR ICON
+                ===================================== */}
 
-            <h3
-                className="
-                    mt-5
-                    text-lg
-                    font-black
-                    tracking-tight
+                <div
+                    className="
+                        mx-auto
 
-                    text-slate-900
+                        grid
+                        h-11
+                        w-11
 
-                    dark:text-white
-                "
-            >
-                Yangiliklarni yuklab bo‘lmadi
-            </h3>
+                        place-items-center
 
-            <p
-                className="
-                    mx-auto
-                    mt-3
-                    max-w-lg
+                        rounded-xl
 
-                    break-words
+                        border
+                        border-rose-200
 
-                    text-sm
-                    leading-6
+                        bg-rose-100
+                        text-rose-700
 
-                    text-slate-600
+                        dark:border-rose-400/20
+                        dark:bg-rose-400/[0.10]
+                        dark:text-rose-300
+                    "
+                >
+                    <AlertTriangle
+                        size={21}
+                        strokeWidth={1.8}
+                        aria-hidden="true"
+                    />
+                </div>
 
-                    dark:text-slate-300
-                "
-            >
-                {message ||
-                    "Server bilan bog‘lanishda xatolik yuz berdi."}
-            </p>
+                {/* =====================================
+                    ERROR TITLE
+                ===================================== */}
 
-            <button
-                type="button"
-                onClick={onRetry}
+                <h3
+                    className="
+                        mt-3
 
-                disabled={
-                    isLoading ||
-                    typeof onRetry !== "function"
-                }
+                        text-sm
+                        font-black
 
-                className="
-                    mt-6
+                        tracking-tight
 
-                    inline-flex
-                    min-h-11
+                        text-slate-900
 
-                    items-center
-                    justify-center
-                    gap-2
+                        dark:text-white
+                    "
+                >
+                    Yangiliklarni yuklab bo‘lmadi
+                </h3>
 
-                    rounded-xl
+                {/* =====================================
+                    ERROR DESCRIPTION
+                ===================================== */}
 
-                    border
-                    border-rose-300
+                <p
+                    className="
+                        mx-auto
+                        mt-2
+                        max-w-lg
 
-                    bg-white
+                        break-words
 
-                    px-5
-                    py-2.5
+                        text-xs
+                        leading-5
 
-                    text-xs
-                    font-black
+                        text-slate-600
 
-                    text-rose-800
+                        dark:text-slate-300
+                    "
+                >
+                    {message ||
+                        "Server bilan bog‘lanishda xatolik yuz berdi."}
+                </p>
 
-                    transition-colors
+                {/* =====================================
+                    RETRY BUTTON
+                ===================================== */}
 
-                    hover:bg-rose-100
+                <button
+                    type="button"
 
-                    focus-visible:outline-none
-                    focus-visible:ring-2
-                    focus-visible:ring-rose-500
+                    onClick={onRetry}
 
-                    disabled:cursor-not-allowed
-                    disabled:opacity-50
-
-                    dark:border-rose-400/25
-                    dark:bg-rose-400/[0.09]
-                    dark:text-rose-300
-
-                    dark:hover:bg-rose-400/[0.14]
-                "
-            >
-                <RefreshCw
-                    size={15}
-                    aria-hidden="true"
-
-                    className={
-                        isLoading
-                            ? "animate-spin motion-reduce:animate-none"
-                            : ""
+                    disabled={
+                        isLoading ||
+                        typeof onRetry !== "function"
                     }
-                />
 
-                Qayta urinish
-            </button>
-        </div>
-    );
-});
+                    className="
+                        mt-4
+
+                        inline-flex
+                        min-h-9
+
+                        items-center
+                        justify-center
+                        gap-2
+
+                        rounded-xl
+
+                        border
+                        border-rose-300
+
+                        bg-white
+
+                        px-3
+                        py-2
+
+                        text-xs
+                        font-black
+
+                        text-rose-800
+
+                        transition-colors
+
+                        hover:bg-rose-100
+
+                        focus-visible:outline-none
+                        focus-visible:ring-2
+                        focus-visible:ring-rose-500
+
+                        disabled:cursor-not-allowed
+                        disabled:opacity-50
+
+                        dark:border-rose-400/25
+                        dark:bg-rose-400/[0.09]
+                        dark:text-rose-300
+
+                        dark:hover:bg-rose-400/[0.14]
+
+                        motion-reduce:transition-none
+                    "
+                >
+                    <RefreshCw
+                        size={14}
+
+                        aria-hidden="true"
+
+                        className={
+                            isLoading
+                                ? "animate-spin motion-reduce:animate-none"
+                                : ""
+                        }
+                    />
+
+                    {isLoading
+                        ? "Yuklanmoqda..."
+                        : "Qayta urinish"}
+                </button>
+            </div>
+        );
+    }
+);
 
 // =========================================================
 // EMPTY STATE
 // =========================================================
 
-const UpdatesEmpty = memo(function UpdatesEmpty() {
-    return (
-        <div
-            className="
-                rounded-[24px]
-
-                border
-                border-dashed
-                border-slate-300
-
-                bg-white/80
-
-                px-5
-                py-10
-
-                text-center
-
-                sm:px-8
-                sm:py-12
-
-                dark:border-white/[0.12]
-                dark:bg-white/[0.025]
-            "
-        >
+const UpdatesEmpty = memo(
+    function UpdatesEmpty() {
+        return (
             <div
+                role="status"
+
                 className="
-                    mx-auto
+                    flex
+                    min-w-0
 
-                    grid
-                    h-16
-                    w-16
-
-                    place-items-center
+                    items-center
+                    gap-3
 
                     rounded-2xl
 
                     border
-                    border-indigo-200
+                    border-dashed
+                    border-slate-300
 
-                    bg-indigo-50
+                    bg-white/50
 
-                    text-indigo-700
+                    px-4
+                    py-4
 
-                    dark:border-indigo-400/20
-                    dark:bg-indigo-400/[0.09]
-                    dark:text-indigo-300
+                    dark:border-white/[0.12]
+                    dark:bg-white/[0.025]
                 "
             >
-                <Newspaper
-                    size={27}
-                    strokeWidth={1.8}
-                    aria-hidden="true"
-                />
+                {/* =====================================
+                    EMPTY ICON
+                ===================================== */}
+
+                <div
+                    className="
+                        grid
+                        h-10
+                        w-10
+
+                        shrink-0
+
+                        place-items-center
+
+                        rounded-xl
+
+                        border
+                        border-indigo-200
+
+                        bg-indigo-50
+                        text-indigo-700
+
+                        dark:border-indigo-400/20
+                        dark:bg-indigo-400/[0.09]
+                        dark:text-indigo-300
+                    "
+                >
+                    <Newspaper
+                        size={20}
+                        strokeWidth={1.8}
+                        aria-hidden="true"
+                    />
+                </div>
+
+                {/* =====================================
+                    EMPTY INFORMATION
+                ===================================== */}
+
+                <div className="min-w-0 flex-1">
+
+                    <h3
+                        className="
+                            text-sm
+                            font-bold
+
+                            text-slate-800
+
+                            dark:text-slate-100
+                        "
+                    >
+                        Hozircha yangilik yo‘q
+                    </h3>
+
+                    <p
+                        className="
+                            mt-1
+
+                            text-xs
+                            leading-5
+
+                            text-slate-600
+
+                            dark:text-slate-400
+                        "
+                    >
+                        Yangi o‘zgarishlar shu yerda
+                        avtomatik ko‘rinadi.
+                    </p>
+                </div>
             </div>
-
-            <h3
-                className="
-                    mt-5
-                    text-lg
-                    font-black
-
-                    text-slate-900
-
-                    dark:text-white
-                "
-            >
-                Hozircha yangilik yo‘q
-            </h3>
-
-            <p
-                className="
-                    mx-auto
-                    mt-3
-                    max-w-md
-
-                    text-sm
-                    leading-6
-
-                    text-slate-600
-
-                    dark:text-slate-400
-                "
-            >
-                Admin paneldan changelog qo‘shilganda
-                u shu yerda avtomatik ko‘rinadi.
-            </p>
-        </div>
-    );
-});
+        );
+    }
+);
 
 // =========================================================
 // BACKGROUND REFRESH ERROR
@@ -614,21 +972,24 @@ const UpdatesRefreshError = memo(
         return (
             <div
                 role="alert"
+
                 className="
-                    mb-5
+                    mb-3
 
                     flex
+                    min-w-0
                     flex-col
+
                     gap-3
 
-                    rounded-2xl
+                    rounded-xl
 
                     border
                     border-amber-200
 
                     bg-amber-50
 
-                    p-4
+                    p-3
 
                     sm:flex-row
                     sm:items-center
@@ -638,13 +999,27 @@ const UpdatesRefreshError = memo(
                     dark:bg-amber-400/[0.065]
                 "
             >
-                <div className="flex min-w-0 items-start gap-3">
+                {/* =====================================
+                    REFRESH ERROR MESSAGE
+                ===================================== */}
+
+                <div
+                    className="
+                        flex
+                        min-w-0
+
+                        items-start
+                        gap-2
+                    "
+                >
                     <AlertTriangle
-                        size={17}
+                        size={16}
+
                         aria-hidden="true"
 
                         className="
                             mt-0.5
+
                             shrink-0
 
                             text-amber-700
@@ -657,8 +1032,10 @@ const UpdatesRefreshError = memo(
                         className="
                             min-w-0
 
+                            break-words
+
                             text-xs
-                            leading-6
+                            leading-5
 
                             text-amber-900
 
@@ -669,14 +1046,23 @@ const UpdatesRefreshError = memo(
                     </p>
                 </div>
 
+                {/* =====================================
+                    RETRY BUTTON
+                ===================================== */}
+
                 <button
                     type="button"
+
                     onClick={onRetry}
-                    disabled={isLoading}
+
+                    disabled={
+                        isLoading ||
+                        typeof onRetry !== "function"
+                    }
 
                     className="
                         inline-flex
-                        min-h-9
+                        min-h-8
 
                         shrink-0
 
@@ -686,7 +1072,7 @@ const UpdatesRefreshError = memo(
 
                         self-start
 
-                        rounded-xl
+                        rounded-lg
 
                         border
                         border-amber-300
@@ -694,12 +1080,16 @@ const UpdatesRefreshError = memo(
                         bg-white
 
                         px-3
-                        py-2
+                        py-1.5
 
                         text-[11px]
                         font-black
 
                         text-amber-900
+
+                        focus-visible:outline-none
+                        focus-visible:ring-2
+                        focus-visible:ring-amber-500
 
                         disabled:cursor-not-allowed
                         disabled:opacity-50
@@ -709,10 +1099,13 @@ const UpdatesRefreshError = memo(
                         dark:border-amber-400/25
                         dark:bg-amber-400/[0.09]
                         dark:text-amber-300
+
+                        motion-reduce:transition-none
                     "
                 >
                     <RefreshCw
-                        size={14}
+                        size={13}
+
                         aria-hidden="true"
 
                         className={
@@ -730,13 +1123,14 @@ const UpdatesRefreshError = memo(
 );
 
 // =========================================================
-// SITE UPDATES MAIN COMPONENT
+// SITE UPDATES — MAIN COMPONENT
 // =========================================================
 
 const SiteUpdates = () => {
     const dispatch = useDispatch();
 
-    const prefersReducedMotion = useReducedMotion();
+    const prefersReducedMotion =
+        useReducedMotion();
 
     // =====================================================
     // LOCAL UI STATE
@@ -760,10 +1154,12 @@ const SiteUpdates = () => {
 
     const requestVersionRef = useRef(0);
 
-    const likePendingRef = useRef(new Set());
+    const likePendingRef = useRef(
+        new Set()
+    );
 
     // =====================================================
-    // AUTH
+    // AUTHENTICATION
     // =====================================================
 
     const isLoggedIn = useSelector(
@@ -776,15 +1172,21 @@ const SiteUpdates = () => {
     // =====================================================
 
     const updatesState = useSelector(
-        (state) => state.updates || {}
+        (state) =>
+            state.updates ?? EMPTY_STATE
     );
 
     const {
         updates,
+
         count = 0,
+
         isLoading = false,
+
         error = null,
+
         likingUpdateIds,
+
         likeError = null,
     } = updatesState;
 
@@ -792,13 +1194,24 @@ const SiteUpdates = () => {
     // SAFE DATA
     // =====================================================
 
-    const safeUpdates = Array.isArray(updates)
-        ? updates
-        : EMPTY_ARRAY;
+    const safeUpdates = useMemo(
+        () =>
+            Array.isArray(updates)
+                ? updates.filter(
+                    (update) =>
+                        update &&
+                        typeof update === "object" &&
+                        !Array.isArray(update)
+                )
+                : EMPTY_ARRAY,
 
-    const likingIds = Array.isArray(likingUpdateIds)
-        ? likingUpdateIds
-        : EMPTY_ARRAY;
+        [updates]
+    );
+
+    const likingIds =
+        Array.isArray(likingUpdateIds)
+            ? likingUpdateIds
+            : EMPTY_ARRAY;
 
     // =====================================================
     // FEATURED + DROPDOWN
@@ -809,6 +1222,7 @@ const SiteUpdates = () => {
 
     const dropdownUpdates = useMemo(
         () => safeUpdates.slice(1),
+
         [safeUpdates]
     );
 
@@ -818,6 +1232,7 @@ const SiteUpdates = () => {
 
     const totalCount = getSafeCount(
         count,
+
         safeUpdates.length
     );
 
@@ -825,21 +1240,18 @@ const SiteUpdates = () => {
     // DISPLAY ERRORS
     // =====================================================
 
-    const displayError =
-        typeof error === "string"
-            ? error
-            : getErrorMessage(
-                error,
-                "Yangiliklarni yuklab bo‘lmadi."
-            );
+    const displayError = getErrorMessage(
+        error,
+
+        "Yangiliklarni yuklab bo‘lmadi."
+    );
 
     const displayLikeError = likeError
-        ? typeof likeError === "string"
-            ? likeError
-            : getErrorMessage(
-                likeError,
-                "Like yuborishda xatolik yuz berdi."
-            )
+        ? getErrorMessage(
+            likeError,
+
+            "Like yuborishda xatolik yuz berdi."
+        )
         : null;
 
     // =====================================================
@@ -848,62 +1260,82 @@ const SiteUpdates = () => {
 
     const isLikingUpdate = useCallback(
         (updateId) =>
-            likingIds.some((id) =>
-                sameId(id, updateId)
+            likingIds.some(
+                (id) =>
+                    sameId(
+                        id,
+                        updateId
+                    )
             ),
+
         [likingIds]
     );
 
     // =====================================================
     // FETCH UPDATES
+    // =====================================================
     //
-    // Original Redux contract preserved.
+    // Original service and Redux contract preserved.
     //
-    // New:
-    // - Ignore outdated requests
-    // - Ignore results after unmount
+    // Ignore outdated requests.
+    // Ignore results after unmount.
+    //
     // =====================================================
 
-    const fetchUpdates = useCallback(async () => {
-        const requestVersion =
-            ++requestVersionRef.current;
+    const fetchUpdates = useCallback(
+        async () => {
+            const requestVersion =
+                ++requestVersionRef.current;
 
-        dispatch(getUpdatesStart());
+            dispatch(
+                getUpdatesStart()
+            );
 
-        try {
-            const response =
-                await UpdateService.getUpdates(
-                    UPDATES_LIMIT
+            try {
+                const response =
+                    await UpdateService.getUpdates(
+                        UPDATES_LIMIT
+                    );
+
+                if (
+                    !mountedRef.current ||
+                    requestVersion !==
+                        requestVersionRef.current
+                ) {
+                    return;
+                }
+
+                dispatch(
+                    getUpdatesSuccess(
+                        response
+                    )
                 );
+            } catch (fetchError) {
+                if (
+                    !mountedRef.current ||
+                    requestVersion !==
+                        requestVersionRef.current
+                ) {
+                    return;
+                }
 
-            if (
-                !mountedRef.current ||
-                requestVersion !== requestVersionRef.current
-            ) {
-                return;
+                const message =
+                    getErrorMessage(
+                        fetchError,
+
+                        "Saytdagi yangiliklarni yuklab bo‘lmadi."
+                    );
+
+                dispatch(
+                    getUpdatesFailure(
+                        message
+                    )
+                );
             }
+        },
 
-            dispatch(
-                getUpdatesSuccess(response)
-            );
-        } catch (fetchError) {
-            if (
-                !mountedRef.current ||
-                requestVersion !== requestVersionRef.current
-            ) {
-                return;
-            }
-
-            const message = getErrorMessage(
-                fetchError,
-                "Saytdagi yangiliklarni yuklab bo‘lmadi."
-            );
-
-            dispatch(
-                getUpdatesFailure(message)
-            );
-        }
-    }, [dispatch]);
+        [dispatch]
+    );
 
     // =====================================================
     // INITIAL LOAD / CLEANUP
@@ -912,7 +1344,7 @@ const SiteUpdates = () => {
     useEffect(() => {
         mountedRef.current = true;
 
-        fetchUpdates();
+        void fetchUpdates();
 
         return () => {
             mountedRef.current = false;
@@ -925,15 +1357,16 @@ const SiteUpdates = () => {
 
     // =====================================================
     // LIKE / UNLIKE UPDATE
+    // =====================================================
     //
-    // Preserves:
+    // Preserve:
+    //
     // - Authentication check
     // - Redux Start / Success / Failure
     // - Original API method
+    // - Duplicate request lock
+    // - Mixed string / number IDs
     //
-    // New:
-    // - Immediate request lock
-    // - Handles mixed string/number IDs
     // =====================================================
 
     const handleLike = useCallback(
@@ -941,6 +1374,10 @@ const SiteUpdates = () => {
             if (!hasValidId(updateId)) {
                 return;
             }
+
+            // ===============================================
+            // AUTHENTICATION REQUIRED
+            // ===============================================
 
             if (!isLoggedIn) {
                 dispatch(
@@ -955,6 +1392,10 @@ const SiteUpdates = () => {
                 return;
             }
 
+            // ===============================================
+            // DUPLICATE REQUEST PROTECTION
+            // ===============================================
+
             const key = String(updateId);
 
             if (
@@ -967,10 +1408,16 @@ const SiteUpdates = () => {
             likePendingRef.current.add(key);
 
             dispatch(
-                toggleUpdateLikeStart(updateId)
+                toggleUpdateLikeStart(
+                    updateId
+                )
             );
 
             try {
+                // ===========================================
+                // LIKE / UNLIKE API
+                // ===========================================
+
                 const response =
                     await UpdateService.toggleLike(
                         updateId
@@ -981,28 +1428,36 @@ const SiteUpdates = () => {
                 }
 
                 dispatch(
-                    toggleUpdateLikeSuccess(response)
+                    toggleUpdateLikeSuccess(
+                        response
+                    )
                 );
             } catch (requestError) {
                 if (!mountedRef.current) {
                     return;
                 }
 
-                const message = getErrorMessage(
-                    requestError,
-                    "Like yuborishda xatolik yuz berdi."
-                );
+                const message =
+                    getErrorMessage(
+                        requestError,
+
+                        "Like yuborishda xatolik yuz berdi."
+                    );
 
                 dispatch(
                     toggleUpdateLikeFailure({
                         id: updateId,
+
                         error: message,
                     })
                 );
             } finally {
-                likePendingRef.current.delete(key);
+                likePendingRef.current.delete(
+                    key
+                );
             }
         },
+
         [
             dispatch,
             isLoggedIn,
@@ -1020,12 +1475,18 @@ const SiteUpdates = () => {
                 return;
             }
 
-            setOpenedUpdateId((current) =>
-                sameId(current, updateId)
-                    ? null
-                    : updateId
+            setOpenedUpdateId(
+                (current) =>
+                    sameId(
+                        current,
+
+                        updateId
+                    )
+                        ? null
+                        : updateId
             );
         },
+
         []
     );
 
@@ -1034,9 +1495,12 @@ const SiteUpdates = () => {
     // =====================================================
 
     const toggleDropdown = useCallback(() => {
-        setDropdownOpen((current) => !current);
+        setDropdownOpen(
+            (current) => !current
+        );
 
         // Close nested accordion when dropdown changes.
+
         setOpenedUpdateId(null);
     }, []);
 
@@ -1044,10 +1508,12 @@ const SiteUpdates = () => {
     // DERIVED UI STATE
     // =====================================================
 
-    const hasUpdates = Boolean(featuredUpdate);
+    const hasUpdates =
+        Boolean(featuredUpdate);
 
     const showInitialLoading =
-        isLoading && !hasUpdates;
+        isLoading &&
+        !hasUpdates;
 
     const showInitialError =
         !isLoading &&
@@ -1068,13 +1534,15 @@ const SiteUpdates = () => {
     // ANIMATION CONFIGURATION
     // =====================================================
 
-    const dropdownTransition = prefersReducedMotion
-        ? { duration: 0 }
-        : ACCORDION_TRANSITION;
+    const dropdownTransition =
+        prefersReducedMotion
+            ? { duration: 0 }
+            : ACCORDION_TRANSITION;
 
-    const alertTransition = prefersReducedMotion
-        ? { duration: 0 }
-        : { duration: 0.16 };
+    const alertTransition =
+        prefersReducedMotion
+            ? { duration: 0 }
+            : { duration: 0.16 };
 
     // =====================================================
     // RENDER
@@ -1086,389 +1554,65 @@ const SiteUpdates = () => {
 
             aria-labelledby="fsociety-updates-title"
 
-            className="
+            aria-busy={isLoading}
+
+            className={`
                 relative
-                isolate
 
                 w-full
                 min-w-0
 
                 overflow-hidden
 
-                border-y
-                border-slate-200
+                border-b
 
-                bg-gradient-to-b
-                from-[#f6f8fd]
-                via-white
-                to-[#f5f7fc]
+                bg-transparent
+                dark:bg-transparent
 
-                px-4
-                py-14
+                px-3.5
+                py-4
 
                 sm:px-6
-                sm:py-16
+                sm:py-5
 
-                lg:px-8
-                lg:py-20
+                lg:px-7
+                lg:py-6
 
-                xl:px-10
+                xl:px-8
 
-                dark:border-white/[0.07]
-                dark:from-[#090d14]
-                dark:via-[#0b111b]
-                dark:to-[#080c13]
-            "
+                ${homeStyles.divider}
+            `}
         >
-            {/* ======================================
-                GRID BACKGROUND
-            ====================================== */}
+            {/* =============================================
+                SHARED HOME BACKGROUND
 
-            <div
-                aria-hidden="true"
+                No independent gradient.
+                No independent grid.
+                No decorative glow.
 
-                className="
-                    pointer-events-none
+                Background is inherited from Main.jsx.
 
-                    absolute
-                    inset-0
+                Hero and SiteUpdates use the same
+                horizontal spacing.
+            ============================================= */}
 
-                    text-slate-900
+            <div className="relative w-full min-w-0">
 
-                    opacity-[0.035]
+                {/* =========================================
+                    COMPACT SECTION HEADER
 
-                    [background-image:linear-gradient(currentColor_1px,transparent_1px),linear-gradient(90deg,currentColor_1px,transparent_1px)]
-                    [background-size:34px_34px]
+                    Original title and description.
 
-                    dark:text-white
-                    dark:opacity-[0.025]
-                "
-            />
+                    No Changelog badge.
+                    No System Updates status card.
+                    No large empty spaces.
+                ========================================= */}
 
-            {/* ======================================
-                DECORATIVE GLOWS
-            ====================================== */}
+                <UpdatesHeader />
 
-            <div
-                aria-hidden="true"
-
-                className="
-                    pointer-events-none
-
-                    absolute
-                    left-1/2
-                    top-0
-
-                    hidden
-
-                    h-[300px]
-                    w-[600px]
-                    max-w-full
-
-                    -translate-x-1/2
-                    -translate-y-1/2
-
-                    rounded-full
-
-                    bg-indigo-500/[0.06]
-
-                    blur-[110px]
-
-                    sm:block
-
-                    dark:bg-indigo-400/[0.07]
-                "
-            />
-
-            <div
-                aria-hidden="true"
-
-                className="
-                    pointer-events-none
-
-                    absolute
-                    -right-32
-                    bottom-0
-
-                    h-64
-                    w-64
-
-                    rounded-full
-
-                    bg-cyan-400/[0.045]
-
-                    blur-[100px]
-
-                    dark:bg-cyan-400/[0.055]
-                "
-            />
-
-            {/* ======================================
-                MAIN CONTENT
-            ====================================== */}
-
-            <div
-                className="
-                    relative
-                    z-10
-
-                    mx-auto
-
-                    w-full
-                    min-w-0
-                    max-w-6xl
-                "
-            >
-                {/* ==================================
-                    HEADER
-                ================================== */}
-
-                <header
-                    className="
-                        flex
-                        flex-col
-                        gap-5
-
-                        lg:flex-row
-                        lg:items-end
-                        lg:justify-between
-                    "
-                >
-                    {/* LEFT */}
-
-                    <div className="min-w-0 max-w-2xl">
-                        {/* SYSTEM BADGE */}
-
-                        <div
-                            className="
-                                inline-flex
-                                max-w-full
-
-                                items-center
-                                gap-2
-
-                                rounded-full
-
-                                border
-                                border-indigo-200
-
-                                bg-indigo-50
-
-                                px-3
-                                py-1.5
-
-                                font-mono
-                                text-[10px]
-                                font-black
-                                uppercase
-                                tracking-[0.12em]
-
-                                text-indigo-700
-
-                                dark:border-indigo-400/25
-                                dark:bg-indigo-400/[0.09]
-                                dark:text-indigo-300
-                            "
-                        >
-                            <History
-                                size={13}
-                                aria-hidden="true"
-
-                                className="shrink-0"
-                            />
-
-                            <span className="truncate">
-                                fsociety://changelog
-                            </span>
-                        </div>
-
-                        {/* TITLE */}
-
-                        <h2
-                            id="fsociety-updates-title"
-
-                            className="
-                                mt-4
-
-                                text-3xl
-                                font-black
-                                tracking-[-0.035em]
-                                leading-tight
-
-                                text-slate-900
-
-                                sm:text-4xl
-
-                                dark:text-white
-                            "
-                        >
-                            Saytda{" "}
-
-                            <span
-                                className="
-                                    bg-gradient-to-r
-
-                                    from-cyan-600
-                                    via-indigo-600
-                                    to-fuchsia-600
-
-                                    bg-clip-text
-                                    text-transparent
-
-                                    dark:from-cyan-300
-                                    dark:via-indigo-300
-                                    dark:to-fuchsia-300
-                                "
-                            >
-                                nimalar o‘zgardi?
-                            </span>
-                        </h2>
-
-                        {/* DESCRIPTION */}
-
-                        <p
-                            className={`
-                                mt-3
-
-                                max-w-xl
-
-                                text-sm
-                                leading-7
-
-                                ${TEXT_MUTED_CLASS}
-                            `}
-                        >
-                            Yangi imkoniyatlar, tuzatilgan
-                            xatolar, xavfsizlik yangilanishlari
-                            va platformadagi muhim o‘zgarishlar.
-                        </p>
-                    </div>
-
-                    {/* RIGHT — SYSTEM STATUS */}
-
-                    <div
-                        className="
-                            inline-flex
-                            w-fit
-
-                            shrink-0
-
-                            items-center
-                            gap-3
-
-                            rounded-2xl
-
-                            border
-                            border-emerald-200
-
-                            bg-emerald-50
-
-                            px-4
-                            py-3
-
-                            dark:border-emerald-400/20
-                            dark:bg-emerald-400/[0.075]
-                        "
-                    >
-                        {/* STATUS DOT */}
-
-                        <span
-                            aria-hidden="true"
-
-                            className="
-                                relative
-
-                                flex
-                                h-2
-                                w-2
-
-                                shrink-0
-                            "
-                        >
-                            <span
-                                className="
-                                    absolute
-
-                                    inline-flex
-                                    h-full
-                                    w-full
-
-                                    animate-ping
-
-                                    rounded-full
-
-                                    bg-emerald-500
-
-                                    opacity-40
-
-                                    motion-reduce:animate-none
-                                "
-                            />
-
-                            <span
-                                className="
-                                    relative
-
-                                    inline-flex
-                                    h-2
-                                    w-2
-
-                                    rounded-full
-
-                                    bg-emerald-500
-                                "
-                            />
-                        </span>
-
-                        {/* STATUS TEXT */}
-
-                        <div>
-                            <p
-                                className="
-                                    inline-flex
-                                    items-center
-                                    gap-1.5
-
-                                    font-mono
-                                    text-[10px]
-                                    font-black
-                                    uppercase
-                                    tracking-[0.12em]
-
-                                    text-emerald-800
-
-                                    dark:text-emerald-300
-                                "
-                            >
-                                <ShieldCheck
-                                    size={12}
-                                    aria-hidden="true"
-                                />
-
-                                System updates
-                            </p>
-
-                            <p
-                                className="
-                                    mt-0.5
-
-                                    text-[11px]
-                                    font-medium
-
-                                    text-slate-600
-
-                                    dark:text-slate-400
-                                "
-                            >
-                                Changelog live
-                            </p>
-                        </div>
-                    </div>
-                </header>
-
-                {/* ==================================
+                {/* =========================================
                     LIKE ERROR
-                ================================== */}
+                ========================================= */}
 
                 <AnimatePresence initial={false}>
                     {displayLikeError && (
@@ -1502,30 +1646,32 @@ const SiteUpdates = () => {
                                     }
                             }
 
-                            transition={alertTransition}
+                            transition={
+                                alertTransition
+                            }
 
                             className="
-                                mt-6
+                                mb-3
 
                                 flex
                                 min-w-0
 
                                 items-start
-                                gap-3
+                                gap-2.5
 
-                                rounded-2xl
+                                rounded-xl
 
                                 border
                                 border-rose-200
 
                                 bg-rose-50
 
-                                px-4
-                                py-3.5
+                                px-3
+                                py-2.5
 
                                 text-xs
                                 font-semibold
-                                leading-6
+                                leading-5
 
                                 text-rose-800
 
@@ -1535,7 +1681,8 @@ const SiteUpdates = () => {
                             "
                         >
                             <AlertTriangle
-                                size={17}
+                                size={16}
+
                                 aria-hidden="true"
 
                                 className="
@@ -1544,65 +1691,92 @@ const SiteUpdates = () => {
                                 "
                             />
 
-                            <span className="min-w-0 break-words">
+                            <span
+                                className="
+                                    min-w-0
+                                    break-words
+                                "
+                            >
                                 {displayLikeError}
                             </span>
                         </motion.div>
                     )}
                 </AnimatePresence>
 
-                {/* ==================================
+                {/* =========================================
                     UPDATES CONTENT
-                ================================== */}
 
-                <div className="mt-9">
-                    {/* INITIAL LOADING */}
+                    No unnecessary top margin.
+                    Header already controls spacing.
+                ========================================= */}
+
+                <div className="w-full min-w-0">
+
+                    {/* =====================================
+                        INITIAL LOADING
+                    ===================================== */}
 
                     {showInitialLoading && (
                         <UpdatesSkeleton />
                     )}
 
-                    {/* INITIAL ERROR */}
+                    {/* =====================================
+                        INITIAL ERROR
+                    ===================================== */}
 
                     {showInitialError && (
                         <UpdatesError
-                            message={displayError}
+                            message={
+                                displayError
+                            }
 
-                            onRetry={fetchUpdates}
+                            onRetry={
+                                fetchUpdates
+                            }
 
-                            isLoading={isLoading}
+                            isLoading={
+                                isLoading
+                            }
                         />
                     )}
 
-                    {/* EMPTY */}
+                    {/* =====================================
+                        EMPTY STATE
+                    ===================================== */}
 
                     {showEmpty && (
                         <UpdatesEmpty />
                     )}
 
-                    {/* ==================================
+                    {/* =====================================
                         UPDATES LIST
-                    ================================== */}
+                    ===================================== */}
 
                     {hasUpdates && (
                         <div className="min-w-0">
-                            {/* BACKGROUND REFRESH */}
+
+                            {/* =============================
+                                BACKGROUND REFRESH
+                            ============================= */}
 
                             {isLoading && (
                                 <div
                                     role="status"
 
                                     className="
-                                        mb-4
+                                        mb-2
 
                                         flex
+
                                         items-center
                                         justify-end
                                         gap-2
 
                                         font-mono
+
                                         text-[10px]
                                         font-bold
+
                                         uppercase
                                         tracking-wide
 
@@ -1612,7 +1786,8 @@ const SiteUpdates = () => {
                                     "
                                 >
                                     <Loader2
-                                        size={14}
+                                        size={13}
+
                                         aria-hidden="true"
 
                                         className="
@@ -1630,58 +1805,79 @@ const SiteUpdates = () => {
                                 </div>
                             )}
 
-                            {/* NON-BLOCKING REFRESH ERROR */}
+                            {/* =============================
+                                NON-BLOCKING REFRESH ERROR
+                            ============================= */}
 
                             {showRefreshError && (
                                 <UpdatesRefreshError
-                                    message={displayError}
+                                    message={
+                                        displayError
+                                    }
 
-                                    onRetry={fetchUpdates}
+                                    onRetry={
+                                        fetchUpdates
+                                    }
 
-                                    isLoading={isLoading}
+                                    isLoading={
+                                        isLoading
+                                    }
                                 />
                             )}
 
-                            {/* ==========================
+                            {/* =============================
                                 FEATURED UPDATE
 
-                                Existing props preserved:
+                                Original component preserved.
+
+                                Existing props:
+
                                 - variant
                                 - update
                                 - likeLoading
                                 - onLike
-                            ========================== */}
+                            ============================= */}
 
                             <SiteUpdateCard
                                 variant="featured"
 
-                                update={featuredUpdate}
+                                update={
+                                    featuredUpdate
+                                }
 
-                                likeLoading={isLikingUpdate(
-                                    featuredUpdate.id
-                                )}
+                                likeLoading={
+                                    isLikingUpdate(
+                                        featuredUpdate.id
+                                    )
+                                }
 
-                                onLike={handleLike}
+                                onLike={
+                                    handleLike
+                                }
                             />
 
-                            {/* ==========================
-                                MORE UPDATES
-                            ========================== */}
+                            {/* =============================
+                                RECENT UPDATES DROPDOWN
+                            ============================= */}
 
                             {dropdownUpdates.length > 0 && (
                                 <div
                                     className={`
                                         ${PANEL_CLASS}
 
-                                        mt-4
+                                        mt-3
                                     `}
                                 >
-                                    {/* DROPDOWN BUTTON */}
+                                    {/* =====================
+                                        DROPDOWN BUTTON
+                                    ===================== */}
 
                                     <button
                                         type="button"
 
-                                        onClick={toggleDropdown}
+                                        onClick={
+                                            toggleDropdown
+                                        }
 
                                         aria-expanded={
                                             dropdownOpen
@@ -1698,15 +1894,17 @@ const SiteUpdates = () => {
 
                                             items-center
                                             justify-between
-                                            gap-4
+                                            gap-3
 
-                                            px-4
-                                            py-4
+                                            px-3
+                                            py-3
+
+                                            sm:px-4
 
                                             text-left
 
                                             transition-colors
-                                            duration-200
+                                            duration-150
 
                                             hover:bg-indigo-50/80
 
@@ -1715,14 +1913,14 @@ const SiteUpdates = () => {
                                             focus-visible:ring-inset
                                             focus-visible:ring-indigo-500
 
-                                            sm:px-5
-
                                             dark:hover:bg-white/[0.045]
 
                                             motion-reduce:transition-none
                                         "
                                     >
-                                        {/* LEFT */}
+                                        {/* =================
+                                            LEFT CONTENT
+                                        ================= */}
 
                                         <div
                                             className="
@@ -1733,11 +1931,13 @@ const SiteUpdates = () => {
                                                 gap-3
                                             "
                                         >
+                                            {/* ICON */}
+
                                             <span
                                                 className="
                                                     grid
-                                                    h-10
-                                                    w-10
+                                                    h-9
+                                                    w-9
 
                                                     shrink-0
 
@@ -1758,15 +1958,21 @@ const SiteUpdates = () => {
                                                 "
                                             >
                                                 <Newspaper
-                                                    size={18}
+                                                    size={17}
+
                                                     aria-hidden="true"
                                                 />
                                             </span>
 
+                                            {/* TITLE */}
+
                                             <div className="min-w-0">
+
                                                 <p
                                                     className="
-                                                        text-[13px]
+                                                        truncate
+
+                                                        text-[12px]
                                                         font-black
 
                                                         text-slate-800
@@ -1779,11 +1985,13 @@ const SiteUpdates = () => {
 
                                                 <p
                                                     className="
-                                                        mt-1
+                                                        mt-0.5
 
                                                         font-mono
-                                                        text-[10px]
+
+                                                        text-[9px]
                                                         font-medium
+
                                                         uppercase
                                                         tracking-wider
 
@@ -1797,7 +2005,9 @@ const SiteUpdates = () => {
                                             </div>
                                         </div>
 
-                                        {/* RIGHT */}
+                                        {/* =================
+                                            RIGHT CONTENT
+                                        ================= */}
 
                                         <div
                                             className="
@@ -1805,14 +2015,16 @@ const SiteUpdates = () => {
                                                 shrink-0
 
                                                 items-center
-                                                gap-3
+                                                gap-2
                                             "
                                         >
+                                            {/* ACTION LABEL */}
+
                                             <span
                                                 className="
                                                     hidden
 
-                                                    text-xs
+                                                    text-[11px]
                                                     font-bold
 
                                                     text-slate-600
@@ -1827,15 +2039,17 @@ const SiteUpdates = () => {
                                                     : "Ko‘rsatish"}
                                             </span>
 
+                                            {/* CHEVRON */}
+
                                             <span
                                                 className="
                                                     grid
-                                                    h-9
-                                                    w-9
+                                                    h-8
+                                                    w-8
 
                                                     place-items-center
 
-                                                    rounded-xl
+                                                    rounded-lg
 
                                                     border
                                                     border-slate-200
@@ -1847,7 +2061,8 @@ const SiteUpdates = () => {
                                                 "
                                             >
                                                 <ChevronDown
-                                                    size={17}
+                                                    size={16}
+
                                                     aria-hidden="true"
 
                                                     className={`
@@ -1856,8 +2071,16 @@ const SiteUpdates = () => {
 
                                                         ${
                                                             dropdownOpen
-                                                                ? "rotate-180 text-indigo-600 dark:text-indigo-300"
-                                                                : "text-slate-500 dark:text-slate-400"
+                                                                ? `
+                                                                    rotate-180
+
+                                                                    text-indigo-600
+                                                                    dark:text-indigo-300
+                                                                `
+                                                                : `
+                                                                    text-slate-500
+                                                                    dark:text-slate-400
+                                                                `
                                                         }
 
                                                         motion-reduce:transition-none
@@ -1867,9 +2090,9 @@ const SiteUpdates = () => {
                                         </div>
                                     </button>
 
-                                    {/* ======================
+                                    {/* =====================
                                         DROPDOWN BODY
-                                    ====================== */}
+                                    ===================== */}
 
                                     <AnimatePresence initial={false}>
                                         {dropdownOpen && (
@@ -1900,29 +2123,41 @@ const SiteUpdates = () => {
                                                 }
 
                                                 className="
+                                                    min-w-0
+
                                                     overflow-hidden
                                                 "
                                             >
                                                 <div
-                                                    className="
-                                                        border-t
-                                                        border-slate-200
+                                                    className={`
+                                                        min-w-0
 
-                                                        dark:border-white/[0.08]
-                                                    "
+                                                        border-t
+
+                                                        ${homeStyles.divider}
+                                                    `}
                                                 >
                                                     {dropdownUpdates.map(
-                                                        (update) => (
+                                                        (
+                                                            update,
+                                                            index
+                                                        ) => (
                                                             <SiteUpdateCard
-                                                                key={update.id}
+                                                                key={
+                                                                    update.id ??
+                                                                    `update-${index}`
+                                                                }
 
                                                                 variant="compact"
 
-                                                                update={update}
+                                                                update={
+                                                                    update
+                                                                }
 
                                                                 opened={
                                                                     sameId(
                                                                         openedUpdateId,
+
                                                                         update.id
                                                                     )
                                                                 }
@@ -1952,28 +2187,33 @@ const SiteUpdates = () => {
                                 </div>
                             )}
 
-                            {/* ==========================
-                                TOTAL INFORMATION
-                            ========================== */}
+                            {/* =============================
+                                TOTAL UPDATES INFORMATION
+
+                                Display only when the API
+                                has more available updates.
+                            ============================= */}
 
                             {totalCount > safeUpdates.length && (
                                 <div
                                     className="
-                                        mt-5
+                                        mt-3
 
                                         flex
+                                        min-w-0
                                         flex-wrap
 
                                         items-center
                                         justify-center
+
                                         gap-x-2
                                         gap-y-1
 
                                         text-center
 
-                                        text-[11px]
+                                        text-[10px]
                                         font-medium
-                                        leading-6
+                                        leading-5
 
                                         text-slate-600
 
@@ -1981,11 +2221,13 @@ const SiteUpdates = () => {
                                     "
                                 >
                                     <History
-                                        size={14}
+                                        size={13}
+
                                         aria-hidden="true"
 
                                         className="
                                             shrink-0
+
                                             text-indigo-600
 
                                             dark:text-indigo-400
@@ -1993,10 +2235,12 @@ const SiteUpdates = () => {
                                     />
 
                                     <span>
-                                        Homepage'da oxirgi{" "}
+                                        Oxirgi{" "}
+
                                         <strong
                                             className="
                                                 font-black
+
                                                 text-slate-800
 
                                                 dark:text-slate-200
@@ -2004,14 +2248,17 @@ const SiteUpdates = () => {
                                         >
                                             {safeUpdates.length}
                                         </strong>{" "}
+
                                         ta yangilik ko‘rsatildi.
                                     </span>
 
                                     <span>
                                         Jami{" "}
+
                                         <strong
                                             className="
                                                 font-black
+
                                                 text-indigo-700
 
                                                 dark:text-indigo-300
@@ -2019,6 +2266,7 @@ const SiteUpdates = () => {
                                         >
                                             {totalCount}
                                         </strong>{" "}
+
                                         ta mavjud.
                                     </span>
                                 </div>
@@ -2027,61 +2275,22 @@ const SiteUpdates = () => {
                     )}
                 </div>
 
-                {/* ==================================
-                    FOOTER DECORATION
-                ================================== */}
+                {/* =========================================
+                    NO DECORATIVE FOOTER
 
-                <div
-                    aria-hidden="true"
+                    Removed unnecessary arrow and lines.
 
-                    className="
-                        mt-10
+                    The section ends directly after
+                    the update cards.
+                ========================================= */}
 
-                        flex
-                        items-center
-                        justify-center
-                        gap-3
-
-                        opacity-50
-
-                        dark:opacity-35
-                    "
-                >
-                    <span
-                        className="
-                            h-px
-                            w-12
-
-                            bg-gradient-to-r
-                            from-transparent
-                            to-indigo-400
-                        "
-                    />
-
-                    <ArrowRight
-                        size={13}
-
-                        className="
-                            text-indigo-500
-
-                            dark:text-indigo-400
-                        "
-                    />
-
-                    <span
-                        className="
-                            h-px
-                            w-12
-
-                            bg-gradient-to-l
-                            from-transparent
-                            to-indigo-400
-                        "
-                    />
-                </div>
             </div>
         </section>
     );
 };
+
+// =========================================================
+// EXPORT
+// =========================================================
 
 export default memo(SiteUpdates);

@@ -1,173 +1,236 @@
+// src/components/home/main/HomeCommunity.jsx
 
 import React, { memo } from "react";
 
-import {
-    MessageCircle,
-    MessagesSquare,
-} from "lucide-react";
+// =========================================================
+// COMPONENTS
+// =========================================================
 
 import CommentSection from "../../CommentSection";
+
+// =========================================================
+// SHARED HOME STYLES
+// =========================================================
 
 import homeStyles from "./homeStyles";
 
 // =========================================================
 // FSOCIETY — HOME COMMUNITY
+// =========================================================
 //
-// Contains the existing CommentSection component.
+// Responsibilities:
 //
-// Preserved:
-// - Comments display
-// - Existing API / Redux behavior
-// - Existing interactions
-// - CommentSection's internal loading states
+// - Compact community section
+// - Single section heading
+// - Gradient title
+// - Community description
+// - Shared Home background
+// - Responsive layout
+// - CommentSection integration
+// - Dark / Light mode
 //
-// Improved:
-// - Light / Dark Mode
-// - Responsive section header
-// - Consistent FSociety design
-// - Shared background compatibility
+// Removed:
+//
+// - COMMUNITY://VOICE badge
+// - Feedback Loop badge
+// - Duplicate community heading
+// - Independent section background
+// - Decorative glow
+// - Excessive vertical spacing
+//
+// Existing comment functionality remains
+// inside CommentSection.
+//
 // =========================================================
 
-const HomeCommunity = () => {
-    return (
-        <section
-            id="community-voice"
-            aria-labelledby="home-community-title"
-            className="
-                relative min-w-0
+// =========================================================
+// COMMUNITY HEADER
+// =========================================================
 
-                bg-white/35
-                px-4 py-14
-
-                sm:px-6
-                lg:px-8
-                xl:px-10
-
-                dark:bg-[#090f19]/60
-            "
-        >
-            {/* DECORATIVE LIGHT */}
-
-            <div
-                aria-hidden="true"
+const CommunityHeader = memo(
+    function CommunityHeader() {
+        return (
+            <header
                 className="
-                    pointer-events-none absolute
-                    -left-24 top-0 h-64 w-64
-                    rounded-full bg-cyan-300/15
-                    blur-[100px]
+                    w-full
+                    min-w-0
 
-                    dark:bg-cyan-400/[0.055]
+                    mb-3
+
+                    sm:mb-4
                 "
-            />
+            >
+                {/* =====================================
+                    SECTION TITLE
+                ===================================== */}
 
-            <div className="relative min-w-0">
-                {/* ======================================
-                    HEADER
-                ====================================== */}
+                <h2
+                    id="home-community-title"
 
-                <header
-                    className="
-                        mb-7 flex min-w-0 flex-col
-                        gap-4
+                    className={`
+                        min-w-0
 
-                        sm:flex-row
-                        sm:items-end
-                        sm:justify-between
-                    "
+                        break-words
+
+                        text-xl
+                        font-black
+
+                        leading-tight
+
+                        tracking-[-0.035em]
+
+                        sm:text-2xl
+                        lg:text-[28px]
+
+                        ${homeStyles.title}
+                    `}
                 >
-                    {/* TITLE */}
-
-                    <div className="min-w-0">
-                        <p
-                            className={`
-                                flex items-center gap-2
-                                font-mono text-[10px]
-                                font-black uppercase
-                                tracking-[0.14em]
-
-                                ${homeStyles.eyebrow}
-                            `}
-                        >
-                            <MessagesSquare
-                                size={14}
-                                aria-hidden="true"
-                                className="
-                                    text-indigo-600
-                                    dark:text-indigo-400
-                                "
-                            />
-
-                            community://voice
-                        </p>
-
-                        <h2
-                            id="home-community-title"
-                            className="
-                                mt-3 text-2xl font-black
-                                tracking-[-0.03em]
-                                text-slate-900
-
-                                sm:text-3xl
-                                dark:text-white
-                            "
-                        >
-                            Jamiyat nima deyapti?
-                        </h2>
-
-                        <p
-                            className="
-                                mt-3 max-w-xl text-sm
-                                leading-7 text-slate-600
-                                dark:text-slate-400
-                            "
-                        >
-                            FSociety hamjamiyati fikrlari,
-                            takliflari va o‘zaro suhbatlari.
-                        </p>
-                    </div>
-
-                    {/* FEEDBACK LOOP BADGE */}
+                    Jamiyat{" "}
 
                     <span
                         className="
-                            inline-flex w-fit shrink-0
-                            items-center gap-2 self-start
-                            rounded-full border border-indigo-200
-                            bg-indigo-50/85 px-3 py-1.5
+                            bg-gradient-to-r
 
-                            text-[10px] font-black
-                            uppercase tracking-[0.10em]
-                            text-indigo-700
+                            from-cyan-600
+                            via-indigo-600
+                            to-fuchsia-600
 
-                            sm:self-auto
+                            bg-clip-text
+                            text-transparent
 
-                            dark:border-indigo-400/20
-                            dark:bg-indigo-400/[0.07]
-                            dark:text-indigo-300
+                            dark:from-cyan-300
+                            dark:via-indigo-300
+                            dark:to-fuchsia-300
                         "
                     >
-                        <MessageCircle
-                            size={13}
-                            strokeWidth={2}
-                            aria-hidden="true"
-                        />
-
-                        feedback loop
+                        nima deyapti?
                     </span>
-                </header>
+                </h2>
 
-                {/* ======================================
-                    EXISTING COMMENTS MODULE
+                {/* =====================================
+                    SECTION DESCRIPTION
+                ===================================== */}
 
-                    No props or internal logic changed.
-                ====================================== */}
+                <p
+                    className={`
+                        mt-1.5
 
-                <div className="relative min-w-0">
-                    <CommentSection />
-                </div>
+                        min-w-0
+                        max-w-3xl
+
+                        text-xs
+                        leading-5
+
+                        sm:text-sm
+                        sm:leading-6
+
+                        ${homeStyles.subtitle}
+                    `}
+                >
+                    Fikringizni bildiring,
+                    tajribangizni ulashing va
+                    FSociety rivojiga hissa qo‘shing.
+                </p>
+            </header>
+        );
+    }
+);
+
+// =========================================================
+// HOME COMMUNITY — MAIN COMPONENT
+// =========================================================
+
+function HomeCommunity() {
+    return (
+        <section
+            id="community-voice"
+
+            aria-labelledby="home-community-title"
+
+            className="
+                relative
+
+                w-full
+                min-w-0
+
+                overflow-hidden
+
+                bg-transparent
+                dark:bg-transparent
+
+                px-3.5
+                py-4
+
+                sm:px-6
+                sm:py-5
+
+                lg:px-7
+                lg:py-6
+
+                xl:px-8
+            "
+        >
+            {/* =============================================
+                SHARED BACKGROUND
+
+                No independent background.
+
+                No decorative glow.
+
+                The section uses Main.jsx's
+                shared background.
+
+                Horizontal padding matches:
+
+                - HomeHero
+                - SiteUpdates
+                - HomeRewards
+                - HomeCallToAction
+            ============================================= */}
+
+            <div
+                className="
+                    relative
+
+                    w-full
+                    min-w-0
+                "
+            >
+                {/* =========================================
+                    SINGLE COMMUNITY HEADER
+                ========================================= */}
+
+                <CommunityHeader />
+
+                {/* =========================================
+                    COMMENTS MODULE
+
+                    The internal header is disabled because
+                    HomeCommunity already provides a title.
+
+                    Existing comment functionality:
+
+                    - Fetch comments
+                    - Submit comments
+                    - Authenticated / guest composer
+                    - Loading skeleton
+                    - Error handling
+                    - Retry
+                    - Comment list
+                ========================================= */}
+
+                <CommentSection
+                    showHeader={false}
+
+                    compact
+                />
             </div>
         </section>
     );
-};
+}
+
+// =========================================================
+// EXPORT
+// =========================================================
 
 export default memo(HomeCommunity);

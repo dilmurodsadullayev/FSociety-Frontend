@@ -1,3 +1,4 @@
+// src/components/home/main/HomeCallToAction.jsx
 
 import React, { memo } from "react";
 
@@ -6,309 +7,478 @@ import { Link } from "react-router-dom";
 import {
     ArrowRight,
     Plus,
-    Sparkles,
     UserRound,
+    Users,
 } from "lucide-react";
+
+// =========================================================
+// SHARED HOME STYLES
+// =========================================================
 
 import homeStyles from "./homeStyles";
 
 // =========================================================
 // FSOCIETY — HOME CALL TO ACTION
+// =========================================================
 //
-// Preserved routes:
+// Features:
+//
+// - Compact section layout
+// - Updated FSociety headline
+// - Updated description
+// - Shared Home background
+// - Hero-aligned horizontal spacing
+// - Responsive layout
+// - Authentication-based navigation
+// - Dark / Light mode
+// - Reduced motion support
+// - Accessibility support
+//
+// Routes:
 //
 // Guest:
 // /register
 //
-// Logged-in:
+// Authenticated:
 // /problem-create
 //
 // Community:
 // /users
 //
-// No additional authentication request is needed.
-// isLoggedIn comes from Main.jsx.
+// Removed:
+//
+// - NEXT://YOUR_CONTRIBUTION badge
+// - Independent section background
+// - Decorative background glow
+// - Decorative grid
+// - Corner glow
+// - Excessive padding and margins
+//
+// No additional API requests.
+// No Redux changes.
+//
 // =========================================================
 
-const HomeCallToAction = ({
+// =========================================================
+// SHARED BUTTON STYLES
+// =========================================================
+
+const BUTTON_BASE_CLASS = `
+    inline-flex
+
+    min-h-10
+    min-w-0
+
+    items-center
+    justify-center
+
+    gap-2
+
+    rounded-xl
+
+    px-4
+    py-2.5
+
+    text-center
+
+    text-xs
+    font-bold
+
+    transition-colors
+    duration-200
+
+    focus-visible:outline-none
+    focus-visible:ring-2
+    focus-visible:ring-indigo-500
+
+    motion-reduce:transition-none
+`;
+
+// =========================================================
+// CALL TO ACTION — MAIN COMPONENT
+// =========================================================
+
+function HomeCallToAction({
     isLoggedIn = false,
-}) => {
+}) {
+    // =====================================================
+    // AUTHENTICATION-BASED ROUTE
+    // =====================================================
+
     const primaryRoute = isLoggedIn
         ? "/problem-create"
         : "/register";
 
+    // =====================================================
+    // PRIMARY BUTTON TEXT
+    // =====================================================
+
     const primaryText = isLoggedIn
         ? "Muammo joylash"
-        : "Hisob ochish";
+        : "Hamjamiyatga qo‘shiling";
+
+    // =====================================================
+    // PRIMARY BUTTON ICON
+    // =====================================================
 
     const PrimaryIcon = isLoggedIn
         ? Plus
         : UserRound;
 
+    // =====================================================
+    // RENDER
+    // =====================================================
+
     return (
         <section
             aria-labelledby="home-cta-title"
+
             className={`
-                relative min-w-0 overflow-hidden
-                border-b bg-white/30
+                relative
 
-                px-4 py-14
+                w-full
+                min-w-0
+
+                overflow-hidden
+
+                border-b
+
+                bg-transparent
+                dark:bg-transparent
+
+                px-3.5
+                py-4
+
                 sm:px-6
-                lg:px-8
-                xl:px-10
+                sm:py-5
 
-                dark:bg-[#090d17]/60
+                lg:px-7
+                lg:py-6
+
+                xl:px-8
 
                 ${homeStyles.divider}
             `}
         >
-            {/* BACKGROUND GLOW */}
+            {/* =============================================
+                MAIN CTA PANEL
+
+                Shared visual language:
+
+                - HomeHero
+                - HomeProblemRadar
+                - SiteUpdates
+                - HomeRewards
+
+                No independent background effects.
+            ============================================= */}
 
             <div
-                aria-hidden="true"
-                className="
-                    pointer-events-none absolute
-                    -bottom-24 right-0 h-80 w-80
-                    rounded-full bg-fuchsia-300/20
-                    blur-[110px]
-                    dark:bg-fuchsia-500/[0.07]
-                "
-            />
+                className={`
+                    relative
 
-            {/* MAIN CTA PANEL */}
+                    w-full
+                    min-w-0
 
-            <div
-                className="
-                    relative min-w-0 overflow-hidden
-                    rounded-[26px]
-                    border border-indigo-200/80
-                    bg-gradient-to-br
-                    from-indigo-50/95
-                    via-white/85
-                    to-cyan-50/90
+                    overflow-hidden
 
-                    p-5 shadow-[0_18px_55px_rgba(79,70,229,0.08)]
-                    backdrop-blur-md
+                    rounded-2xl
 
-                    sm:rounded-[28px] sm:p-8
-                    lg:p-10
+                    border
 
-                    dark:border-indigo-400/20
-                    dark:from-indigo-400/[0.10]
-                    dark:via-[#111827]/95
-                    dark:to-cyan-400/[0.07]
+                    p-3.5
 
-                    dark:shadow-[0_25px_70px_rgba(0,0,0,0.18)]
-                "
+                    sm:p-4
+                    lg:p-5
+
+                    ${homeStyles.surface}
+                `}
             >
-                {/* SUBTLE GRID */}
+                {/* =========================================
+                    RESPONSIVE CONTENT LAYOUT
 
-                <div
-                    aria-hidden="true"
-                    className="
-                        pointer-events-none absolute inset-0
-                        opacity-[0.30]
+                    Wide container:
+                    Content and actions side by side.
 
-                        [background-image:linear-gradient(rgba(99,102,241,0.08)_1px,transparent_1px),linear-gradient(90deg,rgba(99,102,241,0.08)_1px,transparent_1px)]
-                        [background-size:28px_28px]
+                    Narrow container:
+                    Actions move below the content.
 
-                        dark:opacity-[0.16]
-                    "
-                />
-
-                {/* CORNER GLOW */}
-
-                <div
-                    aria-hidden="true"
-                    className="
-                        pointer-events-none absolute
-                        -right-20 -top-20 h-64 w-64
-                        rounded-full bg-indigo-300/20
-                        blur-[90px]
-                        dark:bg-indigo-500/10
-                    "
-                />
+                    No fixed panel height.
+                ========================================= */}
 
                 <div
                     className="
-                        relative grid min-w-0 gap-8
-                        lg:grid-cols-[minmax(0,1fr)_auto]
-                        lg:items-center
+                        flex
+                        w-full
+                        min-w-0
+                        flex-wrap
+
+                        items-center
+
+                        gap-3
+
+                        sm:gap-4
                     "
                 >
-                    {/* CONTENT */}
+                    {/* =====================================
+                        CTA CONTENT
+                    ===================================== */}
 
-                    <div className="min-w-0">
-                        <span
-                            className="
-                                inline-flex max-w-full
-                                items-center gap-2 rounded-full
+                    <div
+                        className="
+                            min-w-0
 
-                                border border-indigo-200
-                                bg-indigo-50/85
+                            flex-1
 
-                                px-3 py-1.5
-                                font-mono text-[10px] font-black
-                                uppercase tracking-[0.12em]
-                                text-indigo-700
-
-                                dark:border-indigo-400/20
-                                dark:bg-indigo-400/[0.09]
-                                dark:text-indigo-300
-                            "
-                        >
-                            <Sparkles
-                                size={13}
-                                strokeWidth={2}
-                                aria-hidden="true"
-                            />
-
-                            next://your_contribution
-                        </span>
+                            basis-[320px]
+                        "
+                    >
+                        {/* =================================
+                            SECTION TITLE
+                        ================================= */}
 
                         <h2
                             id="home-cta-title"
-                            className="
-                                mt-5 max-w-3xl text-3xl
-                                font-black tracking-[-0.04em]
-                                leading-tight text-slate-900
 
-                                sm:text-4xl
-                                dark:text-white
-                            "
+                            className={`
+                                min-w-0
+
+                                break-words
+
+                                text-xl
+                                font-black
+
+                                leading-tight
+
+                                tracking-[-0.035em]
+
+                                sm:text-2xl
+                                lg:text-[28px]
+
+                                ${homeStyles.title}
+                            `}
                         >
-                            Keyingi kuchli yechim{" "}
+                            Faqat kod yozmang.{" "}
 
                             <span
                                 className="
                                     bg-gradient-to-r
+
                                     from-indigo-600
-                                    to-cyan-600
-                                    bg-clip-text text-transparent
+                                    via-cyan-600
+                                    to-cyan-500
+
+                                    bg-clip-text
+
+                                    text-transparent
 
                                     dark:from-indigo-300
-                                    dark:to-cyan-300
+                                    dark:via-cyan-300
+                                    dark:to-cyan-200
                                 "
                             >
-                                sizniki bo‘lishi mumkin.
+                                Iz qoldiring.
                             </span>
                         </h2>
 
-                        <p
-                            className="
-                                mt-4 max-w-2xl text-sm
-                                leading-7 text-slate-600
+                        {/* =================================
+                            SECTION DESCRIPTION
+                        ================================= */}
 
-                                dark:text-slate-400
-                            "
+                        <p
+                            className={`
+                                mt-1.5
+
+                                min-w-0
+                                max-w-3xl
+
+                                break-words
+
+                                text-xs
+
+                                leading-5
+
+                                sm:text-sm
+                                sm:leading-6
+
+                                ${homeStyles.subtitle}
+                            `}
                         >
-                            Savol bering, yechim yozing,
-                            portfolio yarating va F.Society
-                            jamiyatida o‘z developer
-                            izingizni qoldiring.
+                            Bilimingizni amalda ko‘rsating.
+                            Muammolarga yechim toping,
+                            tajribangizni ulashing va
+                            developerlar bilan birga
+                            rivojlaning.
                         </p>
                     </div>
 
-                    {/* ACTIONS */}
+                    {/* =====================================
+                        CTA ACTIONS
+
+                        Responsive button layout.
+
+                        Authentication determines only
+                        the primary button route and text.
+
+                        No extra authentication requests.
+                    ===================================== */}
 
                     <div
                         className="
-                            flex min-w-0 flex-col gap-3
-                            sm:flex-row
-                            lg:min-w-[200px] lg:flex-col
+                            grid
+
+                            w-full
+                            min-w-0
+
+                            gap-2
+
+                            sm:w-auto
+                            sm:min-w-[180px]
+                            sm:shrink-0
                         "
                     >
-                        {/* REGISTER / CREATE PROBLEM */}
+                        {/* =================================
+                            PRIMARY ACTION
+
+                            Guest:
+                            /register
+
+                            Authenticated:
+                            /problem-create
+                        ================================= */}
 
                         <Link
                             to={primaryRoute}
-                            className="
-                                group/primary inline-flex
-                                min-h-12 items-center justify-center
-                                gap-2.5 rounded-2xl
+
+                            className={`
+                                group/primary
+
+                                ${BUTTON_BASE_CLASS}
+
+                                w-full
+
+                                border
+                                border-indigo-400/20
 
                                 bg-gradient-to-r
-                                from-indigo-600 to-cyan-600
 
-                                px-5 py-3
-                                text-sm font-black text-white
+                                from-indigo-600
+                                to-cyan-600
 
-                                shadow-lg shadow-indigo-500/15
-                                transition-all duration-200
+                                text-white
 
-                                hover:-translate-y-0.5
+                                shadow-[0_6px_18px_rgba(79,70,229,0.12)]
+
                                 hover:from-indigo-500
                                 hover:to-cyan-500
-                                hover:shadow-indigo-500/25
 
-                                focus-visible:outline-none
-                                focus-visible:ring-2
-                                focus-visible:ring-indigo-500
                                 focus-visible:ring-offset-2
 
-                                dark:focus-visible:ring-offset-[#111827]
-
-                                motion-reduce:transform-none
-                                motion-reduce:transition-none
-                            "
+                                dark:focus-visible:ring-offset-[#070b12]
+                            `}
                         >
+                            {/* PRIMARY ICON */}
+
                             <PrimaryIcon
-                                size={17}
+                                size={15}
+
                                 strokeWidth={2.2}
+
                                 aria-hidden="true"
+
+                                className="shrink-0"
                             />
 
-                            {primaryText}
+                            {/* PRIMARY LABEL */}
+
+                            <span
+                                className="
+                                    min-w-0
+
+                                    break-words
+                                "
+                            >
+                                {primaryText}
+                            </span>
+
+                            {/* NAVIGATION ARROW */}
 
                             <ArrowRight
-                                size={15}
+                                size={14}
+
                                 strokeWidth={2}
+
                                 aria-hidden="true"
+
                                 className="
-                                    transition-transform duration-200
-                                    group-hover/primary:translate-x-1
+                                    shrink-0
+
+                                    transition-transform
+                                    duration-200
+
+                                    group-hover/primary:translate-x-0.5
+
                                     motion-reduce:transform-none
+                                    motion-reduce:transition-none
                                 "
                             />
                         </Link>
 
-                        {/* COMMUNITY */}
+                        {/* =================================
+                            COMMUNITY ACTION
+                        ================================= */}
 
                         <Link
                             to="/users"
+
                             className={`
-                                group/community inline-flex
-                                min-h-12 items-center justify-center
-                                gap-2.5 rounded-2xl border
+                                ${BUTTON_BASE_CLASS}
 
-                                px-5 py-3 text-sm font-bold
+                                w-full
 
-                                transition-all duration-200
-                                hover:-translate-y-0.5
-
-                                focus-visible:outline-none
-                                focus-visible:ring-2
-                                focus-visible:ring-indigo-500
-
-                                motion-reduce:transform-none
-                                motion-reduce:transition-none
+                                border
 
                                 ${homeStyles.secondaryButton}
                             `}
                         >
-                            <UserRound
-                                size={17}
+                            <Users
+                                size={15}
+
                                 strokeWidth={2}
+
                                 aria-hidden="true"
+
+                                className="shrink-0"
                             />
 
-                            Community
+                            <span
+                                className="
+                                    min-w-0
+
+                                    break-words
+                                "
+                            >
+                                Hamjamiyat
+                            </span>
                         </Link>
                     </div>
                 </div>
             </div>
+
+            {/* =============================================
+                END OF SECTION
+
+                No decorative footer.
+                No additional margins.
+                No independent background.
+            ============================================= */}
+
         </section>
     );
-};
+}
+
+// =========================================================
+// EXPORT
+// =========================================================
 
 export default memo(HomeCallToAction);

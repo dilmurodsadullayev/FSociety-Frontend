@@ -1,5 +1,7 @@
+// src/components/CommentSection.jsx
 
 import React, {
+    memo,
     useCallback,
     useEffect,
     useState,
@@ -12,7 +14,6 @@ import {
 
 import {
     MessageCircle,
-    Sparkles,
 } from "lucide-react";
 
 // =========================================================
@@ -25,7 +26,7 @@ import {
 } from "../features/comments/Comment";
 
 // =========================================================
-// SERVICE
+// SERVICES
 // =========================================================
 
 import CommentService from "../services/comments";
@@ -53,7 +54,14 @@ import {
 } from "./comment-section/commentUtils";
 
 // =========================================================
+// SHARED HOME STYLES
+// =========================================================
+
+import homeStyles from "./home/main/homeStyles";
+
+// =========================================================
 // FSOCIETY — COMMENT SECTION
+// =========================================================
 //
 // Responsibilities:
 //
@@ -63,47 +71,367 @@ import {
 // - Refresh comments after submit
 // - Authenticated / guest composer
 // - Render comment list
+// - Loading skeleton
+// - Empty state
+// - Retry support
 //
-// Dark / Light Mode
-// Responsive 320px+
+// Features:
 //
-// Existing Redux and CommentService contracts preserved.
+// - Optional section header
+// - Compact Home integration
+// - Shared background
+// - Responsive width
+// - Comment count
+// - Dark / Light mode
+// - Accessibility support
+//
+// Removed:
+//
+// - Independent decorative background
+// - Indigo ambient glow
+// - Pink ambient glow
+// - Community badge
+// - Excessive section padding
+// - Duplicate heading on Home
+//
+// Existing Redux and CommentService
+// contracts remain unchanged.
+//
 // =========================================================
 
-const CommentSection = () => {
+// =========================================================
+// CONSTANTS
+// =========================================================
+
+const EMPTY_COMMENTS = [];
+
+const EMPTY_STATE = {};
+
+// =========================================================
+// COMMENT SECTION HEADER
+// =========================================================
+//
+// Used only when CommentSection is rendered
+// with showHeader={true}.
+//
+// HomeCommunity provides its own header.
+//
+// =========================================================
+
+const CommentsHeader = memo(
+    function CommentsHeader({
+        compact = false,
+    }) {
+        return (
+            <header
+                className={`
+                    mx-auto
+
+                    w-full
+                    min-w-0
+
+                    ${
+                        compact
+                            ? "mb-3"
+                            : "mb-5 max-w-3xl text-center"
+                    }
+                `}
+            >
+                {/* =====================================
+                    TITLE
+                ===================================== */}
+
+                <h2
+                    id="fsociety-comments-title"
+
+                    className={`
+                        min-w-0
+
+                        break-words
+
+                        text-xl
+                        font-black
+
+                        leading-tight
+
+                        tracking-[-0.035em]
+
+                        sm:text-2xl
+                        lg:text-[28px]
+
+                        ${homeStyles.title}
+                    `}
+                >
+                    Hamjamiyatimiz{" "}
+
+                    <span
+                        className="
+                            bg-gradient-to-r
+
+                            from-cyan-600
+                            via-indigo-600
+                            to-fuchsia-600
+
+                            bg-clip-text
+                            text-transparent
+
+                            dark:from-cyan-300
+                            dark:via-indigo-300
+                            dark:to-fuchsia-300
+                        "
+                    >
+                        biz haqimizda
+                    </span>
+                </h2>
+
+                {/* =====================================
+                    DESCRIPTION
+                ===================================== */}
+
+                <p
+                    className={`
+                        mt-1.5
+
+                        min-w-0
+
+                        text-xs
+                        leading-5
+
+                        sm:text-sm
+                        sm:leading-6
+
+                        ${homeStyles.subtitle}
+                    `}
+                >
+                    Platformamiz foydalanuvchilarining
+                    fikrlari biz uchun eng muhim rag‘bat.
+                    O‘z tajribangiz bilan bo‘lishing va
+                    FSociety rivojiga hissa qo‘shing.
+                </p>
+            </header>
+        );
+    }
+);
+
+// =========================================================
+// COMMENT COUNT
+// =========================================================
+
+const CommentsCount = memo(
+    function CommentsCount({
+        count = 0,
+    }) {
+        const safeCount =
+            Number.isSafeInteger(count) &&
+            count >= 0
+                ? count
+                : 0;
+
+        return (
+            <span
+                title={`${safeCount} ta fikr`}
+
+                aria-label={
+                    `${safeCount} ta foydalanuvchi fikri`
+                }
+
+                className="
+                    inline-flex
+
+                    shrink-0
+
+                    items-center
+                    gap-1.5
+
+                    rounded-lg
+
+                    border
+                    border-indigo-400/20
+
+                    bg-indigo-500/[0.07]
+
+                    px-2.5
+                    py-1
+
+                    font-mono
+
+                    text-[10px]
+                    font-bold
+
+                    tabular-nums
+
+                    text-indigo-700
+
+                    dark:border-indigo-400/20
+                    dark:bg-indigo-500/[0.08]
+                    dark:text-indigo-300
+                "
+            >
+                <MessageCircle
+                    size={12}
+
+                    strokeWidth={2}
+
+                    aria-hidden="true"
+
+                    className="shrink-0"
+                />
+
+                {safeCount} ta
+            </span>
+        );
+    }
+);
+
+// =========================================================
+// COMMENTS LIST HEADER
+// =========================================================
+
+const CommentsListHeader = memo(
+    function CommentsListHeader({
+        count = 0,
+    }) {
+        return (
+            <header
+                className="
+                    mb-3
+
+                    flex
+                    w-full
+                    min-w-0
+
+                    items-start
+                    justify-between
+
+                    gap-3
+
+                    sm:items-center
+                "
+            >
+                {/* =====================================
+                    LIST INFORMATION
+                ===================================== */}
+
+                <div className="min-w-0 flex-1">
+
+                    <h3
+                        className="
+                            min-w-0
+
+                            break-words
+
+                            text-sm
+                            font-black
+
+                            leading-5
+
+                            text-slate-900
+
+                            sm:text-base
+
+                            dark:text-white
+                        "
+                    >
+                        Foydalanuvchilar fikrlari
+                    </h3>
+
+                    <p
+                        className="
+                            mt-0.5
+
+                            min-w-0
+
+                            break-words
+
+                            text-[11px]
+                            font-medium
+
+                            leading-4
+
+                            text-slate-500
+
+                            dark:text-slate-400
+                        "
+                    >
+                        So‘nggi izohlar va taassurotlar
+                    </p>
+                </div>
+
+                {/* =====================================
+                    COMMENTS COUNT
+                ===================================== */}
+
+                <CommentsCount
+                    count={count}
+                />
+            </header>
+        );
+    }
+);
+
+// =========================================================
+// COMMENT SECTION — MAIN COMPONENT
+// =========================================================
+
+function CommentSection({
+    showHeader = true,
+
+    compact = false,
+}) {
+    // =====================================================
+    // REDUX DISPATCH
+    // =====================================================
+
     const dispatch = useDispatch();
 
     // =====================================================
-    // REDUX
+    // AUTHENTICATION
     // =====================================================
 
     const isLoggedIn = useSelector(
-        (state) => Boolean(state.auth?.isLoggedIn)
+        (state) =>
+            Boolean(
+                state.auth?.isLoggedIn
+            )
     );
+
+    // =====================================================
+    // COMMENTS REDUX STATE
+    // =====================================================
 
     const {
         comments,
+
         isLoading = false,
     } = useSelector(
-        (state) => state.comment || {}
+        (state) =>
+            state.comment ?? EMPTY_STATE
     );
 
     // =====================================================
-    // LOCAL STATE
+    // LOCAL ERROR STATE
     // =====================================================
 
-    const [error, setError] = useState(null);
+    const [
+        error,
+        setError,
+    ] = useState(null);
 
     // =====================================================
     // SAFE COMMENTS
     // =====================================================
 
-    const safeComments = Array.isArray(comments)
-        ? comments
-        : [];
+    const safeComments =
+        Array.isArray(comments)
+            ? comments
+            : EMPTY_COMMENTS;
 
     // =====================================================
     // FETCH COMMENTS
+    // =====================================================
+    //
+    // Existing API and Redux contract preserved.
+    //
     // =====================================================
 
     const getComments = useCallback(
@@ -119,19 +447,25 @@ const CommentSection = () => {
                     await CommentService.getComments();
 
                 dispatch(
-                    getCommentSuccess(response)
+                    getCommentSuccess(
+                        response
+                    )
                 );
             } catch (requestError) {
                 console.error(
                     "Commentlarni olishda xato:",
+
                     requestError
                 );
 
                 setError(
-                    getCommentErrorMessage(requestError)
+                    getCommentErrorMessage(
+                        requestError
+                    )
                 );
             }
         },
+
         [dispatch]
     );
 
@@ -140,366 +474,270 @@ const CommentSection = () => {
     // =====================================================
 
     useEffect(() => {
-        getComments();
+        void getComments();
     }, [getComments]);
 
     // =====================================================
-    // JSX
+    // DISPLAY STATES
+    // =====================================================
+
+    const hasComments =
+        safeComments.length > 0;
+
+    // =====================================================
+    // ACCESSIBILITY
+    // =====================================================
+    //
+    // When the internal header is disabled,
+    // use an accessible section label instead.
+    //
+    // =====================================================
+
+    const accessibilityProps = showHeader
+        ? {
+            "aria-labelledby":
+                "fsociety-comments-title",
+        }
+        : {
+            "aria-label":
+                "FSociety foydalanuvchilari fikrlari",
+        };
+
+    // =====================================================
+    // RENDER
     // =====================================================
 
     return (
         <section
             id="feedback"
-            aria-labelledby="fsociety-comments-title"
 
-            className="
+            {...accessibilityProps}
+
+            className={`
                 relative
+
+                w-full
                 min-w-0
+
                 overflow-hidden
 
-                py-2
+                bg-transparent
+                dark:bg-transparent
 
-                sm:py-4
-            "
+                ${
+                    compact
+                        ? "p-0"
+                        : "py-2 sm:py-4"
+                }
+            `}
         >
-            {/* ======================================
-                BACKGROUND ACCENTS
-            ====================================== */}
+            {/* =============================================
+                SHARED BACKGROUND
+
+                No separate background.
+
+                No decorative glows.
+
+                The parent container controls
+                the background appearance.
+            ============================================= */}
 
             <div
-                aria-hidden="true"
-                className="
-                    pointer-events-none
-                    absolute
-                    left-1/2
-                    top-0
-
-                    hidden
-                    h-64
-                    w-64
-
-                    -translate-x-1/2
-
-                    rounded-full
-                    bg-indigo-500/[0.045]
-
-                    blur-3xl
-
-                    sm:block
-
-                    dark:bg-indigo-500/[0.07]
-                "
-            />
-
-            <div
-                aria-hidden="true"
-                className="
-                    pointer-events-none
-                    absolute
-                    bottom-0
-                    right-0
-
-                    hidden
-                    h-64
-                    w-64
-
-                    rounded-full
-                    bg-pink-500/[0.035]
-
-                    blur-3xl
-
-                    sm:block
-
-                    dark:bg-pink-500/[0.06]
-                "
-            />
-
-            {/* ======================================
-                CONTENT
-            ====================================== */}
-
-            <div
-                className="
+                className={`
                     relative
-                    z-10
 
                     mx-auto
+
                     w-full
                     min-w-0
-                    max-w-5xl
-                "
+
+                    ${
+                        compact
+                            ? "max-w-none"
+                            : "max-w-5xl"
+                    }
+                `}
             >
-                {/* ==================================
-                    SECTION HEADER
-                ================================== */}
+                {/* =========================================
+                    OPTIONAL SECTION HEADER
 
-                <div
-                    className="
-                        mx-auto
-                        mb-9
-                        max-w-3xl
-                        text-center
+                    HomeCommunity passes:
 
-                        sm:mb-11
-                    "
-                >
-                    {/* COMMUNITY BADGE */}
+                    showHeader={false}
 
-                    <span
-                        className="
-                            inline-flex
-                            max-w-full
-                            items-center
-                            gap-2
+                    This prevents the duplicate header
+                    on the Home page.
+                ========================================= */}
 
-                            rounded-full
-                            border
-                            border-indigo-400/25
+                {showHeader && (
+                    <CommentsHeader
+                        compact={compact}
+                    />
+                )}
 
-                            bg-indigo-500/[0.07]
-
-                            px-3
-                            py-1.5
-
-                            text-[10px]
-                            font-black
-                            uppercase
-                            tracking-[0.1em]
-
-                            text-indigo-700
-
-                            sm:px-4
-                            sm:py-2
-                            sm:text-xs
-
-                            dark:border-indigo-400/20
-                            dark:bg-indigo-500/10
-                            dark:text-indigo-300
-                        "
-                    >
-                        <Sparkles
-                            size={15}
-                            strokeWidth={2}
-                            aria-hidden="true"
-                            className="shrink-0"
-                        />
-
-                        FSociety Community
-                    </span>
-
-                    {/* TITLE */}
-
-                    <h2
-                        id="fsociety-comments-title"
-
-                        className="
-                            mt-5
-
-                            text-[27px]
-                            font-black
-                            leading-tight
-                            tracking-[-0.04em]
-
-                            text-slate-900
-
-                            sm:text-4xl
-
-                            lg:text-[42px]
-
-                            dark:text-white
-                        "
-                    >
-                        Hamjamiyatimiz{" "}
-
-                        <span
-                            className="
-                                bg-gradient-to-r
-
-                                from-cyan-600
-                                via-indigo-600
-                                to-fuchsia-600
-
-                                bg-clip-text
-                                text-transparent
-
-                                dark:from-cyan-300
-                                dark:via-indigo-300
-                                dark:to-fuchsia-300
-                            "
-                        >
-                            biz haqimizda
-                        </span>
-                    </h2>
-
-                    {/* DESCRIPTION */}
-
-                    <p
-                        className="
-                            mx-auto
-                            mt-4
-                            max-w-2xl
-
-                            text-[13px]
-                            font-medium
-                            leading-6
-
-                            text-slate-600
-
-                            sm:text-sm
-                            sm:leading-7
-
-                            dark:text-gray-400
-                        "
-                    >
-                        Platformamiz foydalanuvchilarining
-                        fikrlari biz uchun eng muhim rag‘bat.
-                        O‘z tajribangiz bilan bo‘lishing va
-                        FSociety rivojiga hissa qo‘shing.
-                    </p>
-                </div>
-
-                {/* ==================================
+                {/* =========================================
                     COMMENT COMPOSER
-                ================================== */}
 
-                <CommentComposer
-                    isLoggedIn={isLoggedIn}
-                    onSuccess={getComments}
-                />
+                    Existing component preserved.
 
-                {/* ==================================
-                    COMMENTS LIST
-                ================================== */}
+                    Compact mode overrides the old
+                    wrapper's max-width and bottom margin.
+
+                    No CommentForm logic changed.
+                ========================================= */}
 
                 <div
-                    className="
-                        mx-auto
+                    className={`
                         w-full
                         min-w-0
-                        max-w-3xl
-                    "
+
+                        ${
+                            compact
+                                ? `
+                                    mb-3
+
+                                    [&>div]:mb-0
+                                    [&>div]:max-w-none
+                                `
+                                : ""
+                        }
+                    `}
                 >
-                    {/* LIST HEADER */}
+                    <CommentComposer
+                        isLoggedIn={isLoggedIn}
+
+                        onSuccess={getComments}
+                    />
+                </div>
+
+                {/* =========================================
+                    COMMENTS LIST
+                ========================================= */}
+
+                <div
+                    className={`
+                        mx-auto
+
+                        w-full
+                        min-w-0
+
+                        ${
+                            compact
+                                ? "max-w-none"
+                                : "max-w-3xl"
+                        }
+                    `}
+                >
+                    {/* =====================================
+                        LIST HEADER
+                    ===================================== */}
+
+                    <CommentsListHeader
+                        count={
+                            safeComments.length
+                        }
+                    />
+
+                    {/* =====================================
+                        COMMENTS CONTENT
+
+                        Error takes priority over loading
+                        to prevent a stuck skeleton.
+
+                        Original rendering order preserved.
+                    ===================================== */}
 
                     <div
+                        aria-busy={
+                            Boolean(isLoading) &&
+                            !error
+                        }
+
                         className="
-                            mb-5
-
-                            flex
+                            w-full
                             min-w-0
-                            items-start
-                            justify-between
-                            gap-3
-
-                            sm:items-center
                         "
                     >
-                        <div className="min-w-0">
-                            <h3
-                                className="
-                                    text-base
-                                    font-black
-                                    text-slate-900
+                        {/* =================================
+                            ERROR STATE
+                        ================================= */}
 
-                                    sm:text-xl
+                        {error ? (
+                            <CommentsErrorState
+                                message={error}
 
-                                    dark:text-white
-                                "
-                            >
-                                Foydalanuvchilar fikrlari
-                            </h3>
-
-                            <p
-                                className="
-                                    mt-1
-                                    text-[11px]
-                                    font-medium
-                                    text-slate-500
-
-                                    sm:text-xs
-
-                                    dark:text-gray-500
-                                "
-                            >
-                                So‘nggi izohlar va taassurotlar
-                            </p>
-                        </div>
-
-                        {/* COMMENTS COUNT */}
-
-                        <span
-                            className="
-                                inline-flex
-                                shrink-0
-                                items-center
-                                gap-1.5
-
-                                rounded-full
-                                border
-                                border-indigo-400/25
-
-                                bg-indigo-500/[0.08]
-
-                                px-2.5
-                                py-1.5
-
-                                font-mono
-                                text-[10px]
-                                font-bold
-
-                                text-indigo-700
-
-                                sm:px-3
-
-                                dark:border-indigo-400/20
-                                dark:bg-indigo-500/10
-                                dark:text-indigo-300
-                            "
-                        >
-                            <MessageCircle
-                                size={12}
-                                strokeWidth={2}
-                                aria-hidden="true"
+                                onRetry={getComments}
                             />
 
-                            {safeComments.length} ta
-                        </span>
+                        ) : isLoading ? (
+
+                            /* =============================
+                                LOADING SKELETON
+                            ============================= */
+
+                            <CommentsSkeleton />
+
+                        ) : !hasComments ? (
+
+                            /* =============================
+                                EMPTY STATE
+                            ============================= */
+
+                            <EmptyComments />
+
+                        ) : (
+
+                            /* =============================
+                                COMMENTS LIST
+                            ============================= */
+
+                            <div
+                                className="
+                                    w-full
+                                    min-w-0
+
+                                    space-y-2.5
+
+                                    sm:space-y-3
+                                "
+                            >
+                                {safeComments.map(
+                                    (
+                                        comment,
+
+                                        index
+                                    ) => (
+                                        <CommentItem
+                                            key={
+                                                comment?.id ??
+                                                `comment-${index}`
+                                            }
+
+                                            comment={
+                                                comment
+                                            }
+                                        />
+                                    )
+                                )}
+                            </div>
+                        )}
                     </div>
-
-                    {/* ==================================
-                        COMMENTS CONTENT
-                    ================================== */}
-
-                    {error ? (
-                        // Error takes priority over Redux
-                        // loading to avoid a stuck skeleton.
-                        <CommentsErrorState
-                            message={error}
-                            onRetry={getComments}
-                        />
-                    ) : isLoading ? (
-                        <CommentsSkeleton />
-                    ) : safeComments.length === 0 ? (
-                        <EmptyComments />
-                    ) : (
-                        <div className="space-y-3">
-                            {safeComments.map(
-                                (comment, index) => (
-                                    <CommentItem
-                                        key={
-                                            comment?.id ??
-                                            `comment-${index}`
-                                        }
-                                        comment={comment}
-                                    />
-                                )
-                            )}
-                        </div>
-                    )}
                 </div>
+
+                {/* =========================================
+                    END OF SECTION
+
+                    No decorative footer.
+                    No additional vertical spacing.
+                ========================================= */}
+
             </div>
         </section>
     );
-};
+}
 
-export default CommentSection;
+// =========================================================
+// EXPORT
+// =========================================================
+
+export default memo(CommentSection);

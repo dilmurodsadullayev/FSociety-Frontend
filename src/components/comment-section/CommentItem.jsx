@@ -1,5 +1,7 @@
+// src/components/comment-section/CommentItem.jsx
 
 import React, {
+    memo,
     useEffect,
     useState,
 } from "react";
@@ -13,7 +15,15 @@ import {
     UserRound,
 } from "lucide-react";
 
+// =========================================================
+// COMPONENTS
+// =========================================================
+
 import PublicFramedAvatar from "../ui/PublicFramedAvatar";
+
+// =========================================================
+// COMMENT UTILITIES
+// =========================================================
 
 import {
     getCommentImageUrl,
@@ -25,620 +35,890 @@ import {
 } from "./commentUtils";
 
 // =========================================================
-// STATUS CONFIG
+// SHARED HOME STYLES
+// =========================================================
+
+import homeStyles from "../home/main/homeStyles";
+
+// =========================================================
+// FSOCIETY — COMPACT COMMENT ITEM
+// =========================================================
+//
+// Features:
+//
+// - Compact comment card
+// - Public equipped avatar frame
+// - Username and profile navigation
+// - Comment creation time
+// - Visible / Hidden / Flagged status
+// - Admin liked indicator
+// - Restricted comment protection
+// - Reveal restricted comment
+// - Long text wrapping
+// - Dark / Light mode
+// - Responsive layout
+// - Reduced motion support
+//
+// No additional API requests.
+// No Redux changes.
+//
+// =========================================================
+
+// =========================================================
+// STATUS CONFIGURATION
 // =========================================================
 
 const STATUS_CONFIG = {
     visible: {
         label: "Visible",
+
         className: `
             border-emerald-400/25
-            bg-emerald-500/[0.08]
+            bg-emerald-500/[0.07]
             text-emerald-700
+
             dark:text-emerald-300
         `,
     },
 
     hidden: {
         label: "Hidden",
+
         className: `
             border-red-400/25
-            bg-red-500/[0.08]
+            bg-red-500/[0.07]
             text-red-700
+
             dark:text-red-300
         `,
     },
 
     flagged: {
         label: "Flagged",
+
         className: `
             border-amber-400/25
-            bg-amber-500/[0.08]
+            bg-amber-500/[0.07]
             text-amber-800
+
             dark:text-amber-300
         `,
     },
 };
 
 // =========================================================
+// SHARED BADGE STYLES
+// =========================================================
+
+const BADGE_CLASS = `
+    inline-flex
+    max-w-full
+
+    items-center
+    gap-1
+
+    rounded-md
+    border
+
+    px-1.5
+    py-1
+
+    text-[9px]
+    font-bold
+    leading-none
+
+    uppercase
+    tracking-wide
+`;
+
+// =========================================================
 // STATUS BADGE
 // =========================================================
 
-const StatusBadge = ({ status }) => {
-    if (!status) return null;
+const StatusBadge = memo(function StatusBadge({
+    status,
+}) {
+    if (!status) {
+        return null;
+    }
 
-    const normalized = String(status).toLowerCase();
+    const normalized = String(status)
+        .trim()
+        .toLowerCase();
 
-    const config = STATUS_CONFIG[normalized] || {
-        label: String(status),
-        className: `
-            border-slate-300
-            bg-slate-100
-            text-slate-600
-            dark:border-white/10
-            dark:bg-white/[0.04]
-            dark:text-gray-400
-        `,
-    };
+    if (!normalized) {
+        return null;
+    }
+
+    const config =
+        STATUS_CONFIG[normalized] || {
+            label: String(status),
+
+            className: `
+                border-slate-300
+                bg-slate-100
+                text-slate-600
+
+                dark:border-white/10
+                dark:bg-white/[0.04]
+                dark:text-gray-400
+            `,
+        };
 
     return (
         <span
+            title={config.label}
             className={`
-                inline-flex
-                max-w-full
-                items-center
-                rounded-full
-                border
-                px-2.5
-                py-1
-                text-[9px]
-                font-bold
-                uppercase
-                tracking-wide
-
+                ${BADGE_CLASS}
                 ${config.className}
             `}
         >
-            <span className="truncate">
+            <span className="min-w-0 truncate">
                 {config.label}
             </span>
         </span>
     );
-};
+});
 
 // =========================================================
 // ADMIN LIKED BADGE
 // =========================================================
 
-const AdminLikedBadge = () => {
-    return (
-        <span
-            className="
-                inline-flex
-                max-w-full
-                items-center
-                gap-1.5
-                rounded-full
-                border
-                border-amber-400/30
-                bg-amber-500/[0.10]
-                px-2.5
-                py-1
-                text-[9px]
-                font-bold
-                uppercase
-                tracking-wide
-                text-amber-800
+const AdminLikedBadge = memo(
+    function AdminLikedBadge() {
+        return (
+            <span
+                title="Bu izoh admin tomonidan yoqtirilgan"
 
-                dark:text-amber-300
-            "
-        >
-            <BadgeCheck
-                size={13}
-                strokeWidth={2}
-                aria-hidden="true"
-                className="shrink-0"
-            />
+                className={`
+                    ${BADGE_CLASS}
 
-            Admin yoqtirdi
-        </span>
-    );
-};
+                    border-amber-400/30
+                    bg-amber-500/[0.08]
+
+                    text-amber-800
+
+                    dark:text-amber-300
+                `}
+            >
+                <BadgeCheck
+                    size={12}
+                    strokeWidth={2}
+                    aria-hidden="true"
+                    className="shrink-0"
+                />
+
+                <span className="truncate">
+                    Admin yoqtirdi
+                </span>
+            </span>
+        );
+    }
+);
 
 // =========================================================
-// COMMENT ITEM
+// COMMENT AVATAR
 // =========================================================
 
-const CommentItem = ({ comment }) => {
-    const [revealed, setRevealed] = useState(false);
+const CommentAvatar = memo(
+    function CommentAvatar({
+        username,
+        imageUrl,
+        profileUrl,
+        isAdminLiked = false,
+    }) {
+        return (
+            <Link
+                to={profileUrl}
 
+                aria-label={
+                    `${username} profilini ko‘rish`
+                }
+
+                className="
+                    shrink-0
+
+                    rounded-full
+
+                    focus-visible:outline-none
+                    focus-visible:ring-2
+                    focus-visible:ring-indigo-500
+                "
+            >
+                <span className="relative block">
+
+                    {/* PROFILE AVATAR + FRAME */}
+
+                    {username !== "anonymous" ? (
+                        <PublicFramedAvatar
+                            username={username}
+                            avatarUrl={imageUrl}
+                            displayName={username}
+                            className="h-10 w-10"
+                            plainClassName="rounded-full"
+                            loading="lazy"
+                        />
+                    ) : (
+                        <img
+                            src={imageUrl}
+
+                            alt={`${username} avatar`}
+
+                            onError={handleCommentImageError}
+
+                            loading="lazy"
+
+                            decoding="async"
+
+                            className={`
+                                h-10
+                                w-10
+
+                                rounded-full
+                                border-2
+
+                                bg-slate-100
+
+                                object-cover
+
+                                dark:bg-[#161b22]
+
+                                ${
+                                    isAdminLiked
+                                        ? "border-amber-400/70"
+                                        : `
+                                            border-[#dce5f0]
+                                            dark:border-white/10
+                                        `
+                                }
+                            `}
+                        />
+                    )}
+
+                    {/* ADMIN APPROVAL INDICATOR */}
+
+                    {isAdminLiked && (
+                        <span
+                            aria-label="Admin yoqtirgan izoh"
+
+                            title="Admin yoqtirgan izoh"
+
+                            className="
+                                absolute
+                                -bottom-0.5
+                                -right-0.5
+                                z-20
+
+                                grid
+                                h-[18px]
+                                w-[18px]
+
+                                place-items-center
+
+                                rounded-full
+                                border-2
+                                border-white
+
+                                bg-amber-400
+                                text-amber-950
+
+                                dark:border-[#10151f]
+                            "
+                        >
+                            <BadgeCheck
+                                size={11}
+                                aria-hidden="true"
+                            />
+                        </span>
+                    )}
+
+                </span>
+            </Link>
+        );
+    }
+);
+
+// =========================================================
+// COMMENT HEADER
+// =========================================================
+
+const CommentHeader = memo(
+    function CommentHeader({
+        username,
+        profileUrl,
+        createdAt,
+        status,
+        isAdminLiked,
+    }) {
+        return (
+            <div
+                className="
+                    flex
+                    min-w-0
+                    flex-wrap
+
+                    items-start
+                    justify-between
+
+                    gap-x-3
+                    gap-y-1.5
+                "
+            >
+                {/* USER INFORMATION */}
+
+                <div className="min-w-0 flex-1">
+                    <Link
+                        to={profileUrl}
+
+                        title={username}
+
+                        className="
+                            inline-flex
+                            max-w-full
+
+                            items-center
+                            gap-1.5
+
+                            rounded-md
+
+                            text-[13px]
+                            font-black
+
+                            leading-5
+
+                            text-slate-900
+
+                            transition-colors
+                            duration-150
+
+                            hover:text-indigo-700
+
+                            focus-visible:outline-none
+                            focus-visible:ring-2
+                            focus-visible:ring-indigo-500
+
+                            dark:text-white
+                            dark:hover:text-indigo-300
+
+                            motion-reduce:transition-none
+                        "
+                    >
+                        <span className="min-w-0 truncate">
+                            {username}
+                        </span>
+
+                        <UserRound
+                            size={12}
+                            strokeWidth={2}
+                            aria-hidden="true"
+
+                            className="
+                                shrink-0
+
+                                text-slate-400
+                                dark:text-slate-500
+                            "
+                        />
+                    </Link>
+
+                    {/* COMMENT CREATION TIME */}
+
+                    <p
+                        className="
+                            mt-0.5
+
+                            text-[10px]
+                            font-medium
+
+                            leading-4
+
+                            text-slate-500
+                            dark:text-slate-400
+                        "
+                    >
+                        {getCommentTimeAgo(createdAt)}
+                    </p>
+                </div>
+
+                {/* COMMENT BADGES */}
+
+                <div
+                    className="
+                        flex
+                        min-w-0
+                        max-w-full
+                        flex-wrap
+
+                        items-center
+
+                        gap-1.5
+                    "
+                >
+                    <StatusBadge status={status} />
+
+                    {isAdminLiked && (
+                        <AdminLikedBadge />
+                    )}
+                </div>
+            </div>
+        );
+    }
+);
+
+// =========================================================
+// RESTRICTED COMMENT
+// =========================================================
+//
+// Preserve the original moderation behavior.
+//
+// Hidden or flagged comments are not displayed
+// until the user explicitly reveals them.
+//
+// =========================================================
+
+const RestrictedComment = memo(
+    function RestrictedComment({
+        onReveal,
+    }) {
+        return (
+            <div
+                className="
+                    mt-2
+
+                    min-w-0
+
+                    rounded-xl
+
+                    border
+                    border-red-400/25
+
+                    bg-red-500/[0.045]
+
+                    p-2.5
+
+                    sm:p-3
+
+                    dark:bg-red-500/[0.055]
+                "
+            >
+                <div
+                    className="
+                        flex
+                        min-w-0
+
+                        items-start
+
+                        gap-2.5
+                    "
+                >
+                    {/* WARNING ICON */}
+
+                    <div
+                        className="
+                            grid
+                            h-8
+                            w-8
+
+                            shrink-0
+
+                            place-items-center
+
+                            rounded-lg
+
+                            bg-red-500/[0.09]
+
+                            text-red-600
+
+                            dark:text-red-300
+                        "
+                    >
+                        <ShieldAlert
+                            size={16}
+                            aria-hidden="true"
+                        />
+                    </div>
+
+                    {/* WARNING CONTENT */}
+
+                    <div className="min-w-0 flex-1">
+                        <p
+                            className="
+                                break-words
+
+                                text-xs
+                                font-bold
+
+                                leading-5
+
+                                text-red-800
+
+                                dark:text-red-200
+                            "
+                        >
+                            Bu sharh nomaqbul yoki
+                            yashirilgan deb belgilangan.
+                        </p>
+
+                        <p
+                            className="
+                                mt-0.5
+
+                                break-words
+
+                                text-[11px]
+                                leading-4
+
+                                text-red-700/80
+
+                                dark:text-red-300/75
+                            "
+                        >
+                            Ko‘rishni xohlasangiz,
+                            quyidagi tugmani bosing.
+                        </p>
+
+                        {/* REVEAL BUTTON */}
+
+                        <button
+                            type="button"
+
+                            onClick={onReveal}
+
+                            className="
+                                mt-2
+
+                                inline-flex
+                                min-h-8
+
+                                items-center
+                                justify-center
+
+                                gap-1.5
+
+                                rounded-lg
+
+                                border
+                                border-red-400/25
+
+                                bg-red-500/[0.08]
+
+                                px-2.5
+                                py-1.5
+
+                                text-[11px]
+                                font-bold
+
+                                text-red-700
+
+                                transition-colors
+                                duration-150
+
+                                hover:bg-red-500/[0.15]
+
+                                focus-visible:outline-none
+                                focus-visible:ring-2
+                                focus-visible:ring-red-500
+
+                                dark:text-red-200
+
+                                motion-reduce:transition-none
+                            "
+                        >
+                            <Eye
+                                size={13}
+                                aria-hidden="true"
+                            />
+
+                            Sharhni ko‘rsatish
+                        </button>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+);
+
+// =========================================================
+// COMMENT MESSAGE
+// =========================================================
+
+const CommentMessage = memo(
+    function CommentMessage({
+        message,
+    }) {
+        const safeMessage =
+            typeof message === "string" &&
+            message.trim()
+                ? message
+                : "Izoh matni mavjud emas.";
+
+        return (
+            <p
+                className="
+                    mt-1.5
+
+                    min-w-0
+
+                    whitespace-pre-wrap
+                    break-words
+                    [overflow-wrap:anywhere]
+
+                    text-[13px]
+                    font-medium
+
+                    leading-5
+
+                    text-slate-700
+
+                    sm:text-sm
+                    sm:leading-6
+
+                    dark:text-slate-300
+                "
+            >
+                {safeMessage}
+            </p>
+        );
+    }
+);
+
+// =========================================================
+// ADMIN LIKED INFORMATION
+// =========================================================
+
+const AdminLikedInfo = memo(
+    function AdminLikedInfo() {
+        return (
+            <div
+                className="
+                    mt-2
+
+                    inline-flex
+                    max-w-full
+
+                    items-center
+                    gap-1.5
+
+                    text-[10px]
+                    font-semibold
+
+                    leading-4
+
+                    text-amber-700
+
+                    dark:text-amber-300
+                "
+            >
+                <BadgeCheck
+                    size={13}
+                    aria-hidden="true"
+                    className="shrink-0"
+                />
+
+                <span className="min-w-0 break-words">
+                    Bu izoh admin tomonidan yoqtirilgan
+                </span>
+            </div>
+        );
+    }
+);
+
+// =========================================================
+// COMMENT ITEM — MAIN COMPONENT
+// =========================================================
+
+function CommentItem({
+    comment,
+}) {
     // =====================================================
-    // DATA
+    // RESTRICTED COMMENT STATE
     // =====================================================
 
-    const username = getCommentUsername(comment);
+    const [revealed, setRevealed] =
+        useState(false);
 
-    const imageUrl = getCommentImageUrl(comment);
+    // Reset the reveal state when the comment
+    // or moderation status changes.
 
-    const profileUrl = username !== "anonymous"
-        ? `/${encodeURIComponent(username)}/profile`
-        : "/users";
-
-    const isAdminLiked = isAdminLikedComment(
-        comment?.is_admin_liked
-    );
-
-    const restricted = isRestrictedComment(
-        comment?.status
-    );
-
-    const showSpoiler = restricted && !revealed;
-
-    // Reset reveal state when the comment changes.
     useEffect(() => {
         setRevealed(false);
-    }, [comment?.id, comment?.status]);
+    }, [
+        comment?.id,
+        comment?.status,
+        comment?.message,
+    ]);
 
     // =====================================================
-    // JSX
+    // SAFE COMMENT DATA
+    // =====================================================
+
+    if (
+        !comment ||
+        typeof comment !== "object" ||
+        Array.isArray(comment)
+    ) {
+        return null;
+    }
+
+    // =====================================================
+    // USER INFORMATION
+    // =====================================================
+
+    const username =
+        getCommentUsername(comment);
+
+    const imageUrl =
+        getCommentImageUrl(comment);
+
+    const profileUrl =
+        username !== "anonymous"
+            ? `/${encodeURIComponent(username)}/profile`
+            : "/users";
+
+    // =====================================================
+    // ADMIN LIKE STATUS
+    // =====================================================
+
+    const isAdminLiked =
+        isAdminLikedComment(
+            comment.is_admin_liked
+        );
+
+    // =====================================================
+    // MODERATION STATUS
+    // =====================================================
+
+    const restricted =
+        isRestrictedComment(
+            comment.status
+        );
+
+    const showSpoiler =
+        restricted &&
+        !revealed;
+
+    // =====================================================
+    // RENDER
     // =====================================================
 
     return (
         <article
             className={`
                 group/comment
+
                 relative
+
+                w-full
                 min-w-0
+
                 overflow-hidden
+
                 rounded-2xl
                 border
-                p-4
+
+                p-3
+
+                sm:p-3.5
 
                 transition-colors
                 duration-150
 
-                sm:rounded-3xl
-                sm:p-5
+                motion-reduce:transition-none
 
                 ${
                     isAdminLiked
                         ? `
                             border-amber-400/35
-                            bg-gradient-to-br
-                            from-amber-50/90
-                            via-white
-                            to-[#fff9e9]
+
+                            bg-amber-50/70
 
                             hover:border-amber-400/55
 
-                            dark:border-amber-400/30
-                            dark:from-[#14151b]
-                            dark:via-[#10141d]
-                            dark:to-[#231c10]
+                            dark:border-amber-400/25
+                            dark:bg-amber-400/[0.035]
+
+                            dark:hover:border-amber-400/40
                         `
                         : `
-                            border-[#dce5f0]
-                            bg-white
+                            ${homeStyles.surface}
 
-                            hover:border-indigo-400/40
-                            hover:bg-[#fbfcff]
+                            hover:border-indigo-400/30
 
-                            dark:border-white/[0.07]
-                            dark:bg-[#10151f]
-
-                            dark:hover:border-indigo-400/25
-                            dark:hover:bg-[#121824]
+                            dark:hover:border-indigo-400/20
+                            dark:hover:bg-white/[0.05]
                         `
                 }
             `}
         >
-            {/* SUBTLE ACCENT */}
+            {/* =============================================
+                COMMENT LAYOUT
 
-            <div
-                aria-hidden="true"
-                className="
-                    pointer-events-none
-                    absolute
-                    -right-16
-                    -top-16
-                    h-36
-                    w-36
-                    rounded-full
-                    bg-indigo-500/[0.045]
-                    opacity-0
-                    transition-opacity
-                    duration-150
-
-                    group-hover/comment:opacity-100
-
-                    dark:bg-indigo-500/[0.06]
-                "
-            />
+                No separate decorative glow.
+                Compact spacing matches Home cards.
+            ============================================= */}
 
             <div
                 className="
-                    relative
-                    z-10
                     flex
                     min-w-0
-                    items-start
-                    gap-3
 
-                    sm:gap-4
+                    items-start
+
+                    gap-2.5
+
+                    sm:gap-3
                 "
             >
-                {/* ==================================
+                {/* =========================================
                     AVATAR
-                ================================== */}
+                ========================================= */}
 
-                <Link
-                    to={profileUrl}
-                    aria-label={`${username} profilini ko‘rish`}
-                    className="
-                        shrink-0
-                        rounded-full
-                        focus-visible:outline-none
-                        focus-visible:ring-2
-                        focus-visible:ring-indigo-500
-                    "
-                >
-                    <span className="relative block">
-                        {username !== "anonymous" ? (
-                            <PublicFramedAvatar
-                                username={username}
-                                avatarUrl={imageUrl}
-                                displayName={username}
-                                className="h-10 w-10 sm:h-12 sm:w-12"
-                                plainClassName="rounded-full"
-                                loading="lazy"
-                            />
-                        ) : (
-                            <img
-                                src={imageUrl}
-                                alt={`${username} avatar`}
-                                onError={handleCommentImageError}
-                                loading="lazy"
-                                decoding="async"
-                                className={`
-                                    h-10
-                                    w-10
-                                    rounded-full
-                                    border-2
-                                    bg-slate-100
-                                    object-cover
-                                    sm:h-12
-                                    sm:w-12
-                                    dark:bg-[#161b22]
-                                    ${
-                                        isAdminLiked
-                                            ? "border-amber-400/70"
-                                            : "border-[#dce5f0] dark:border-white/10"
-                                    }
-                                `}
-                            />
-                        )}
+                <CommentAvatar
+                    username={username}
 
-                        {isAdminLiked && (
-                            <span
-                                aria-label="Admin yoqtirgan izoh"
-                                className="
-                                    absolute
-                                    -bottom-1
-                                    -right-1
-                                    z-20
+                    imageUrl={imageUrl}
 
-                                    grid
-                                    h-5
-                                    w-5
-                                    place-items-center
+                    profileUrl={profileUrl}
 
-                                    rounded-full
-                                    border-2
-                                    border-white
-                                    bg-amber-400
-                                    text-amber-950
+                    isAdminLiked={isAdminLiked}
+                />
 
-                                    dark:border-[#10151f]
-                                "
-                            >
-                                <BadgeCheck
-                                    size={12}
-                                    aria-hidden="true"
-                                />
-                            </span>
-                        )}
-                    </span>
-                </Link>
-
-                {/* ==================================
+                {/* =========================================
                     COMMENT CONTENT
-                ================================== */}
+                ========================================= */}
 
                 <div className="min-w-0 flex-1">
 
-                    {/* HEADER */}
+                    {/* COMMENT HEADER */}
 
-                    <div
-                        className="
-                            flex
-                            min-w-0
-                            flex-col
-                            gap-2
+                    <CommentHeader
+                        username={username}
 
-                            sm:flex-row
-                            sm:items-start
-                            sm:justify-between
-                        "
-                    >
-                        {/* USER INFORMATION */}
+                        profileUrl={profileUrl}
 
-                        <div className="min-w-0 flex-1">
-                            <Link
-                                to={profileUrl}
-                                className="
-                                    inline-flex
-                                    max-w-full
-                                    items-center
-                                    gap-1.5
-                                    rounded-md
+                        createdAt={comment.created_at}
 
-                                    text-[13px]
-                                    font-black
-                                    text-slate-900
+                        status={comment.status}
 
-                                    transition-colors
-                                    duration-150
+                        isAdminLiked={isAdminLiked}
+                    />
 
-                                    hover:text-indigo-700
+                    {/* COMMENT VISIBILITY */}
 
-                                    focus-visible:outline-none
-                                    focus-visible:ring-2
-                                    focus-visible:ring-indigo-500
-
-                                    sm:text-sm
-
-                                    dark:text-white
-                                    dark:hover:text-indigo-300
-                                "
-                            >
-                                <span
-                                    className="
-                                        min-w-0
-                                        truncate
-                                    "
-                                >
-                                    {username}
-                                </span>
-
-                                <UserRound
-                                    size={13}
-                                    strokeWidth={2}
-                                    aria-hidden="true"
-                                    className="
-                                        shrink-0
-                                        text-slate-400
-
-                                        dark:text-gray-600
-                                    "
-                                />
-                            </Link>
-
-                            <p
-                                className="
-                                    mt-1
-                                    text-[10px]
-                                    font-medium
-                                    text-slate-500
-
-                                    dark:text-gray-500
-                                "
-                            >
-                                {getCommentTimeAgo(
-                                    comment?.created_at
-                                )}
-                            </p>
-                        </div>
-
-                        {/* BADGES */}
-
-                        <div
-                            className="
-                                flex
-                                min-w-0
-                                flex-wrap
-                                items-center
-                                gap-1.5
-                            "
-                        >
-                            <StatusBadge
-                                status={comment?.status}
+                    {showSpoiler ? (
+                        <RestrictedComment
+                            onReveal={() => {
+                                setRevealed(true);
+                            }}
+                        />
+                    ) : (
+                        <>
+                            <CommentMessage
+                                message={comment.message}
                             />
 
                             {isAdminLiked && (
-                                <AdminLikedBadge />
-                            )}
-                        </div>
-                    </div>
-
-                    {/* ==================================
-                        RESTRICTED COMMENT
-                    ================================== */}
-
-                    {showSpoiler ? (
-                        <div
-                            className="
-                                mt-4
-                                rounded-2xl
-                                border
-                                border-red-400/25
-                                bg-red-500/[0.055]
-                                p-3
-
-                                sm:p-4
-
-                                dark:bg-red-500/[0.075]
-                            "
-                        >
-                            <div
-                                className="
-                                    flex
-                                    min-w-0
-                                    items-start
-                                    gap-3
-                                "
-                            >
-                                <div
-                                    className="
-                                        grid
-                                        h-9
-                                        w-9
-                                        shrink-0
-                                        place-items-center
-                                        rounded-xl
-                                        bg-red-500/10
-                                        text-red-600
-
-                                        dark:text-red-300
-                                    "
-                                >
-                                    <ShieldAlert
-                                        size={18}
-                                        aria-hidden="true"
-                                    />
-                                </div>
-
-                                <div className="min-w-0 flex-1">
-                                    <p
-                                        className="
-                                            text-[12px]
-                                            font-bold
-                                            leading-5
-                                            text-red-800
-
-                                            dark:text-red-200
-                                        "
-                                    >
-                                        Bu sharh nomaqbul yoki
-                                        yashirilgan deb belgilangan.
-                                    </p>
-
-                                    <p
-                                        className="
-                                            mt-1
-                                            text-[11px]
-                                            leading-5
-                                            text-red-700/80
-
-                                            dark:text-red-300/75
-                                        "
-                                    >
-                                        Ko‘rishni xohlasangiz,
-                                        quyidagi tugmani bosing.
-                                    </p>
-
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            setRevealed(true)
-                                        }
-                                        className="
-                                            mt-3
-                                            inline-flex
-                                            min-h-9
-                                            items-center
-                                            justify-center
-                                            gap-2
-                                            rounded-xl
-                                            border
-                                            border-red-400/25
-                                            bg-red-500/10
-                                            px-3
-                                            py-2
-                                            text-[11px]
-                                            font-bold
-                                            text-red-700
-
-                                            transition-colors
-                                            duration-150
-
-                                            hover:bg-red-500/20
-
-                                            focus-visible:outline-none
-                                            focus-visible:ring-2
-                                            focus-visible:ring-red-500
-
-                                            dark:text-red-200
-                                        "
-                                    >
-                                        <Eye
-                                            size={14}
-                                            aria-hidden="true"
-                                        />
-
-                                        Sharhni ko‘rsatish
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    ) : (
-                        <>
-                            {/* COMMENT MESSAGE */}
-
-                            <p
-                                className="
-                                    mt-3
-                                    min-w-0
-                                    whitespace-pre-line
-                                    break-words
-                                    [overflow-wrap:anywhere]
-
-                                    text-[13px]
-                                    font-medium
-                                    leading-6
-                                    text-slate-700
-
-                                    sm:text-sm
-                                    sm:leading-7
-
-                                    dark:text-gray-300
-                                "
-                            >
-                                {comment?.message ||
-                                    "Izoh matni mavjud emas."}
-                            </p>
-
-                            {/* ADMIN LIKE INFO */}
-
-                            {isAdminLiked && (
-                                <div
-                                    className="
-                                        mt-4
-                                        inline-flex
-                                        max-w-full
-                                        items-center
-                                        gap-2
-                                        rounded-xl
-                                        border
-                                        border-amber-400/25
-                                        bg-amber-500/[0.08]
-                                        px-3
-                                        py-2
-                                        text-[10px]
-                                        font-bold
-                                        leading-5
-                                        text-amber-800
-
-                                        dark:text-amber-200
-                                    "
-                                >
-                                    <BadgeCheck
-                                        size={15}
-                                        aria-hidden="true"
-                                        className="shrink-0"
-                                    />
-
-                                    Bu izoh admin tomonidan yoqtirilgan
-                                </div>
+                                <AdminLikedInfo />
                             )}
                         </>
                     )}
@@ -646,6 +926,10 @@ const CommentItem = ({ comment }) => {
             </div>
         </article>
     );
-};
+}
 
-export default React.memo(CommentItem);
+// =========================================================
+// EXPORT
+// =========================================================
+
+export default memo(CommentItem);
