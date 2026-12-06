@@ -4,15 +4,14 @@ import React, { memo } from "react";
 
 
 // =========================================================
-// FSOCIETY — ASSIGNMENT CARD SKELETON
+// FSOCIETY — CODE LAB / CARD SKELETON
 // =========================================================
 //
-// Features:
-//
-// - AssignmentCard layout compatibility
+// - Compact layout
+// - AssignmentCard structure compatibility
+// - Dark and light mode
 // - Responsive grid
-// - Dark / Light mode
-// - Winter Background compatibility
+// - Optional action skeleton
 // - Reduced motion support
 // - Accessible loading state
 //
@@ -32,6 +31,7 @@ const SkeletonBlock = memo(
                 aria-hidden="true"
                 className={`
                     bg-slate-200/80
+
                     dark:bg-white/[0.07]
 
                     ${className}
@@ -50,58 +50,84 @@ function AssignmentCardSkeleton({
     showAction = false,
     className = "",
 }) {
+
     return (
         <div
             aria-hidden="true"
             className={`
-                relative
+                relative isolate
 
-                flex min-h-[280px]
-                min-w-0 flex-col
+                flex h-full min-w-0
+                flex-col
 
                 overflow-hidden
-                rounded-2xl
 
-                border border-slate-200/90
+                rounded-xl border
 
-                bg-white/85
-                p-5
+                border-slate-200/90
+
+                bg-white/95
 
                 shadow-sm
-                backdrop-blur-md
 
                 dark:border-white/[0.08]
-                dark:bg-[#101720]/90
-
-                sm:p-6
+                dark:bg-[#101720]/95
 
                 ${className}
             `}
         >
 
+            {/* =========================================
+                TOP ACCENT SKELETON
+            ========================================= */}
+
+            <SkeletonBlock
+                className="
+                    absolute inset-x-0 top-0
+
+                    h-[2px]
+                "
+            />
+
+
+            {/* =========================================
+                CARD BODY
+            ========================================= */}
+
             <div
                 className="
-                    flex flex-1 flex-col
+                    relative
+
+                    flex min-w-0 flex-1
+                    flex-col
+
+                    gap-3
+
+                    p-3.5
 
                     motion-safe:animate-pulse
+
+                    sm:p-4
                 "
             >
 
                 {/* =====================================
-                    CARD HEADER
+                    LANGUAGE AND DIFFICULTY
                 ===================================== */}
 
                 <div
                     className="
                         flex items-center
-                        justify-between gap-3
+                        justify-between gap-2
                     "
                 >
 
                     <div
                         className="
                             flex min-w-0
-                            flex-1 items-center gap-3
+                            flex-1 items-center
+
+                            gap-2.5
                         "
                     >
 
@@ -109,27 +135,35 @@ function AssignmentCardSkeleton({
 
                         <SkeletonBlock
                             className="
-                                h-11 w-11 shrink-0
-                                rounded-xl
+                                h-9 w-9 shrink-0
+
+                                rounded-lg
                             "
                         />
 
 
                         {/* LANGUAGE AND TOPIC */}
 
-                        <div className="min-w-0 flex-1 space-y-2">
+                        <div
+                            className="
+                                min-w-0 flex-1
+                                space-y-1.5
+                            "
+                        >
 
                             <SkeletonBlock
                                 className="
-                                    h-4 w-20 max-w-full
-                                    rounded-md
+                                    h-3 w-16 max-w-full
+
+                                    rounded-sm
                                 "
                             />
 
                             <SkeletonBlock
                                 className="
-                                    h-3 w-24 max-w-full
-                                    rounded-md
+                                    h-2.5 w-24 max-w-full
+
+                                    rounded-sm
                                 "
                             />
 
@@ -142,8 +176,9 @@ function AssignmentCardSkeleton({
 
                     <SkeletonBlock
                         className="
-                            h-6 w-16 shrink-0
-                            rounded-full
+                            h-5 w-14 shrink-0
+
+                            rounded-md
                         "
                     />
 
@@ -151,43 +186,58 @@ function AssignmentCardSkeleton({
 
 
                 {/* =====================================
-                    ASSIGNMENT TITLE
+                    MISSION AND TITLE
                 ===================================== */}
 
-                <SkeletonBlock
-                    className="
-                        mt-5 h-6 w-4/5
-                        rounded-md
-                    "
-                />
+                <div className="min-w-0">
 
-
-                {/* =====================================
-                    ASSIGNMENT SUMMARY
-                ===================================== */}
-
-                <div className="mt-3 space-y-2">
+                    {/* MISSION ID */}
 
                     <SkeletonBlock
                         className="
-                            h-3.5 w-full
-                            rounded-md
+                            mb-1
+
+                            h-3 w-24
+
+                            rounded-sm
                         "
                     />
 
-                    <SkeletonBlock
-                        className="
-                            h-3.5 w-[90%]
-                            rounded-md
-                        "
-                    />
+
+                    {/* TITLE */}
 
                     <SkeletonBlock
                         className="
-                            h-3.5 w-3/5
+                            h-5 w-4/5
+
                             rounded-md
+
+                            sm:h-6
                         "
                     />
+
+
+                    {/* SUMMARY */}
+
+                    <div className="mt-1.5 space-y-1.5">
+
+                        <SkeletonBlock
+                            className="
+                                h-3 w-full
+
+                                rounded-sm
+                            "
+                        />
+
+                        <SkeletonBlock
+                            className="
+                                h-3 w-[70%]
+
+                                rounded-sm
+                            "
+                        />
+
+                    </div>
 
                 </div>
 
@@ -198,36 +248,49 @@ function AssignmentCardSkeleton({
 
                 <div
                     className="
-                        mb-5 mt-4
-
                         flex flex-wrap
                         items-center
                         justify-between
 
-                        gap-2
+                        gap-x-3 gap-y-1.5
                     "
                 >
-
-                    <SkeletonBlock
-                        className="
-                            h-6 w-28
-                            rounded-md
-                        "
-                    />
 
                     <div className="flex items-center gap-1.5">
 
                         <SkeletonBlock
                             className="
-                                h-4 w-4
+                                h-1.5 w-1.5
+
                                 rounded-full
                             "
                         />
 
                         <SkeletonBlock
                             className="
-                                h-3.5 w-16
-                                rounded-md
+                                h-3 w-24
+
+                                rounded-sm
+                            "
+                        />
+
+                    </div>
+
+                    <div className="flex items-center gap-1">
+
+                        <SkeletonBlock
+                            className="
+                                h-3 w-3
+
+                                rounded-full
+                            "
+                        />
+
+                        <SkeletonBlock
+                            className="
+                                h-3 w-14
+
+                                rounded-sm
                             "
                         />
 
@@ -237,123 +300,160 @@ function AssignmentCardSkeleton({
 
 
                 {/* =====================================
-                    CARD FOOTER
+                    ATTEMPTS
                 ===================================== */}
 
-                <div
-                    className="
-                        mt-auto
+                <div className="flex items-center gap-1.5">
 
-                        space-y-4
+                    <SkeletonBlock
+                        className="
+                            h-3.5 w-3.5
 
-                        border-t
-                        border-slate-200/80
+                            rounded-sm
+                        "
+                    />
 
-                        pt-4
+                    <SkeletonBlock
+                        className="
+                            h-3 w-24
 
-                        dark:border-white/[0.07]
-                    "
-                >
+                            rounded-sm
+                        "
+                    />
 
-                    <div className="grid grid-cols-2 gap-3">
+                </div>
+
+            </div>
 
 
-                        {/* FCOIN REWARD */}
+            {/* =========================================
+                COMPACT CARD FOOTER
+            ========================================= */}
 
-                        <div className="min-w-0 space-y-2">
+            <div
+                className="
+                    relative mt-auto
+
+                    flex flex-col gap-2
+
+                    border-t
+
+                    border-slate-200/80
+                    bg-slate-50/70
+
+                    px-3.5 py-2.5
+
+                    dark:border-white/[0.06]
+                    dark:bg-black/[0.12]
+
+                    sm:px-4
+                "
+            >
+
+                <div className="motion-safe:animate-pulse">
+
+                    {/* REWARD AND DEADLINE */}
+
+                    <div
+                        className="
+                            flex flex-wrap
+                            items-center
+                            justify-between
+
+                            gap-x-3 gap-y-2
+                        "
+                    >
+
+                        {/* FCOIN */}
+
+                        <div className="flex items-center gap-1.5">
 
                             <SkeletonBlock
                                 className="
-                                    h-2.5 w-14 max-w-full
-                                    rounded-sm
+                                    h-[17px] w-[17px]
+
+                                    rounded-full
                                 "
                             />
 
-                            <div className="flex items-center gap-1.5">
+                            <SkeletonBlock
+                                className="
+                                    h-4 w-12
 
-                                <SkeletonBlock
-                                    className="
-                                        h-[18px] w-[18px]
-                                        shrink-0 rounded-full
-                                    "
-                                />
-
-                                <SkeletonBlock
-                                    className="
-                                        h-4 w-16 max-w-full
-                                        rounded-md
-                                    "
-                                />
-
-                            </div>
+                                    rounded-sm
+                                "
+                            />
 
                         </div>
 
 
                         {/* DEADLINE */}
 
-                        <div className="min-w-0 space-y-2">
+                        <div className="flex items-center gap-1.5">
 
                             <SkeletonBlock
                                 className="
-                                    h-2.5 w-24 max-w-full
-                                    rounded-sm
+                                    h-[13px] w-[13px]
+
+                                    rounded-full
                                 "
                             />
 
-                            <div className="flex items-center gap-1.5">
+                            <SkeletonBlock
+                                className="
+                                    h-3 w-24
 
-                                <SkeletonBlock
-                                    className="
-                                        h-4 w-4 shrink-0
-                                        rounded-full
-                                    "
-                                />
-
-                                <SkeletonBlock
-                                    className="
-                                        h-4 w-24 max-w-full
-                                        rounded-md
-                                    "
-                                />
-
-                            </div>
+                                    rounded-sm
+                                "
+                            />
 
                         </div>
 
                     </div>
 
 
-                    {/* MAXIMUM ATTEMPTS */}
-
-                    <div className="flex items-center gap-1.5">
-
-                        <SkeletonBlock
-                            className="
-                                h-4 w-4
-                                shrink-0 rounded-md
-                            "
-                        />
-
-                        <SkeletonBlock
-                            className="
-                                h-3.5 w-24
-                                rounded-md
-                            "
-                        />
-
-                    </div>
-
-
-                    {/* DETAIL BUTTON */}
+                    {/* =================================
+                        OPTIONAL DETAIL ACTION
+                    ================================= */}
 
                     {showAction && (
-                        <SkeletonBlock
+                        <div
                             className="
-                                h-11 w-full
-                                rounded-xl
+                                mt-2
+
+                                flex min-h-[38px]
+                                items-center
+                                justify-between
+
+                                gap-2
+
+                                rounded-lg border
+
+                                border-slate-200/80
+
+                                px-3 py-2
+
+                                dark:border-white/[0.06]
                             "
-                        />
+                        >
+
+                            <SkeletonBlock
+                                className="
+                                    h-3.5 w-28
+
+                                    rounded-sm
+                                "
+                            />
+
+                            <SkeletonBlock
+                                className="
+                                    h-4 w-4
+
+                                    rounded-sm
+                                "
+                            />
+
+                        </div>
                     )}
 
                 </div>
@@ -390,7 +490,7 @@ export const AssignmentGridSkeleton = memo(
 
 
         // =================================================
-        // GRID RENDER
+        // RENDER
         // =================================================
 
         return (
@@ -399,9 +499,11 @@ export const AssignmentGridSkeleton = memo(
                 aria-label="Topshiriqlar yuklanmoqda"
                 className={`
                     grid grid-cols-1
+
                     gap-4
 
                     md:grid-cols-2
+
                     xl:grid-cols-3
 
                     sm:gap-5
