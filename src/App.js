@@ -92,7 +92,7 @@ import EventsPage from "./components/events/EventsPage";
 //
 // =========================================================
 
-import AssignmentsPage from "./features/assignments/pages/AssignmentsPage";
+import AssignmentsPage from "./pages/assignments/AssignmentsPage";
 
 
 // =========================================================
