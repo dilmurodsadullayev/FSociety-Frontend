@@ -3,6 +3,7 @@
 import React, {
     memo,
     useId,
+    useMemo,
     useState,
 } from "react";
 
@@ -26,24 +27,7 @@ import {
 
 
 // =========================================================
-// FSOCIETY — ASSIGNMENT FILTERS
-// =========================================================
-//
-// Features:
-// - Controlled filter state
-// - Server-side filtering support
-// - Responsive collapsible filter panel
-// - Independent catalog loading states
-// - Active filter counter
-// - Dark / light mode
-// - Winter Background compatibility
-// - Accessible native select controls
-//
-// =========================================================
-
-
-// =========================================================
-// INITIAL FILTER VALUES
+// INITIAL FILTERS
 // =========================================================
 
 export const INITIAL_ASSIGNMENT_FILTERS = Object.freeze({
@@ -56,7 +40,7 @@ export const INITIAL_ASSIGNMENT_FILTERS = Object.freeze({
 
 
 // =========================================================
-// DIFFICULTY OPTIONS
+// FILTER OPTIONS
 // =========================================================
 
 const DIFFICULTY_OPTIONS = [
@@ -74,11 +58,6 @@ const DIFFICULTY_OPTIONS = [
     },
 ];
 
-
-// =========================================================
-// STUDENT STATUS OPTIONS
-// =========================================================
-
 const STUDENT_STATUS_OPTIONS = [
     {
         value: ASSIGNMENT_STATUS.PUBLISHED,
@@ -89,11 +68,6 @@ const STUDENT_STATUS_OPTIONS = [
         label: "Yopilgan",
     },
 ];
-
-
-// =========================================================
-// MENTOR STATUS OPTIONS
-// =========================================================
 
 const MENTOR_STATUS_OPTIONS = [
     {
@@ -109,11 +83,6 @@ const MENTOR_STATUS_OPTIONS = [
     },
 ];
 
-
-// =========================================================
-// AUDIENCE OPTIONS
-// =========================================================
-
 const AUDIENCE_OPTIONS = [
     {
         value: ASSIGNMENT_AUDIENCE.ALL,
@@ -127,7 +96,7 @@ const AUDIENCE_OPTIONS = [
 
 
 // =========================================================
-// CATALOG OPTION NORMALIZATION
+// NORMALIZE CATALOG OPTIONS
 // =========================================================
 
 const normalizeOptions = (items) => {
@@ -185,7 +154,6 @@ const FilterSelect = memo(function FilterSelect({
     error = null,
 }) {
     const inputId = useId();
-
     const errorId = `${inputId}-error`;
 
     const normalizedValue = String(value ?? "");
@@ -196,20 +164,24 @@ const FilterSelect = memo(function FilterSelect({
     );
 
     return (
-        <div className="min-w-0 space-y-2">
+        <div className="min-w-0 space-y-1.5">
+
+            {/* Label */}
 
             <label
                 htmlFor={inputId}
                 className="
                     flex items-center gap-1.5
-                    text-xs font-medium
-                    text-slate-600
+
+                    text-[11px] font-medium
+
+                    text-slate-500
                     dark:text-slate-400
                 "
             >
                 {Icon && (
                     <Icon
-                        size={14}
+                        size={13}
                         aria-hidden="true"
                         className="shrink-0"
                     />
@@ -218,12 +190,16 @@ const FilterSelect = memo(function FilterSelect({
                 {label}
             </label>
 
+
+            {/* Select */}
+
             <div className="relative">
 
                 <select
                     id={inputId}
                     value={normalizedValue}
                     disabled={disabled || loading}
+                    aria-invalid={Boolean(error)}
                     aria-describedby={
                         error ? errorId : undefined
                     }
@@ -231,29 +207,41 @@ const FilterSelect = memo(function FilterSelect({
                         onChange(event.target.value)
                     }
                     className="
-                        min-h-[44px] w-full min-w-0
-                        appearance-none rounded-xl
+                        h-10 w-full min-w-0
+
+                        appearance-none rounded-lg
+
                         border border-slate-200
-                        bg-white px-3 py-2.5 pr-9
-                        text-sm font-medium
+                        bg-slate-50/80
+
+                        px-3 pr-8
+
+                        text-xs font-medium
                         text-slate-700
+
                         outline-none
-                        transition-colors
-                        hover:border-cyan-400
+
+                        transition-colors duration-200
+
+                        hover:border-cyan-400/60
+
                         focus:border-cyan-500
                         focus:ring-2
                         focus:ring-cyan-500/10
+
                         disabled:cursor-not-allowed
-                        disabled:opacity-60
-                        dark:border-slate-700
-                        dark:bg-slate-950/80
+                        disabled:opacity-50
+
+                        dark:border-white/[0.08]
+                        dark:bg-[#0b111b]
                         dark:text-slate-200
-                        dark:focus:border-cyan-400
+
+                        dark:focus:border-cyan-400/60
                         dark:[color-scheme:dark]
+
                         motion-reduce:transition-none
                     "
                 >
-
                     <option value="">
                         {loading
                             ? "Yuklanmoqda..."
@@ -262,9 +250,7 @@ const FilterSelect = memo(function FilterSelect({
 
                     {normalizedValue &&
                         !hasSelectedOption && (
-                            <option
-                                value={normalizedValue}
-                            >
+                            <option value={normalizedValue}>
                                 Tanlangan qiymat
                             </option>
                         )}
@@ -277,29 +263,36 @@ const FilterSelect = memo(function FilterSelect({
                             {option.label}
                         </option>
                     ))}
-
                 </select>
+
+
+                {/* Select icon */}
 
                 {loading ? (
                     <RefreshCw
-                        size={15}
+                        size={14}
                         aria-hidden="true"
                         className="
                             pointer-events-none
-                            absolute right-3 top-1/2
+                            absolute right-2.5 top-1/2
+
                             -translate-y-1/2
-                            text-slate-400
+
+                            text-cyan-500
+
                             motion-safe:animate-spin
                         "
                     />
                 ) : (
                     <ChevronDown
-                        size={16}
+                        size={14}
                         aria-hidden="true"
                         className="
                             pointer-events-none
-                            absolute right-3 top-1/2
+                            absolute right-2.5 top-1/2
+
                             -translate-y-1/2
+
                             text-slate-400
                         "
                     />
@@ -307,16 +300,19 @@ const FilterSelect = memo(function FilterSelect({
 
             </div>
 
+
+            {/* Error */}
+
             {error && (
                 <p
                     id={errorId}
                     className="
-                        text-[11px]
+                        text-[10px]
                         text-red-600
                         dark:text-red-400
                     "
                 >
-                    Ma’lumotlar yuklanmadi.
+                    Yuklanmadi
                 </p>
             )}
 
@@ -326,7 +322,7 @@ const FilterSelect = memo(function FilterSelect({
 
 
 // =========================================================
-// ACTIVE FILTER CHIP
+// FILTER CHIP
 // =========================================================
 
 const FilterChip = memo(function FilterChip({
@@ -338,13 +334,19 @@ const FilterChip = memo(function FilterChip({
             className="
                 inline-flex max-w-full
                 items-center gap-1.5
-                rounded-lg
-                border border-cyan-200
-                bg-cyan-50 px-2.5 py-1.5
-                text-xs font-medium
+
+                rounded-md border
+
+                border-cyan-200/80
+                bg-cyan-50
+
+                px-2 py-1
+
+                text-[11px] font-medium
                 text-cyan-700
-                dark:border-cyan-500/20
-                dark:bg-cyan-500/10
+
+                dark:border-cyan-500/15
+                dark:bg-cyan-500/[0.08]
                 dark:text-cyan-300
             "
         >
@@ -358,27 +360,33 @@ const FilterChip = memo(function FilterChip({
                 aria-label={`${label} filtrini olib tashlash`}
                 className="
                     shrink-0 rounded p-0.5
+
                     hover:bg-cyan-200/60
                     dark:hover:bg-cyan-500/20
+
+                    focus-visible:outline-none
                     focus-visible:ring-2
                     focus-visible:ring-cyan-500
                 "
             >
                 <X
-                    size={13}
+                    size={12}
                     aria-hidden="true"
                 />
             </button>
+
         </span>
     );
 });
 
 
 // =========================================================
-// ASSIGNMENT FILTERS COMPONENT
+// ASSIGNMENT FILTERS
 // =========================================================
 
 function AssignmentFilters({
+    children,
+
     filters = INITIAL_ASSIGNMENT_FILTERS,
 
     languages = [],
@@ -398,13 +406,24 @@ function AssignmentFilters({
 }) {
     const panelId = useId();
 
-    const [isOpen, setIsOpen] = useState(true);
+    // Closed by default to save vertical space.
 
-    const languageOptions =
-        normalizeOptions(languages);
+    const [isOpen, setIsOpen] = useState(false);
 
-    const topicOptions =
-        normalizeOptions(topics);
+
+    // =====================================================
+    // CATALOG OPTIONS
+    // =====================================================
+
+    const languageOptions = useMemo(
+        () => normalizeOptions(languages),
+        [languages]
+    );
+
+    const topicOptions = useMemo(
+        () => normalizeOptions(topics),
+        [topics]
+    );
 
     const statusOptions =
         isMentor
@@ -472,18 +491,20 @@ function AssignmentFilters({
 
     const activeCount = activeFields.length;
 
-    const hasCatalogError =
-        Boolean(languagesError || topicsError);
+    const hasCatalogError = Boolean(
+        languagesError || topicsError
+    );
 
 
     // =====================================================
-    // UPDATE FILTER
+    // CHANGE HANDLER
     // =====================================================
 
     const handleChange = (name, value) => {
         onChange?.({
             ...INITIAL_ASSIGNMENT_FILTERS,
             ...filters,
+
             [name]: value,
         });
     };
@@ -495,130 +516,217 @@ function AssignmentFilters({
 
     return (
         <section
-            aria-label="Topshiriq filtrlari"
+            aria-label="Topshiriqlarni qidirish va filtrlash"
             className="
-                overflow-hidden rounded-2xl
-                border border-slate-200/80
-                bg-white/80
-                shadow-sm backdrop-blur-md
+                overflow-hidden
+
+                rounded-xl border
+
+                border-slate-200/90
+                bg-white/90
+
+                shadow-sm
+                backdrop-blur-xl
+
                 dark:border-white/[0.08]
-                dark:bg-[#101720]/85
+                dark:bg-[#101720]/95
             "
         >
 
-            {/* FILTER HEADER */}
+            {/* =========================================
+                COMPACT TOOLBAR
+            ========================================= */}
 
             <div
                 className="
-                    flex items-center
-                    justify-between gap-3
-                    p-4 sm:p-5
+                    flex flex-col gap-2
+
+                    p-2.5
+
+                    sm:flex-row
+                    sm:items-center
+                    sm:p-3
                 "
             >
-                <button
-                    type="button"
-                    onClick={() =>
-                        setIsOpen((previous) => !previous)
-                    }
-                    aria-expanded={isOpen}
-                    aria-controls={panelId}
+
+                {/* Search from the parent page */}
+
+                {children && (
+                    <div className="min-w-0 flex-1">
+                        {children}
+                    </div>
+                )}
+
+
+                {/* Filter controls */}
+
+                <div
                     className="
-                        flex min-w-0 items-center gap-2
-                        rounded-lg text-left
-                        focus-visible:ring-2
-                        focus-visible:ring-cyan-500
+                        flex shrink-0
+                        items-center gap-2
                     "
                 >
-                    <SlidersHorizontal
-                        size={19}
-                        aria-hidden="true"
-                        className="
-                            shrink-0 text-cyan-600
-                            dark:text-cyan-400
-                        "
-                    />
 
-                    <span
-                        className="
-                            truncate text-sm font-semibold
-                            text-slate-800
-                            dark:text-slate-200
-                        "
+                    <button
+                        type="button"
+                        onClick={() =>
+                            setIsOpen(
+                                (previous) => !previous
+                            )
+                        }
+                        aria-expanded={isOpen}
+                        aria-controls={panelId}
+                        className={`
+                            inline-flex h-10
+                            flex-1 items-center
+                            justify-center gap-2
+
+                            rounded-lg border
+                            px-3
+
+                            text-xs font-semibold
+
+                            outline-none
+
+                            transition-colors duration-200
+
+                            focus-visible:ring-2
+                            focus-visible:ring-cyan-500
+
+                            sm:flex-none
+
+                            motion-reduce:transition-none
+
+                            ${
+                                isOpen || activeCount > 0
+                                    ? `
+                                        border-cyan-300
+                                        bg-cyan-50
+                                        text-cyan-700
+
+                                        dark:border-cyan-500/20
+                                        dark:bg-cyan-500/10
+                                        dark:text-cyan-300
+                                    `
+                                    : `
+                                        border-slate-200
+                                        bg-slate-50
+                                        text-slate-600
+
+                                        hover:border-cyan-300
+                                        hover:text-cyan-700
+
+                                        dark:border-white/[0.08]
+                                        dark:bg-white/[0.035]
+                                        dark:text-slate-300
+
+                                        dark:hover:text-cyan-300
+                                    `
+                            }
+                        `}
                     >
+                        <SlidersHorizontal
+                            size={16}
+                            aria-hidden="true"
+                        />
+
                         Filtrlar
-                    </span>
+
+                        {activeCount > 0 && (
+                            <span
+                                className="
+                                    flex h-4 min-w-[16px]
+                                    items-center justify-center
+
+                                    rounded bg-cyan-600
+                                    px-1
+
+                                    text-[10px]
+                                    text-white
+                                "
+                            >
+                                {activeCount}
+                            </span>
+                        )}
+
+                        <ChevronDown
+                            size={13}
+                            aria-hidden="true"
+                            className={`
+                                transition-transform
+                                motion-reduce:transition-none
+
+                                ${isOpen ? "rotate-180" : ""}
+                            `}
+                        />
+                    </button>
+
+
+                    {/* Reset filters */}
 
                     {activeCount > 0 && (
-                        <span
+                        <button
+                            type="button"
+                            onClick={onReset}
+                            title="Filtrlarni tozalash"
+                            aria-label="Filtrlarni tozalash"
                             className="
-                                flex h-5 min-w-[20px]
+                                flex h-10 w-10 shrink-0
+
                                 items-center justify-center
-                                rounded-full bg-cyan-600
-                                px-1 text-[10px]
-                                font-bold text-white
+
+                                rounded-lg border
+
+                                border-slate-200
+                                text-slate-500
+
+                                hover:border-red-200
+                                hover:bg-red-50
+                                hover:text-red-600
+
+                                dark:border-white/[0.08]
+                                dark:text-slate-400
+
+                                dark:hover:bg-red-500/10
+                                dark:hover:text-red-400
+
+                                focus-visible:ring-2
+                                focus-visible:ring-cyan-500
                             "
                         >
-                            {activeCount}
-                        </span>
+                            <X
+                                size={17}
+                                aria-hidden="true"
+                            />
+                        </button>
                     )}
 
-                    <ChevronDown
-                        size={15}
-                        aria-hidden="true"
-                        className={`
-                            shrink-0 text-slate-400
-                            transition-transform
-                            motion-reduce:transition-none
-                            ${isOpen ? "rotate-180" : ""}
-                        `}
-                    />
-
-                </button>
-
-                <button
-                    type="button"
-                    onClick={onReset}
-                    disabled={activeCount === 0}
-                    className="
-                        inline-flex shrink-0
-                        items-center gap-1.5
-                        rounded-lg px-2 py-1.5
-                        text-xs font-medium
-                        text-slate-500
-                        hover:bg-slate-100
-                        hover:text-cyan-700
-                        disabled:cursor-not-allowed
-                        disabled:opacity-40
-                        dark:text-slate-400
-                        dark:hover:bg-white/[0.05]
-                        dark:hover:text-cyan-400
-                    "
-                >
-                    <RefreshCw
-                        size={13}
-                        aria-hidden="true"
-                    />
-
-                    Tozalash
-                </button>
+                </div>
 
             </div>
 
 
-            {/* FILTER PANEL */}
+            {/* =========================================
+                COLLAPSIBLE FILTER PANEL
+            ========================================= */}
 
             <div
                 id={panelId}
                 hidden={!isOpen}
             >
+
                 <div
                     className="
-                        grid grid-cols-1 gap-4
+                        grid grid-cols-1 gap-3
+
                         border-t border-slate-200/70
-                        p-4
-                        sm:grid-cols-2 sm:p-5
+
+                        px-3 py-3
+
+                        sm:grid-cols-2
                         lg:grid-cols-3
                         xl:grid-cols-5
+
                         dark:border-white/[0.06]
                     "
                 >
@@ -643,17 +751,28 @@ function AssignmentFilters({
                     ))}
                 </div>
 
+
+                {/* Catalog error */}
+
                 {hasCatalogError && (
                     <div
                         role="alert"
                         className="
-                            mx-4 mb-4 flex flex-wrap
-                            items-center justify-between gap-2
-                            rounded-lg bg-amber-50
-                            p-3 text-xs text-amber-700
+                            mx-3 mb-3
+
+                            flex flex-wrap
+                            items-center
+                            justify-between gap-2
+
+                            rounded-lg
+                            bg-amber-50
+
+                            px-3 py-2
+
+                            text-xs text-amber-700
+
                             dark:bg-amber-500/10
                             dark:text-amber-300
-                            sm:mx-5
                         "
                     >
                         <span>
@@ -664,10 +783,16 @@ function AssignmentFilters({
                             type="button"
                             onClick={onRetryCatalog}
                             className="
-                                font-semibold underline
-                                underline-offset-2
+                                inline-flex items-center gap-1.5
+                                font-medium
+                                hover:underline
                             "
                         >
+                            <RefreshCw
+                                size={12}
+                                aria-hidden="true"
+                            />
+
                             Qayta urinish
                         </button>
                     </div>
@@ -676,14 +801,20 @@ function AssignmentFilters({
             </div>
 
 
-            {/* ACTIVE FILTERS */}
+            {/* =========================================
+                ACTIVE FILTER CHIPS
+            ========================================= */}
 
             {activeCount > 0 && (
                 <div
                     className="
-                        flex flex-wrap items-center gap-2
+                        flex flex-wrap
+                        items-center gap-1.5
+
                         border-t border-slate-200/70
-                        px-4 py-3 sm:px-5
+
+                        px-3 py-2
+
                         dark:border-white/[0.06]
                     "
                 >

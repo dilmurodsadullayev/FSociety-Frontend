@@ -14,13 +14,16 @@ import {
 
 import {
     AlertCircle,
+    ArrowUpRight,
     ChevronLeft,
     ChevronRight,
     ClipboardList,
     Code2,
+    Coins,
     GraduationCap,
     RefreshCw,
     Search,
+    Terminal,
     X,
 } from "lucide-react";
 
@@ -59,21 +62,20 @@ import {
 
 
 // =========================================================
-// FSOCIETY — ASSIGNMENTS PAGE
+// FSOCIETY — ASSIGNMENTS / CODE LAB
 // =========================================================
 //
 // Features:
 //
-// - Assignment catalog
-// - Server-side search
-// - Server-side filters
-// - Server-side pagination
-// - Independent catalog loading
-// - Request cancellation
-// - Stale response protection
-// - Dark and light mode
+// - Compact developer-focused interface
 // - Responsive layout
-// - Winter Background compatibility
+// - Dark and light mode
+// - Global Winter Background compatibility
+// - Server-side search and filters
+// - Server-side pagination
+// - Request cancellation
+// - Authentication session isolation
+// - Independent loading and error states
 //
 // =========================================================
 
@@ -91,12 +93,11 @@ const {
     FAILED,
 } = ASSIGNMENT_REQUEST_STATUS;
 
-const numberFormatter =
-    new Intl.NumberFormat("uz-UZ");
+const numberFormatter = new Intl.NumberFormat("uz-UZ");
 
 
 // =========================================================
-// INITIAL QUERY FACTORY
+// INITIAL QUERY
 // =========================================================
 
 const createInitialQuery = () => ({
@@ -110,11 +111,7 @@ const createInitialQuery = () => ({
 
 
 // =========================================================
-// REQUEST PARAMETER BUILDER
-// =========================================================
-//
-// Empty filter values must not be sent to the backend.
-//
+// BUILD API REQUEST PARAMETERS
 // =========================================================
 
 const buildRequestParams = ({
@@ -128,45 +125,43 @@ const buildRequestParams = ({
         page_size: PAGE_SIZE,
     };
 
-    Object.keys(
-        INITIAL_ASSIGNMENT_FILTERS
-    ).forEach((key) => {
-        const value = filters[key];
+    Object.keys(INITIAL_ASSIGNMENT_FILTERS).forEach(
+        (key) => {
+            const value = filters[key];
 
-        if (
-            typeof value === "string" &&
-            value.trim()
-        ) {
-            params[key] = value.trim();
+            if (
+                typeof value === "string" &&
+                value.trim()
+            ) {
+                params[key] = value.trim();
+            }
         }
-    });
+    );
 
     return params;
 };
 
 
 // =========================================================
-// REQUEST PARAMETER COMPARISON
-// =========================================================
-//
-// Prevent displaying results from a previous query
-// while a new search or filter request is starting.
-//
+// MATCH CURRENT QUERY
 // =========================================================
 
 const matchesRequestParams = (
     actual = {},
     expected = {}
 ) => {
+    const safeActual = actual ?? {};
+    const safeExpected = expected ?? {};
+
     const keys = new Set([
-        ...Object.keys(actual),
-        ...Object.keys(expected),
+        ...Object.keys(safeActual),
+        ...Object.keys(safeExpected),
     ]);
 
     return Array.from(keys).every(
         (key) =>
-            String(actual[key] ?? "") ===
-            String(expected[key] ?? "")
+            String(safeActual[key] ?? "") ===
+            String(safeExpected[key] ?? "")
     );
 };
 
@@ -188,7 +183,7 @@ const getErrorMessage = (error) => {
 
 
 // =========================================================
-// ASSIGNMENTS HERO
+// CODE LAB HEADER
 // =========================================================
 
 const AssignmentsHeader = memo(
@@ -196,146 +191,394 @@ const AssignmentsHeader = memo(
         return (
             <header
                 className="
-                    relative overflow-hidden
-                    rounded-3xl
-                    border border-slate-200/80
-                    bg-gradient-to-br
-                    from-white via-cyan-50/90
-                    to-indigo-100/80
-                    px-5 py-8 shadow-sm
+                    relative isolate overflow-hidden
+
+                    rounded-2xl border
+
+                    border-slate-200/90
+                    bg-white/95
+
+                    px-4 py-5
+
+                    shadow-sm
+                    backdrop-blur-xl
+
                     dark:border-white/[0.08]
-                    dark:from-[#101720]
-                    dark:via-[#0d1724]
-                    dark:to-indigo-950/80
-                    sm:px-8 sm:py-10
-                    lg:px-10 lg:py-12
+                    dark:bg-[#0d141e]/95
+
+                    sm:px-6 sm:py-5
                 "
             >
 
-                {/* DECORATIVE GLOW */}
+                {/* =====================================
+                    TOP ACCENT LINE
+                ===================================== */}
 
                 <div
                     aria-hidden="true"
                     className="
-                        pointer-events-none absolute
-                        -right-16 -top-20
-                        h-72 w-72 rounded-full
-                        bg-cyan-400/15 blur-3xl
-                        dark:bg-cyan-500/10
+                        pointer-events-none
+                        absolute inset-x-0 top-0
+
+                        h-px
+
+                        bg-gradient-to-r
+                        from-transparent
+                        via-cyan-400/70
+                        to-indigo-500/40
                     "
                 />
 
+
+                {/* =====================================
+                    GRID BACKGROUND
+                ===================================== */}
+
                 <div
                     aria-hidden="true"
                     className="
-                        pointer-events-none absolute
-                        -bottom-10 right-0 hidden
-                        rotate-[-12deg]
-                        text-cyan-500/[0.07]
-                        dark:text-cyan-400/[0.07]
-                        sm:block
+                        pointer-events-none
+                        absolute inset-0
+
+                        opacity-40
+                        dark:opacity-20
+
+                        [background-image:linear-gradient(to_right,rgba(100,116,139,0.09)_1px,transparent_1px),linear-gradient(to_bottom,rgba(100,116,139,0.09)_1px,transparent_1px)]
+
+                        [background-size:24px_24px]
+                    "
+                />
+
+
+                {/* =====================================
+                    BACKGROUND GLOW
+                ===================================== */}
+
+                <div
+                    aria-hidden="true"
+                    className="
+                        pointer-events-none
+                        absolute -right-16 -top-24
+
+                        h-64 w-64 rounded-full
+
+                        bg-cyan-400/10
+                        blur-3xl
+
+                        dark:bg-cyan-500/[0.07]
+                    "
+                />
+
+
+                {/* =====================================
+                    HEADER CONTENT
+                ===================================== */}
+
+                <div
+                    className="
+                        relative
+
+                        flex items-center
+                        justify-between gap-5
                     "
                 >
-                    <Code2
-                        size={260}
-                        strokeWidth={1}
-                    />
-                </div>
 
+                    {/* Main heading */}
 
-                {/* HERO CONTENT */}
+                    <div className="min-w-0 flex-1">
 
-                <div className="relative z-10 max-w-2xl">
+                        {/* Terminal label */}
 
-                    <div
-                        className="
-                            mb-4 inline-flex
-                            items-center gap-2
-                            rounded-full border
-                            border-cyan-200
-                            bg-white/70 px-3 py-1.5
-                            text-xs font-semibold
-                            tracking-wide text-cyan-700
-                            dark:border-cyan-500/20
-                            dark:bg-cyan-500/10
-                            dark:text-cyan-300
-                        "
-                    >
-                        <GraduationCap
-                            size={16}
-                            aria-hidden="true"
-                        />
-
-                        FSOCIETY / LEARN & BUILD
-                    </div>
-
-                    <h1
-                        className="
-                            text-3xl font-extrabold
-                            leading-tight tracking-tight
-                            text-slate-950
-                            dark:text-white
-                            sm:text-4xl
-                            lg:text-5xl
-                        "
-                    >
-                        Bilimingni kodga{" "}
-
-                        <span
+                        <div
                             className="
-                                bg-gradient-to-r
-                                from-cyan-600
-                                to-indigo-600
-                                bg-clip-text
-                                text-transparent
-                                dark:from-cyan-400
-                                dark:to-indigo-400
+                                flex items-center gap-1.5
+
+                                font-mono
+                                text-[10px] font-semibold
+
+                                uppercase tracking-[0.14em]
+
+                                text-cyan-700
+                                dark:text-cyan-400
                             "
                         >
-                            aylantir.
-                        </span>
-                    </h1>
+                            <Terminal
+                                size={13}
+                                aria-hidden="true"
+                            />
 
-                    <p
-                        className="
-                            mt-4 max-w-xl
-                            text-sm leading-relaxed
-                            text-slate-600
-                            dark:text-slate-400
-                            sm:text-base
-                        "
-                    >
-                        Amaliy topshiriqlarni bajar,
-                        mentordan fikr-mulohaza ol
-                        va bilimingni rivojlantir.
-                        Muvaffaqiyatli yechimlar uchun
-                        FCoin mukofotlarini qo‘lga kirit.
-                    </p>
+                            FSOCIETY://CODE_LAB
 
-                    <div className="mt-6 flex flex-wrap gap-2">
-
-                        {[
-                            "Real topshiriqlar",
-                            "Mentor baholashi",
-                            "FCoin mukofotlari",
-                        ].map((item) => (
                             <span
-                                key={item}
+                                aria-hidden="true"
                                 className="
-                                    rounded-lg border
-                                    border-slate-200/80
-                                    bg-white/60
-                                    px-3 py-1.5
-                                    text-xs font-medium
-                                    text-slate-600
-                                    dark:border-white/[0.08]
-                                    dark:bg-white/[0.04]
-                                    dark:text-slate-300
+                                    h-2.5 w-1
+
+                                    bg-cyan-500
+                                    dark:bg-cyan-400
+
+                                    motion-safe:animate-pulse
+                                "
+                            />
+                        </div>
+
+
+                        {/* Title */}
+
+                        <h1
+                            className="
+                                mt-2
+
+                                text-2xl font-bold
+                                tracking-tight
+
+                                text-slate-900
+                                dark:text-white
+
+                                sm:text-3xl
+                                lg:text-4xl
+                            "
+                        >
+                            Assignments
+
+                            <span
+                                aria-hidden="true"
+                                className="
+                                    ml-1 text-cyan-600
+                                    dark:text-cyan-400
                                 "
                             >
-                                {item}
+                                .
                             </span>
-                        ))}
+                        </h1>
+
+
+                        {/* Description */}
+
+                        <p
+                            className="
+                                mt-1.5
+
+                                max-w-xl
+
+                                text-xs leading-relaxed
+
+                                text-slate-600
+                                dark:text-slate-400
+
+                                sm:text-sm
+                            "
+                        >
+                            Bilimingni kodga aylantir.
+                            Yechim yoz, baho ol va rivojlan.
+                        </p>
+
+
+                        {/* Feature indicators */}
+
+                        <div
+                            className="
+                                mt-3 flex flex-wrap
+                                items-center gap-x-4 gap-y-1.5
+                            "
+                        >
+
+                            <span
+                                className="
+                                    inline-flex items-center gap-1
+
+                                    text-[11px]
+                                    text-slate-500
+                                    dark:text-slate-400
+                                "
+                            >
+                                <Code2
+                                    size={13}
+                                    aria-hidden="true"
+                                    className="
+                                        text-cyan-600
+                                        dark:text-cyan-400
+                                    "
+                                />
+
+                                Amaliyot
+                            </span>
+
+                            <span
+                                className="
+                                    inline-flex items-center gap-1
+
+                                    text-[11px]
+                                    text-slate-500
+                                    dark:text-slate-400
+                                "
+                            >
+                                <GraduationCap
+                                    size={14}
+                                    aria-hidden="true"
+                                    className="
+                                        text-indigo-600
+                                        dark:text-indigo-400
+                                    "
+                                />
+
+                                Mentor baholashi
+                            </span>
+
+                            <span
+                                className="
+                                    inline-flex items-center gap-1
+
+                                    text-[11px]
+                                    text-slate-500
+                                    dark:text-slate-400
+                                "
+                            >
+                                <Coins
+                                    size={13}
+                                    aria-hidden="true"
+                                    className="
+                                        text-amber-600
+                                        dark:text-amber-400
+                                    "
+                                />
+
+                                FCoin
+                            </span>
+
+                        </div>
+
+                    </div>
+
+
+                    {/* =================================
+                        MINI TERMINAL PANEL
+                    ================================= */}
+
+                    <div
+                        aria-hidden="true"
+                        className="
+                            hidden w-[220px] shrink-0
+
+                            overflow-hidden
+
+                            rounded-xl border
+
+                            border-slate-200/90
+                            bg-slate-50/90
+
+                            dark:border-white/[0.07]
+                            dark:bg-[#080d15]/90
+
+                            md:block
+                        "
+                    >
+
+                        {/* Terminal header */}
+
+                        <div
+                            className="
+                                flex items-center
+                                justify-between gap-2
+
+                                border-b
+                                border-slate-200/70
+
+                                px-3 py-2
+
+                                dark:border-white/[0.06]
+                            "
+                        >
+                            <div className="flex items-center gap-1">
+
+                                <span className="h-1.5 w-1.5 rounded-full bg-red-400" />
+                                <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
+                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+
+                            </div>
+
+                            <span
+                                className="
+                                    font-mono text-[9px]
+
+                                    text-slate-400
+                                    dark:text-slate-500
+                                "
+                            >
+                                developer.py
+                            </span>
+
+                            <ArrowUpRight
+                                size={12}
+                                className="text-slate-400"
+                            />
+
+                        </div>
+
+
+                        {/* Decorative code */}
+
+                        <div
+                            className="
+                                space-y-1
+
+                                px-3 py-3
+
+                                font-mono text-[11px]
+                                leading-relaxed
+                            "
+                        >
+                            <div className="text-slate-400">
+                                # Developer mindset
+                            </div>
+
+                            <div>
+                                <span
+                                    className="
+                                        text-indigo-600
+                                        dark:text-indigo-400
+                                    "
+                                >
+                                    while
+                                </span>
+
+                                <span
+                                    className="
+                                        text-cyan-700
+                                        dark:text-cyan-300
+                                    "
+                                >
+                                    {" True:"}
+                                </span>
+                            </div>
+
+                            <div
+                                className="
+                                    pl-4 text-emerald-700
+                                    dark:text-emerald-400
+                                "
+                            >
+                                learn()
+                            </div>
+
+                            <div
+                                className="
+                                    pl-4 text-emerald-700
+                                    dark:text-emerald-400
+                                "
+                            >
+                                build()
+                            </div>
+
+                            <div
+                                className="
+                                    pl-4 text-emerald-700
+                                    dark:text-emerald-400
+                                "
+                            >
+                                improve()
+                            </div>
+                        </div>
 
                     </div>
 
@@ -348,7 +591,7 @@ const AssignmentsHeader = memo(
 
 
 // =========================================================
-// SEARCH BAR
+// COMPACT SEARCH BAR
 // =========================================================
 
 const AssignmentSearchBar = memo(
@@ -368,20 +611,27 @@ const AssignmentSearchBar = memo(
                     onSearch();
                 }}
                 className="
-                    flex flex-col gap-3
-                    sm:flex-row sm:items-center
+                    flex min-w-0
+                    items-center gap-2
                 "
             >
+
+                {/* =====================================
+                    SEARCH INPUT
+                ===================================== */}
 
                 <div className="relative min-w-0 flex-1">
 
                     <Search
-                        size={19}
+                        size={17}
                         aria-hidden="true"
                         className="
-                            pointer-events-none absolute
-                            left-4 top-1/2
+                            pointer-events-none
+
+                            absolute left-3 top-1/2
+
                             -translate-y-1/2
+
                             text-slate-400
                         "
                     />
@@ -396,23 +646,35 @@ const AssignmentSearchBar = memo(
                         aria-label="Topshiriq qidirish"
                         maxLength={200}
                         className="
-                            min-h-[48px] w-full
-                            rounded-xl border
+                            h-10 w-full min-w-0
+
+                            rounded-lg border
+
                             border-slate-200
-                            bg-white/85
-                            py-3 pl-12 pr-12
-                            text-sm text-slate-900
+                            bg-slate-50/80
+
+                            pl-9 pr-9
+
+                            text-xs
+                            text-slate-900
+
                             outline-none
-                            backdrop-blur-md
-                            transition-colors
+
                             placeholder:text-slate-400
+
                             focus:border-cyan-500
                             focus:ring-2
                             focus:ring-cyan-500/10
+
                             dark:border-white/[0.08]
-                            dark:bg-[#101720]/85
+                            dark:bg-[#0a111b]
                             dark:text-slate-100
+
+                            dark:focus:border-cyan-400/60
+
                             [&::-webkit-search-cancel-button]:hidden
+
+                            sm:text-sm
                         "
                     />
 
@@ -422,87 +684,127 @@ const AssignmentSearchBar = memo(
                             onClick={onClear}
                             aria-label="Qidiruvni tozalash"
                             className="
-                                absolute right-3 top-1/2
-                                flex h-8 w-8
+                                absolute right-2 top-1/2
+
+                                flex h-6 w-6
                                 -translate-y-1/2
+
                                 items-center justify-center
-                                rounded-lg text-slate-400
-                                hover:bg-slate-100
+
+                                rounded-md
+                                text-slate-400
+
+                                hover:bg-slate-200
                                 hover:text-slate-700
-                                dark:hover:bg-white/[0.07]
+
+                                dark:hover:bg-white/[0.08]
                                 dark:hover:text-slate-200
+
+                                focus-visible:ring-2
+                                focus-visible:ring-cyan-500
                             "
                         >
-                            <X size={17} />
+                            <X size={14} />
                         </button>
                     )}
 
                 </div>
 
-                <div className="flex items-center gap-2">
 
-                    <button
-                        type="submit"
-                        className="
-                            inline-flex min-h-[48px]
-                            flex-1 items-center
-                            justify-center gap-2
-                            rounded-xl
-                            bg-gradient-to-r
-                            from-cyan-600
-                            to-indigo-600
-                            px-5 py-3
-                            text-sm font-semibold
-                            text-white shadow-sm
-                            hover:brightness-110
-                            focus-visible:ring-2
-                            focus-visible:ring-cyan-500
-                            sm:flex-none
-                        "
-                    >
-                        <Search
-                            size={16}
-                            aria-hidden="true"
-                        />
+                {/* =====================================
+                    SEARCH BUTTON
+                ===================================== */}
 
+                <button
+                    type="submit"
+                    aria-label="Qidirish"
+                    className="
+                        inline-flex h-10 shrink-0
+
+                        items-center justify-center gap-1.5
+
+                        rounded-lg
+
+                        bg-gradient-to-r
+                        from-cyan-600
+                        to-indigo-600
+
+                        px-3
+
+                        text-xs font-semibold
+                        text-white
+
+                        shadow-sm
+
+                        transition-all duration-200
+
+                        hover:brightness-110
+
+                        focus-visible:ring-2
+                        focus-visible:ring-cyan-500
+
+                        motion-reduce:transition-none
+
+                        sm:px-4
+                    "
+                >
+                    <Search
+                        size={15}
+                        aria-hidden="true"
+                    />
+
+                    <span className="hidden sm:inline">
                         Qidirish
-                    </button>
+                    </span>
+                </button>
 
-                    <button
-                        type="button"
-                        onClick={onRefresh}
-                        disabled={isLoading}
-                        aria-label="Ro‘yxatni yangilash"
-                        title="Ro‘yxatni yangilash"
-                        className="
-                            inline-flex h-12 w-12
-                            shrink-0 items-center
-                            justify-center
-                            rounded-xl border
-                            border-slate-200
-                            bg-white/80
-                            text-slate-600
-                            hover:bg-slate-100
-                            disabled:cursor-not-allowed
-                            disabled:opacity-50
-                            dark:border-white/[0.08]
-                            dark:bg-[#101720]/85
-                            dark:text-slate-300
-                            dark:hover:bg-slate-800
-                        "
-                    >
-                        <RefreshCw
-                            size={19}
-                            aria-hidden="true"
-                            className={
-                                isLoading
-                                    ? "motion-safe:animate-spin"
-                                    : ""
-                            }
-                        />
-                    </button>
 
-                </div>
+                {/* =====================================
+                    REFRESH BUTTON
+                ===================================== */}
+
+                <button
+                    type="button"
+                    onClick={onRefresh}
+                    disabled={isLoading}
+                    title="Ro‘yxatni yangilash"
+                    aria-label="Ro‘yxatni yangilash"
+                    className="
+                        flex h-10 w-10 shrink-0
+
+                        items-center justify-center
+
+                        rounded-lg border
+
+                        border-slate-200
+                        text-slate-500
+
+                        hover:bg-slate-100
+                        hover:text-cyan-600
+
+                        disabled:cursor-not-allowed
+                        disabled:opacity-50
+
+                        dark:border-white/[0.08]
+                        dark:bg-white/[0.035]
+                        dark:text-slate-400
+
+                        dark:hover:text-cyan-300
+
+                        focus-visible:ring-2
+                        focus-visible:ring-cyan-500
+                    "
+                >
+                    <RefreshCw
+                        size={16}
+                        aria-hidden="true"
+                        className={
+                            isLoading
+                                ? "motion-safe:animate-spin"
+                                : ""
+                        }
+                    />
+                </button>
 
             </form>
         );
@@ -511,7 +813,7 @@ const AssignmentSearchBar = memo(
 
 
 // =========================================================
-// EMPTY STATE
+// COMPACT EMPTY STATE
 // =========================================================
 
 const AssignmentsEmptyState = memo(
@@ -519,47 +821,106 @@ const AssignmentsEmptyState = memo(
         hasFilters,
         onReset,
     }) {
-        const Icon =
-            hasFilters
-                ? Search
-                : ClipboardList;
+        const Icon = hasFilters
+            ? Search
+            : ClipboardList;
 
         return (
             <div
                 className="
-                    flex min-h-[300px]
-                    flex-col items-center
-                    justify-center
-                    rounded-2xl
-                    border border-dashed
+                    relative overflow-hidden
+
+                    flex min-h-[220px]
+                    flex-col
+                    items-center justify-center
+
+                    rounded-2xl border
+
+                    border-dashed
                     border-slate-300
-                    bg-white/60
-                    px-5 py-12 text-center
-                    backdrop-blur-md
-                    dark:border-slate-700
-                    dark:bg-[#101720]/60
+
+                    bg-white/85
+
+                    px-4 py-7
+
+                    text-center
+                    backdrop-blur-xl
+
+                    dark:border-white/[0.09]
+                    dark:bg-[#101720]/90
                 "
             >
 
                 <div
+                    aria-hidden="true"
                     className="
-                        mb-5 flex h-16 w-16
+                        pointer-events-none
+
+                        absolute -top-20
+
+                        h-40 w-40 rounded-full
+
+                        bg-cyan-500/10
+
+                        blur-3xl
+                    "
+                />
+
+
+                {/* Icon */}
+
+                <div
+                    className="
+                        relative mb-3
+
+                        flex h-12 w-12
+
                         items-center justify-center
-                        rounded-2xl
-                        bg-cyan-50 text-cyan-600
+
+                        rounded-xl border
+
+                        border-cyan-200
+                        bg-cyan-50
+
+                        text-cyan-600
+
+                        dark:border-cyan-500/15
                         dark:bg-cyan-500/10
                         dark:text-cyan-400
                     "
                 >
                     <Icon
-                        size={29}
+                        size={24}
+                        strokeWidth={1.8}
                         aria-hidden="true"
                     />
                 </div>
 
+
+                {/* Terminal label */}
+
+                <span
+                    className="
+                        mb-1.5
+
+                        font-mono text-[9px]
+
+                        uppercase tracking-[0.16em]
+
+                        text-slate-400
+                        dark:text-slate-500
+                    "
+                >
+                    {hasFilters
+                        ? "QUERY://NO_RESULTS"
+                        : "CODE_LAB://EMPTY"}
+                </span>
+
+
                 <h2
                     className="
-                        text-lg font-bold
+                        text-base font-semibold
+
                         text-slate-900
                         dark:text-slate-100
                     "
@@ -571,15 +932,17 @@ const AssignmentsEmptyState = memo(
 
                 <p
                     className="
-                        mt-2 max-w-sm
-                        text-sm leading-relaxed
+                        mt-1.5 max-w-sm
+
+                        text-xs leading-relaxed
+
                         text-slate-500
                         dark:text-slate-400
                     "
                 >
                     {hasFilters
-                        ? "Qidiruv yoki filtr qiymatlarini o‘zgartirib, qaytadan urinib ko‘ring."
-                        : "Sizga tegishli yangi topshiriqlar e’lon qilinganda shu yerda ko‘rinadi."}
+                        ? "Qidiruv yoki filtrlarni o‘zgartirib ko‘ring."
+                        : "Yangi topshiriqlar e’lon qilinganda shu yerda paydo bo‘ladi."}
                 </p>
 
                 {hasFilters && (
@@ -587,15 +950,37 @@ const AssignmentsEmptyState = memo(
                         type="button"
                         onClick={onReset}
                         className="
-                            mt-5 rounded-xl
-                            bg-cyan-600
-                            px-5 py-2.5
-                            text-sm font-semibold
-                            text-white
-                            hover:bg-cyan-700
+                            mt-3
+
+                            inline-flex items-center gap-1.5
+
+                            rounded-lg border
+
+                            border-cyan-200
+                            bg-cyan-50
+
+                            px-3 py-2
+
+                            text-xs font-semibold
+
+                            text-cyan-700
+
+                            hover:bg-cyan-100
+
+                            dark:border-cyan-500/15
+                            dark:bg-cyan-500/10
+                            dark:text-cyan-300
+
+                            focus-visible:ring-2
+                            focus-visible:ring-cyan-500
                         "
                     >
-                        Barcha topshiriqlar
+                        <RefreshCw
+                            size={13}
+                            aria-hidden="true"
+                        />
+
+                        Filtrlarni tozalash
                     </button>
                 )}
 
@@ -606,7 +991,7 @@ const AssignmentsEmptyState = memo(
 
 
 // =========================================================
-// ERROR STATE
+// COMPACT ERROR STATE
 // =========================================================
 
 const AssignmentsErrorState = memo(
@@ -620,37 +1005,66 @@ const AssignmentsErrorState = memo(
             <div
                 role="alert"
                 className="
-                    flex min-h-[260px]
-                    flex-col items-center
-                    justify-center
-                    rounded-2xl
-                    border border-red-200/80
-                    bg-red-50/70
-                    px-5 py-10 text-center
-                    dark:border-red-500/20
-                    dark:bg-red-500/5
+                    flex min-h-[200px]
+                    flex-col
+                    items-center justify-center
+
+                    rounded-2xl border
+
+                    border-red-200
+                    bg-red-50/90
+
+                    px-4 py-6
+
+                    text-center
+
+                    dark:border-red-500/15
+                    dark:bg-[#181219]
                 "
             >
 
                 <div
                     className="
-                        mb-4 flex h-14 w-14
+                        mb-3 flex h-11 w-11
+
                         items-center justify-center
-                        rounded-2xl
-                        bg-red-100 text-red-600
+
+                        rounded-xl
+
+                        bg-red-100
+                        text-red-600
+
                         dark:bg-red-500/10
                         dark:text-red-400
                     "
                 >
                     <AlertCircle
-                        size={28}
+                        size={23}
                         aria-hidden="true"
                     />
                 </div>
 
+
+                <span
+                    className="
+                        font-mono text-[10px]
+
+                        uppercase tracking-widest
+
+                        text-red-500
+                        dark:text-red-400
+                    "
+                >
+                    REQUEST_FAILED
+                </span>
+
+
                 <h2
                     className="
-                        text-lg font-bold
+                        mt-1
+
+                        text-base font-semibold
+
                         text-slate-900
                         dark:text-slate-100
                     "
@@ -660,8 +1074,10 @@ const AssignmentsErrorState = memo(
 
                 <p
                     className="
-                        mt-2 max-w-md
-                        break-words text-sm
+                        mt-1.5 max-w-md break-words
+
+                        text-xs leading-relaxed
+
                         text-slate-600
                         dark:text-slate-400
                     "
@@ -669,22 +1085,35 @@ const AssignmentsErrorState = memo(
                     {getErrorMessage(error)}
                 </p>
 
-                <div className="mt-5 flex flex-wrap justify-center gap-2">
+
+                <div
+                    className="
+                        mt-3 flex flex-wrap
+                        justify-center gap-2
+                    "
+                >
 
                     <button
                         type="button"
                         onClick={onRetry}
                         className="
-                            inline-flex items-center
-                            gap-2 rounded-xl
-                            bg-cyan-600 px-4 py-2.5
-                            text-sm font-semibold
+                            inline-flex items-center gap-1.5
+
+                            rounded-lg bg-cyan-600
+
+                            px-3 py-2
+
+                            text-xs font-semibold
                             text-white
+
                             hover:bg-cyan-700
+
+                            focus-visible:ring-2
+                            focus-visible:ring-cyan-500
                         "
                     >
                         <RefreshCw
-                            size={16}
+                            size={13}
                             aria-hidden="true"
                         />
 
@@ -696,16 +1125,25 @@ const AssignmentsErrorState = memo(
                             type="button"
                             onClick={onReset}
                             className="
-                                rounded-xl border
+                                rounded-lg border
+
                                 border-slate-200
                                 bg-white/80
-                                px-4 py-2.5
-                                text-sm font-semibold
+
+                                px-3 py-2
+
+                                text-xs font-medium
+
                                 text-slate-700
+
                                 hover:bg-slate-100
-                                dark:border-slate-700
-                                dark:bg-slate-800
+
+                                dark:border-white/[0.08]
+                                dark:bg-white/[0.05]
                                 dark:text-slate-200
+
+                                focus-visible:ring-2
+                                focus-visible:ring-cyan-500
                             "
                         >
                             Filtrlarni tozalash
@@ -721,7 +1159,7 @@ const AssignmentsErrorState = memo(
 
 
 // =========================================================
-// PAGINATION
+// COMPACT PAGINATION
 // =========================================================
 
 const AssignmentPagination = memo(
@@ -743,33 +1181,50 @@ const AssignmentPagination = memo(
         );
 
         const buttonClass = `
-            inline-flex min-h-[42px]
+            inline-flex h-9
+
             items-center justify-center gap-1.5
-            rounded-xl border
+
+            rounded-lg border
+
             border-slate-200
-            bg-white/80 px-3
-            text-sm font-medium
+            bg-white/90
+
+            px-2.5
+
+            text-xs font-medium
             text-slate-700
+
             transition-colors
-            hover:border-cyan-400
-            hover:text-cyan-600
+
+            hover:border-cyan-300
+            hover:text-cyan-700
+
             disabled:cursor-not-allowed
             disabled:opacity-40
+
             dark:border-white/[0.08]
-            dark:bg-[#101720]/85
+            dark:bg-[#101720]/95
             dark:text-slate-300
+
             dark:hover:text-cyan-400
-            sm:px-4
+
+            focus-visible:ring-2
+            focus-visible:ring-cyan-500
+
+            motion-reduce:transition-none
         `;
 
         return (
             <nav
                 aria-label="Topshiriqlar sahifalari"
                 className="
-                    mt-7 flex flex-wrap
-                    items-center justify-center gap-3
+                    mt-4 flex flex-wrap
+
+                    items-center justify-center gap-2
                 "
             >
+
                 <button
                     type="button"
                     disabled={!hasPrevious}
@@ -777,7 +1232,7 @@ const AssignmentPagination = memo(
                     className={buttonClass}
                 >
                     <ChevronLeft
-                        size={17}
+                        size={15}
                         aria-hidden="true"
                     />
 
@@ -787,14 +1242,22 @@ const AssignmentPagination = memo(
                 <span
                     aria-live="polite"
                     className="
-                        min-w-[72px]
+                        min-w-[65px]
+
                         text-center
-                        text-sm font-semibold
+                        font-mono text-xs font-medium
+
                         text-slate-600
                         dark:text-slate-300
                     "
                 >
-                    {page} / {totalPages}
+                    {page}
+
+                    <span className="mx-1 text-slate-400">
+                        /
+                    </span>
+
+                    {totalPages}
                 </span>
 
                 <button
@@ -806,7 +1269,7 @@ const AssignmentPagination = memo(
                     Keyingi
 
                     <ChevronRight
-                        size={17}
+                        size={15}
                         aria-hidden="true"
                     />
                 </button>
@@ -829,7 +1292,7 @@ function AssignmentsPageContent({
 
 
     // =====================================================
-    // REDUX — ASSIGNMENT CATALOG
+    // REDUX — ASSIGNMENTS
     // =====================================================
 
     const listState = useSelector(
@@ -854,7 +1317,7 @@ function AssignmentsPageContent({
 
 
     // =====================================================
-    // REDUX — FILTER CATALOGS
+    // REDUX — LANGUAGE CATALOG
     // =====================================================
 
     const languages = useSelector(
@@ -868,6 +1331,11 @@ function AssignmentsPageContent({
     const languagesError = useSelector(
         selectAssignmentLanguagesError
     );
+
+
+    // =====================================================
+    // REDUX — TOPIC CATALOG
+    // =====================================================
 
     const topics = useSelector(
         selectAssignmentTopics
@@ -883,7 +1351,7 @@ function AssignmentsPageContent({
 
 
     // =====================================================
-    // LOCAL QUERY STATE
+    // LOCAL STATE
     // =====================================================
 
     const [searchInput, setSearchInput] =
@@ -914,11 +1382,10 @@ function AssignmentsPageContent({
         [query]
     );
 
-    const matchesCurrentQuery =
-        matchesRequestParams(
-            listState.params,
-            requestParams
-        );
+    const matchesCurrentQuery = matchesRequestParams(
+        listState.params,
+        requestParams
+    );
 
     const isLoading =
         !matchesCurrentQuery ||
@@ -942,7 +1409,7 @@ function AssignmentsPageContent({
 
 
     // =====================================================
-    // FETCH LANGUAGE AND TOPIC CATALOGS
+    // FETCH FILTER CATALOGS
     // =====================================================
 
     useEffect(() => {
@@ -958,6 +1425,7 @@ function AssignmentsPageContent({
             languagesRequest.abort();
             topicsRequest.abort();
         };
+
     }, [
         dispatch,
         userId,
@@ -977,6 +1445,7 @@ function AssignmentsPageContent({
         return () => {
             request.abort();
         };
+
     }, [
         dispatch,
         userId,
@@ -1005,6 +1474,7 @@ function AssignmentsPageContent({
 
         setQuery((current) => ({
             ...current,
+
             search: normalized,
             page: 1,
         }));
@@ -1018,11 +1488,21 @@ function AssignmentsPageContent({
     const handleClearSearch = () => {
         setSearchInput("");
 
-        setQuery((current) => ({
-            ...current,
-            search: "",
-            page: 1,
-        }));
+        setQuery((current) => {
+            if (
+                current.search === "" &&
+                current.page === 1
+            ) {
+                return current;
+            }
+
+            return {
+                ...current,
+
+                search: "",
+                page: 1,
+            };
+        });
     };
 
 
@@ -1033,6 +1513,7 @@ function AssignmentsPageContent({
     const handleFiltersChange = (nextFilters) => {
         setQuery((current) => ({
             ...current,
+
             page: 1,
 
             filters: {
@@ -1044,7 +1525,7 @@ function AssignmentsPageContent({
 
 
     // =====================================================
-    // RESET ONLY FILTERS
+    // RESET FILTERS
     // =====================================================
 
     const handleResetFilters = () => {
@@ -1055,7 +1536,7 @@ function AssignmentsPageContent({
 
 
     // =====================================================
-    // RESET ALL QUERY PARAMETERS
+    // RESET ALL
     // =====================================================
 
     const handleResetAll = () => {
@@ -1068,7 +1549,7 @@ function AssignmentsPageContent({
 
 
     // =====================================================
-    // REFRESH CATALOG
+    // REFRESH HANDLERS
     // =====================================================
 
     const handleRefresh = () => {
@@ -1085,7 +1566,7 @@ function AssignmentsPageContent({
 
 
     // =====================================================
-    // PAGINATION HANDLERS
+    // PAGINATION
     // =====================================================
 
     const handlePrevious = () => {
@@ -1099,6 +1580,7 @@ function AssignmentsPageContent({
 
         setQuery((current) => ({
             ...current,
+
             page: Math.max(
                 1,
                 current.page - 1
@@ -1107,12 +1589,16 @@ function AssignmentsPageContent({
     };
 
     const handleNext = () => {
-        if (!isLoaded || !next) {
+        if (
+            !isLoaded ||
+            !next
+        ) {
             return;
         }
 
         setQuery((current) => ({
             ...current,
+
             page: current.page + 1,
         }));
     };
@@ -1126,25 +1612,49 @@ function AssignmentsPageContent({
         <main
             className="
                 relative z-10
+
                 mx-auto w-full min-w-0
-                max-w-7xl
-                px-4 pb-12 pt-6
-                sm:px-6 sm:pt-8
-                lg:px-8
+                max-w-[1440px]
+
+                space-y-3
+
+                px-3 pb-6 pt-3
+
+                sm:px-5 sm:pt-4
+
+                lg:px-6
             "
         >
 
-            {/* HERO */}
+            {/* =========================================
+                COMPACT HEADER
+            ========================================= */}
 
             <AssignmentsHeader />
 
 
-            {/* SEARCH */}
+            {/* =========================================
+                SEARCH & FILTER TOOLBAR
+            ========================================= */}
 
-            <section
-                aria-label="Topshiriqlar qidiruvi"
-                className="mt-5 sm:mt-6"
+            <AssignmentFilters
+                filters={filters}
+                languages={languages}
+                topics={topics}
+
+                languagesLoading={languagesLoading}
+                topicsLoading={topicsLoading}
+
+                languagesError={languagesError}
+                topicsError={topicsError}
+
+                isMentor={isMentor}
+
+                onChange={handleFiltersChange}
+                onReset={handleResetFilters}
+                onRetryCatalog={handleRetryFilterCatalog}
             >
+
                 <AssignmentSearchBar
                     value={searchInput}
                     onChange={setSearchInput}
@@ -1153,100 +1663,160 @@ function AssignmentsPageContent({
                     onRefresh={handleRefresh}
                     isLoading={isLoading}
                 />
-            </section>
+
+            </AssignmentFilters>
 
 
-            {/* FILTER PANEL */}
-
-            <div className="mt-4">
-
-                <AssignmentFilters
-                    filters={filters}
-                    languages={languages}
-                    topics={topics}
-                    languagesLoading={languagesLoading}
-                    topicsLoading={topicsLoading}
-                    languagesError={languagesError}
-                    topicsError={topicsError}
-                    isMentor={isMentor}
-                    onChange={handleFiltersChange}
-                    onReset={handleResetFilters}
-                    onRetryCatalog={handleRetryFilterCatalog}
-                />
-
-            </div>
-
-
-            {/* CATALOG HEADER */}
+            {/* =========================================
+                CATALOG HEADER
+            ========================================= */}
 
             <div
                 className="
-                    mb-4 mt-7 flex flex-wrap
-                    items-center justify-between
-                    gap-3
+                    flex flex-wrap
+                    items-center justify-between gap-2
+
+                    px-0.5 py-1
                 "
             >
-                <div className="flex items-center gap-2.5">
+
+                <div
+                    className="
+                        flex min-w-0
+                        items-center gap-2
+                    "
+                >
 
                     <ClipboardList
-                        size={22}
+                        size={17}
+                        strokeWidth={2}
                         aria-hidden="true"
                         className="
-                            text-cyan-600
+                            shrink-0
+
+                            text-cyan-700
                             dark:text-cyan-400
                         "
                     />
 
                     <h2
                         className="
-                            text-xl font-bold
+                            text-sm font-bold
+
                             text-slate-900
                             dark:text-slate-100
+
+                            sm:text-base
                         "
                     >
                         Topshiriqlar
                     </h2>
 
+                    {isLoaded && (
+                        <span
+                            className="
+                                rounded-md border
+
+                                border-slate-200
+                                bg-white/90
+
+                                px-1.5 py-0.5
+
+                                font-mono text-[10px]
+
+                                text-slate-600
+
+                                dark:border-white/[0.07]
+                                dark:bg-[#101720]
+                                dark:text-slate-300
+                            "
+                        >
+                            {numberFormatter.format(count)}
+                        </span>
+                    )}
+
                 </div>
 
-                <span
+
+                {/* Request state */}
+
+                <div
                     aria-live="polite"
                     className="
-                        text-sm text-slate-500
+                        flex items-center gap-1.5
+
+                        font-mono text-[10px]
+
+                        text-slate-500
                         dark:text-slate-400
                     "
                 >
-                    {isLoaded &&
-                        `${numberFormatter.format(count)} ta topshiriq`}
-                </span>
+                    {isLoading && (
+                        <>
+                            <RefreshCw
+                                size={11}
+                                aria-hidden="true"
+                                className="
+                                    text-cyan-600
+                                    dark:text-cyan-400
+
+                                    motion-safe:animate-spin
+                                "
+                            />
+
+                            Yuklanmoqda
+                        </>
+                    )}
+
+                    {isLoaded && (
+                        <span>
+                            Sahifa {page}
+                        </span>
+                    )}
+
+                    {isError && (
+                        <span className="text-red-500">
+                            Xatolik
+                        </span>
+                    )}
+                </div>
 
             </div>
 
 
-            {/* ACTIVE SEARCH */}
+            {/* =========================================
+                ACTIVE SEARCH
+            ========================================= */}
 
             {search && (
-                <div className="mb-4 flex flex-wrap gap-2">
+                <div className="flex flex-wrap">
 
                     <span
                         className="
                             inline-flex max-w-full
-                            items-center gap-2
+                            items-center gap-1.5
+
                             rounded-lg border
+
                             border-cyan-200
-                            bg-cyan-50/80
-                            px-3 py-1.5
-                            text-xs font-medium
+                            bg-cyan-50/90
+
+                            px-2 py-1
+
+                            text-[11px]
+
                             text-cyan-700
-                            dark:border-cyan-500/20
-                            dark:bg-cyan-500/10
+
+                            dark:border-cyan-500/15
+                            dark:bg-[#10212b]
                             dark:text-cyan-300
                         "
                     >
+
                         <Search
-                            size={14}
-                            aria-hidden="true"
+                            size={12}
                             className="shrink-0"
+                            aria-hidden="true"
                         />
 
                         <span className="break-all">
@@ -1256,15 +1826,18 @@ function AssignmentsPageContent({
                         <button
                             type="button"
                             onClick={handleClearSearch}
-                            aria-label="Qidiruvni olib tashlash"
+                            aria-label="Qidiruv filtrini olib tashlash"
                             className="
-                                shrink-0 rounded
-                                p-0.5
-                                hover:bg-cyan-200/50
+                                shrink-0 rounded p-0.5
+
+                                hover:bg-cyan-200/60
                                 dark:hover:bg-cyan-500/20
+
+                                focus-visible:ring-2
+                                focus-visible:ring-cyan-500
                             "
                         >
-                            <X size={14} />
+                            <X size={12} />
                         </button>
 
                     </span>
@@ -1273,12 +1846,16 @@ function AssignmentsPageContent({
             )}
 
 
-            {/* ASSIGNMENT RESULTS */}
+            {/* =========================================
+                CATALOG CONTENT
+            ========================================= */}
 
             <section
                 aria-label="Topshiriqlar ro‘yxati"
                 aria-busy={isLoading}
             >
+
+                {/* Loading */}
 
                 {isLoading && (
                     <AssignmentGridSkeleton
@@ -1286,6 +1863,8 @@ function AssignmentsPageContent({
                     />
                 )}
 
+
+                {/* Error */}
 
                 {isError && (
                     <AssignmentsErrorState
@@ -1300,6 +1879,8 @@ function AssignmentsPageContent({
                 )}
 
 
+                {/* Empty */}
+
                 {isLoaded &&
                     assignments.length === 0 && (
                         <AssignmentsEmptyState
@@ -1309,14 +1890,18 @@ function AssignmentsPageContent({
                     )}
 
 
+                {/* Cards */}
+
                 {isLoaded &&
                     assignments.length > 0 && (
                         <div
                             className="
-                                grid grid-cols-1
-                                gap-4
+                                grid grid-cols-1 gap-4
+
                                 md:grid-cols-2
+
                                 xl:grid-cols-3
+
                                 sm:gap-5
                             "
                         >
@@ -1334,6 +1919,8 @@ function AssignmentsPageContent({
                         </div>
                     )}
 
+
+                {/* Pagination */}
 
                 {isLoaded && (
                     <AssignmentPagination
@@ -1356,11 +1943,6 @@ function AssignmentsPageContent({
 // =========================================================
 // AUTHENTICATED PAGE WRAPPER
 // =========================================================
-//
-// Remount local search and filter state when the
-// authenticated account changes.
-//
-// =========================================================
 
 function AssignmentsPage() {
     const {
@@ -1381,22 +1963,39 @@ function AssignmentsPage() {
         isLoading === false &&
         userId !== null;
 
+
+    // =====================================================
+    // AUTH LOADING
+    // =====================================================
+
     if (!sessionReady) {
         return (
             <div
                 className="
                     mx-auto w-full
-                    max-w-7xl
-                    px-4 py-8
-                    sm:px-6 lg:px-8
+                    max-w-[1440px]
+
+                    space-y-3
+
+                    px-3 py-4
+
+                    sm:px-5
+                    lg:px-6
                 "
             >
+                <AssignmentsHeader />
+
                 <AssignmentGridSkeleton
                     count={PAGE_SIZE}
                 />
             </div>
         );
     }
+
+
+    // =====================================================
+    // AUTHENTICATED CONTENT
+    // =====================================================
 
     return (
         <AssignmentsPageContent
