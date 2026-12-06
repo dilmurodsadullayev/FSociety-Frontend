@@ -1,5 +1,4 @@
-
- // src/App.js
+// src/App.js
 
 import React, {
     lazy,
@@ -21,6 +20,7 @@ import {
     useDispatch,
     useSelector,
 } from "react-redux";
+
 
 // =========================================================
 // FSOCIETY — APPLICATION COMPONENTS
@@ -50,6 +50,7 @@ import {
     SocialCallback,
 } from "./components";
 
+
 // =========================================================
 // PROFILE FRAMES
 // =========================================================
@@ -59,6 +60,7 @@ import FrameShop from "./components/frame-shop/FrameShop";
 import MyFrames from "./components/frame-shop/MyFrames";
 
 import FrameVaultNavigation from "./components/frame-shop/FrameVaultNavigation";
+
 
 // =========================================================
 // UNIVERSAL EVENTS
@@ -77,11 +79,28 @@ import EventsController from "./components/events/EventsController";
 
 import EventsPage from "./components/events/EventsPage";
 
+
+// =========================================================
+// ASSIGNMENTS
+// =========================================================
+//
+// Assignment catalog requires authentication.
+//
+// Student workspace, submission history and
+// mentor review routes will be registered
+// in the following development stages.
+//
+// =========================================================
+
+import AssignmentsPage from "./features/assignments/pages/AssignmentsPage";
+
+
 // =========================================================
 // AUTH SERVICE
 // =========================================================
 
 import AuthService from "./services/auth";
+
 
 // =========================================================
 // REDUX AUTHENTICATION
@@ -93,6 +112,7 @@ import {
     signUserSuccess,
 } from "./features/auth/Auth";
 
+
 // =========================================================
 // NOTIFICATION WEBSOCKET
 // =========================================================
@@ -102,6 +122,7 @@ import {
     disconnectWebSocket,
 } from "./middleware/notificationMiddleware";
 
+
 // =========================================================
 // GLOBAL UI
 // =========================================================
@@ -109,6 +130,7 @@ import {
 import AppLoader from "./components/AppLoader";
 
 import AuthToast from "./components/ui/AuthToast";
+
 
 // =========================================================
 // THEME CONTEXT
@@ -118,6 +140,7 @@ import {
     ThemeContext,
     ThemeProvider,
 } from "./context/ThemeContext";
+
 
 // =========================================================
 // NEW YEAR / WINTER EXPERIENCE
@@ -130,11 +153,13 @@ import {
 
 import Snowfall from "./features/newYear/components/Snowfall";
 
+
 // =========================================================
 // GLOBAL SHARED BACKGROUND
 // =========================================================
 
 import WinterBackground from "./components/ui/winter/WinterBackground";
+
 
 // =========================================================
 // COMMUNITY TREE — PUBLIC 2027
@@ -148,6 +173,7 @@ import WinterBackground from "./components/ui/winter/WinterBackground";
 const CommunityTreePage = lazy(
     () => import("./features/communityTree/pages/CommunityTreePage")
 );
+
 
 // =========================================================
 // FSOCIETY — APPLICATION ARCHITECTURE
@@ -167,6 +193,13 @@ const CommunityTreePage = lazy(
 //                 │   ├── Public Events
 //                 │   ├── Public Community Tree
 //                 │   └── Protected application
+//                 │       ├── Home
+//                 │       ├── Assignments
+//                 │       ├── Problems
+//                 │       ├── Projects
+//                 │       ├── FCoin
+//                 │       ├── Users / Profile
+//                 │       └── Other private pages
 //                 └── Snowfall
 //
 // IMPORTANT:
@@ -177,7 +210,13 @@ const CommunityTreePage = lazy(
 // Events: Redux Events slice
 // Gifts: Seasonal Gift slice
 //
-// Daily Gift has been removed.
+// Assignments:
+//
+// - Assignment catalog slice
+// - Student submission slice
+// - Mentor review slice
+//
+// Daily Gift has been removed from this application flow.
 //
 // =========================================================
 
@@ -321,6 +360,8 @@ const PublicAuthPage = ({ children }) => {
 //
 // Existing private routes remain protected.
 //
+// Assignments use the existing private application layout.
+//
 // =========================================================
 
 const AppLayout = ({
@@ -418,6 +459,7 @@ const AppLayout = ({
 function AppContent() {
     const dispatch = useDispatch();
 
+
     // =====================================================
     // AUTHENTICATION STATE
     // =====================================================
@@ -426,6 +468,7 @@ function AppContent() {
         (state) =>
             Boolean(state.auth?.isLoggedIn)
     );
+
 
     // =====================================================
     // AUTH REQUEST GENERATION
@@ -438,6 +481,7 @@ function AppContent() {
 
     const authGenerationRef = useRef(0);
 
+
     // =====================================================
     // FORCED LOGOUT LISTENER
     // =====================================================
@@ -449,6 +493,7 @@ function AppContent() {
 
     useEffect(() => {
         const handleForceLogout = () => {
+
             // Invalidate pending auth checks.
 
             ++authGenerationRef.current;
@@ -478,6 +523,7 @@ function AppContent() {
             );
         };
     }, [dispatch]);
+
 
     // =====================================================
     // INITIAL AUTHENTICATION CHECK
@@ -536,6 +582,7 @@ function AppContent() {
                 dispatch(
                     logoutUser()
                 );
+
             } catch (error) {
                 if (!isCurrentRequest()) {
                     return;
@@ -560,6 +607,7 @@ function AppContent() {
             ++authGenerationRef.current;
         };
     }, [dispatch]);
+
 
     // =====================================================
     // WEBSOCKET NOTIFICATIONS
@@ -591,12 +639,14 @@ function AppContent() {
         isLoggedIn,
     ]);
 
+
     // =====================================================
     // APPLICATION ROUTES
     // =====================================================
 
     return (
         <Routes>
+
             {/* =========================================
                 PUBLIC AUTHENTICATION
             ========================================= */}
@@ -618,6 +668,7 @@ function AppContent() {
                     </PublicAuthPage>
                 }
             />
+
 
             {/* =========================================
                 OAUTH CALLBACK
@@ -645,6 +696,7 @@ function AppContent() {
                 }
             />
 
+
             {/* =========================================
                 PROFILE FRAMES — FRAME VAULT
             ========================================= */}
@@ -658,6 +710,7 @@ function AppContent() {
                     />
                 }
             >
+
                 {/* Public Frame Shop */}
 
                 <Route
@@ -677,11 +730,14 @@ function AppContent() {
                         </PrivateRoute>
                     }
                 />
+
             </Route>
+
 
             {/* =========================================
                 FSOCIETY EVENTS — PUBLIC
             ========================================= */}
+
             {/*
                 Everyone can view event details,
                 holiday dates and countdowns.
@@ -702,19 +758,24 @@ function AppContent() {
                     />
                 }
             >
+
                 <Route
                     index
                     element={
                         <EventsPage />
                     }
                 />
+
             </Route>
+
 
             {/* =========================================
                 COMMUNITY TREE — PUBLIC
             ========================================= */}
+
             {/*
                 Everyone can view approved public ornaments.
+
                 Creating and editing ornaments requires
                 Django's authenticated API permissions.
 
@@ -731,6 +792,7 @@ function AppContent() {
                     />
                 }
             >
+
                 <Route
                     index
                     element={
@@ -739,7 +801,9 @@ function AppContent() {
                         </Suspense>
                     }
                 />
+
             </Route>
+
 
             {/* =========================================
                 PROTECTED APPLICATION
@@ -751,6 +815,7 @@ function AppContent() {
                     <AppLayout />
                 }
             >
+
                 {/* =====================================
                     HOME
                 ===================================== */}
@@ -761,6 +826,43 @@ function AppContent() {
                         <Main />
                     }
                 />
+
+
+                {/* =====================================
+                    ASSIGNMENTS
+                ===================================== */}
+
+                {/*
+                    Private assignment catalog.
+
+                    Authentication is handled by
+                    the parent AppLayout.
+
+                    Assignment visibility, student access
+                    and mentor permissions are enforced
+                    by the backend.
+
+                    Future assignment routes will include:
+
+                    - Assignment detail
+                    - Student workspace
+                    - My submissions
+                    - Attempt history
+                    - Mentor dashboard
+                    - Assignment creation
+                    - Mentor review
+
+                    Register those routes only after
+                    their page components are created.
+                */}
+
+                <Route
+                    path="assignments"
+                    element={
+                        <AssignmentsPage />
+                    }
+                />
+
 
                 {/* =====================================
                     PROBLEMS
@@ -808,6 +910,7 @@ function AppContent() {
                     }
                 />
 
+
                 {/* =====================================
                     FEEDBACK
                 ===================================== */}
@@ -818,6 +921,7 @@ function AppContent() {
                         <Feedback />
                     }
                 />
+
 
                 {/* =====================================
                     FCOIN
@@ -837,6 +941,7 @@ function AppContent() {
                     }
                 />
 
+
                 {/* =====================================
                     USERS / PROFILE
                 ===================================== */}
@@ -854,6 +959,7 @@ function AppContent() {
                         <Profile />
                     }
                 />
+
 
                 {/* =====================================
                     PROJECTS
@@ -873,6 +979,7 @@ function AppContent() {
                     }
                 />
 
+
                 {/* =====================================
                     NOTIFICATIONS
                 ===================================== */}
@@ -884,6 +991,7 @@ function AppContent() {
                     }
                 />
 
+
                 {/* =====================================
                     POSTS
                 ===================================== */}
@@ -894,7 +1002,9 @@ function AppContent() {
                         <PostDetail />
                     }
                 />
+
             </Route>
+
 
             {/* =========================================
                 NOT FOUND
@@ -921,6 +1031,7 @@ function AppContent() {
                     </div>
                 }
             />
+
         </Routes>
     );
 }
@@ -931,6 +1042,7 @@ function AppContent() {
 // =========================================================
 
 const AppInner = () => {
+
     // =====================================================
     // WINTER BACKGROUND SETTINGS
     // =====================================================
@@ -941,12 +1053,14 @@ const AppInner = () => {
         settings?.winterBackgroundEnabled ??
         true;
 
+
     // =====================================================
     // ROOT RENDER
     // =====================================================
 
     return (
         <Router>
+
             <div
                 className="
                     relative isolate
@@ -956,6 +1070,7 @@ const AppInner = () => {
                     overflow-x-clip
                 "
             >
+
                 {/* =====================================
                     GLOBAL WINTER BACKGROUND
                 ===================================== */}
@@ -968,6 +1083,7 @@ const AppInner = () => {
                         overflow-hidden
                     "
                 >
+
                     <WinterBackground
                         enabled={
                             isWinterBackgroundEnabled
@@ -975,7 +1091,9 @@ const AppInner = () => {
                         showMonogram
                         showCubes
                     />
+
                 </div>
+
 
                 {/* =====================================
                     GLOBAL CONTENT
@@ -988,13 +1106,18 @@ const AppInner = () => {
                         min-h-[100dvh]
                     "
                 >
-                    {/* GLOBAL AUTH TOAST */}
+
+                    {/* =================================
+                        GLOBAL AUTH TOAST
+                    ================================= */}
 
                     <AuthToast />
+
 
                     {/* =================================
                         GLOBAL EVENTS CONTROLLER
                     ================================= */}
+
                     {/*
                         Public event data is loaded
                         once at application startup.
@@ -1008,19 +1131,24 @@ const AppInner = () => {
 
                     <EventsController />
 
+
                     {/* =================================
                         APPLICATION ROUTES
                     ================================= */}
 
                     <AppContent />
 
+
                     {/* =================================
                         GLOBAL WINTER SNOWFALL
                     ================================= */}
 
                     <Snowfall />
+
                 </div>
+
             </div>
+
         </Router>
     );
 };
