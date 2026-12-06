@@ -81,10 +81,10 @@ import EventsPage from "./components/events/EventsPage";
 
 
 // =========================================================
-// ASSIGNMENTS
+// ASSIGNMENTS — CODE LAB
 // =========================================================
 //
-// Assignment catalog requires authentication.
+// Assignment catalog and detail require authentication.
 //
 // Student workspace, submission history and
 // mentor review routes will be registered
@@ -93,6 +93,8 @@ import EventsPage from "./components/events/EventsPage";
 // =========================================================
 
 import AssignmentsPage from "./pages/assignments/AssignmentsPage";
+
+import AssignmentDetailPage from "./pages/assignments/AssignmentDetailPage";
 
 
 // =========================================================
@@ -195,6 +197,8 @@ const CommunityTreePage = lazy(
 //                 │   └── Protected application
 //                 │       ├── Home
 //                 │       ├── Assignments
+//                 │       │   ├── Catalog
+//                 │       │   └── Assignment detail
 //                 │       ├── Problems
 //                 │       ├── Projects
 //                 │       ├── FCoin
@@ -392,6 +396,7 @@ const AppLayout = ({
                 motion-reduce:transition-none
             "
         >
+
             {/* =========================================
                 NAVBAR
             ========================================= */}
@@ -401,6 +406,7 @@ const AppLayout = ({
                 toggleTheme={toggleTheme}
             />
 
+
             {/* =========================================
                 FRAME VAULT NAVIGATION
             ========================================= */}
@@ -408,6 +414,7 @@ const AppLayout = ({
             {showFrameNavigation && (
                 <FrameVaultNavigation />
             )}
+
 
             {/* =========================================
                 MAIN CONTENT
@@ -428,11 +435,13 @@ const AppLayout = ({
                 <Outlet />
             </div>
 
+
             {/* =========================================
                 FOOTER
             ========================================= */}
 
             <Footer />
+
         </div>
     );
 
@@ -829,12 +838,10 @@ function AppContent() {
 
 
                 {/* =====================================
-                    ASSIGNMENTS
+                    ASSIGNMENTS — CODE LAB
                 ===================================== */}
 
                 {/*
-                    Private assignment catalog.
-
                     Authentication is handled by
                     the parent AppLayout.
 
@@ -842,19 +849,14 @@ function AppContent() {
                     and mentor permissions are enforced
                     by the backend.
 
-                    Future assignment routes will include:
+                    Current routes:
 
-                    - Assignment detail
-                    - Student workspace
-                    - My submissions
-                    - Attempt history
-                    - Mentor dashboard
-                    - Assignment creation
-                    - Mentor review
-
-                    Register those routes only after
-                    their page components are created.
+                    /assignments
+                    /assignments/:slug
                 */}
+
+
+                {/* Assignment catalog */}
 
                 <Route
                     path="assignments"
@@ -862,6 +864,32 @@ function AppContent() {
                         <AssignmentsPage />
                     }
                 />
+
+
+                {/* Assignment detail */}
+
+                <Route
+                    path="assignments/:slug"
+                    element={
+                        <AssignmentDetailPage />
+                    }
+                />
+
+
+                {/*
+                    Future assignment routes:
+
+                    - Student workspace
+                    - My submissions
+                    - Attempt history
+                    - Mentor dashboard
+                    - Assignment creation
+                    - Assignment editing
+                    - Mentor review
+
+                    Register those routes only after
+                    their page components are created.
+                */}
 
 
                 {/* =====================================
@@ -1083,7 +1111,6 @@ const AppInner = () => {
                         overflow-hidden
                     "
                 >
-
                     <WinterBackground
                         enabled={
                             isWinterBackgroundEnabled
@@ -1107,16 +1134,12 @@ const AppInner = () => {
                     "
                 >
 
-                    {/* =================================
-                        GLOBAL AUTH TOAST
-                    ================================= */}
+                    {/* GLOBAL AUTH TOAST */}
 
                     <AuthToast />
 
 
-                    {/* =================================
-                        GLOBAL EVENTS CONTROLLER
-                    ================================= */}
+                    {/* GLOBAL EVENTS CONTROLLER */}
 
                     {/*
                         Public event data is loaded
@@ -1132,16 +1155,12 @@ const AppInner = () => {
                     <EventsController />
 
 
-                    {/* =================================
-                        APPLICATION ROUTES
-                    ================================= */}
+                    {/* APPLICATION ROUTES */}
 
                     <AppContent />
 
 
-                    {/* =================================
-                        GLOBAL WINTER SNOWFALL
-                    ================================= */}
+                    {/* GLOBAL WINTER SNOWFALL */}
 
                     <Snowfall />
 

@@ -60,6 +60,10 @@ import {
     AssignmentGridSkeleton,
 } from "../../components/assignments/AssignmentCardSkeleton";
 
+import {
+    getAssignmentDetailRoute,
+} from "../../utils/assignments/assignmentFormatters";
+
 
 // =========================================================
 // FSOCIETY — ASSIGNMENTS / CODE LAB
@@ -76,6 +80,7 @@ import {
 // - Request cancellation
 // - Authentication session isolation
 // - Independent loading and error states
+// - Assignment detail navigation
 //
 // =========================================================
 
@@ -192,36 +197,23 @@ const AssignmentsHeader = memo(
             <header
                 className="
                     relative isolate overflow-hidden
-
                     rounded-2xl border
-
-                    border-slate-200/90
-                    bg-white/95
-
+                    border-slate-200/90 bg-white/95
                     px-4 py-5
-
-                    shadow-sm
-                    backdrop-blur-xl
-
+                    shadow-sm backdrop-blur-xl
                     dark:border-white/[0.08]
                     dark:bg-[#0d141e]/95
-
                     sm:px-6 sm:py-5
                 "
             >
 
-                {/* =====================================
-                    TOP ACCENT LINE
-                ===================================== */}
+                {/* TOP ACCENT LINE */}
 
                 <div
                     aria-hidden="true"
                     className="
                         pointer-events-none
-                        absolute inset-x-0 top-0
-
-                        h-px
-
+                        absolute inset-x-0 top-0 h-px
                         bg-gradient-to-r
                         from-transparent
                         via-cyan-400/70
@@ -229,61 +221,41 @@ const AssignmentsHeader = memo(
                     "
                 />
 
-
-                {/* =====================================
-                    GRID BACKGROUND
-                ===================================== */}
+                {/* GRID BACKGROUND */}
 
                 <div
                     aria-hidden="true"
                     className="
-                        pointer-events-none
-                        absolute inset-0
-
-                        opacity-40
-                        dark:opacity-20
-
+                        pointer-events-none absolute inset-0
+                        opacity-40 dark:opacity-20
                         [background-image:linear-gradient(to_right,rgba(100,116,139,0.09)_1px,transparent_1px),linear-gradient(to_bottom,rgba(100,116,139,0.09)_1px,transparent_1px)]
-
                         [background-size:24px_24px]
                     "
                 />
 
-
-                {/* =====================================
-                    BACKGROUND GLOW
-                ===================================== */}
+                {/* BACKGROUND GLOW */}
 
                 <div
                     aria-hidden="true"
                     className="
                         pointer-events-none
                         absolute -right-16 -top-24
-
                         h-64 w-64 rounded-full
-
-                        bg-cyan-400/10
-                        blur-3xl
-
+                        bg-cyan-400/10 blur-3xl
                         dark:bg-cyan-500/[0.07]
                     "
                 />
 
-
-                {/* =====================================
-                    HEADER CONTENT
-                ===================================== */}
+                {/* HEADER CONTENT */}
 
                 <div
                     className="
-                        relative
-
-                        flex items-center
+                        relative flex items-center
                         justify-between gap-5
                     "
                 >
 
-                    {/* Main heading */}
+                    {/* MAIN HEADING */}
 
                     <div className="min-w-0 flex-1">
 
@@ -292,12 +264,9 @@ const AssignmentsHeader = memo(
                         <div
                             className="
                                 flex items-center gap-1.5
-
-                                font-mono
-                                text-[10px] font-semibold
-
-                                uppercase tracking-[0.14em]
-
+                                font-mono text-[10px]
+                                font-semibold uppercase
+                                tracking-[0.14em]
                                 text-cyan-700
                                 dark:text-cyan-400
                             "
@@ -312,31 +281,22 @@ const AssignmentsHeader = memo(
                             <span
                                 aria-hidden="true"
                                 className="
-                                    h-2.5 w-1
-
-                                    bg-cyan-500
+                                    h-2.5 w-1 bg-cyan-500
                                     dark:bg-cyan-400
-
                                     motion-safe:animate-pulse
                                 "
                             />
                         </div>
 
-
                         {/* Title */}
 
                         <h1
                             className="
-                                mt-2
-
-                                text-2xl font-bold
+                                mt-2 text-2xl font-bold
                                 tracking-tight
-
                                 text-slate-900
                                 dark:text-white
-
-                                sm:text-3xl
-                                lg:text-4xl
+                                sm:text-3xl lg:text-4xl
                             "
                         >
                             Assignments
@@ -352,27 +312,20 @@ const AssignmentsHeader = memo(
                             </span>
                         </h1>
 
-
                         {/* Description */}
 
                         <p
                             className="
-                                mt-1.5
-
-                                max-w-xl
-
+                                mt-1.5 max-w-xl
                                 text-xs leading-relaxed
-
                                 text-slate-600
                                 dark:text-slate-400
-
                                 sm:text-sm
                             "
                         >
                             Bilimingni kodga aylantir.
                             Yechim yoz, baho ol va rivojlan.
                         </p>
-
 
                         {/* Feature indicators */}
 
@@ -382,13 +335,10 @@ const AssignmentsHeader = memo(
                                 items-center gap-x-4 gap-y-1.5
                             "
                         >
-
                             <span
                                 className="
                                     inline-flex items-center gap-1
-
-                                    text-[11px]
-                                    text-slate-500
+                                    text-[11px] text-slate-500
                                     dark:text-slate-400
                                 "
                             >
@@ -407,9 +357,7 @@ const AssignmentsHeader = memo(
                             <span
                                 className="
                                     inline-flex items-center gap-1
-
-                                    text-[11px]
-                                    text-slate-500
+                                    text-[11px] text-slate-500
                                     dark:text-slate-400
                                 "
                             >
@@ -428,9 +376,7 @@ const AssignmentsHeader = memo(
                             <span
                                 className="
                                     inline-flex items-center gap-1
-
-                                    text-[11px]
-                                    text-slate-500
+                                    text-[11px] text-slate-500
                                     dark:text-slate-400
                                 "
                             >
@@ -445,31 +391,20 @@ const AssignmentsHeader = memo(
 
                                 FCoin
                             </span>
-
                         </div>
 
                     </div>
 
-
-                    {/* =================================
-                        MINI TERMINAL PANEL
-                    ================================= */}
+                    {/* MINI TERMINAL PANEL */}
 
                     <div
                         aria-hidden="true"
                         className="
                             hidden w-[220px] shrink-0
-
-                            overflow-hidden
-
-                            rounded-xl border
-
-                            border-slate-200/90
-                            bg-slate-50/90
-
+                            overflow-hidden rounded-xl border
+                            border-slate-200/90 bg-slate-50/90
                             dark:border-white/[0.07]
                             dark:bg-[#080d15]/90
-
                             md:block
                         "
                     >
@@ -480,19 +415,17 @@ const AssignmentsHeader = memo(
                             className="
                                 flex items-center
                                 justify-between gap-2
-
-                                border-b
-                                border-slate-200/70
-
+                                border-b border-slate-200/70
                                 px-3 py-2
-
                                 dark:border-white/[0.06]
                             "
                         >
                             <div className="flex items-center gap-1">
 
                                 <span className="h-1.5 w-1.5 rounded-full bg-red-400" />
+
                                 <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
+
                                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
 
                             </div>
@@ -500,7 +433,6 @@ const AssignmentsHeader = memo(
                             <span
                                 className="
                                     font-mono text-[9px]
-
                                     text-slate-400
                                     dark:text-slate-500
                                 "
@@ -512,18 +444,13 @@ const AssignmentsHeader = memo(
                                 size={12}
                                 className="text-slate-400"
                             />
-
                         </div>
-
 
                         {/* Decorative code */}
 
                         <div
                             className="
-                                space-y-1
-
-                                px-3 py-3
-
+                                space-y-1 px-3 py-3
                                 font-mono text-[11px]
                                 leading-relaxed
                             "
@@ -611,14 +538,11 @@ const AssignmentSearchBar = memo(
                     onSearch();
                 }}
                 className="
-                    flex min-w-0
-                    items-center gap-2
+                    flex min-w-0 items-center gap-2
                 "
             >
 
-                {/* =====================================
-                    SEARCH INPUT
-                ===================================== */}
+                {/* SEARCH INPUT */}
 
                 <div className="relative min-w-0 flex-1">
 
@@ -627,11 +551,8 @@ const AssignmentSearchBar = memo(
                         aria-hidden="true"
                         className="
                             pointer-events-none
-
                             absolute left-3 top-1/2
-
                             -translate-y-1/2
-
                             text-slate-400
                         "
                     />
@@ -647,33 +568,20 @@ const AssignmentSearchBar = memo(
                         maxLength={200}
                         className="
                             h-10 w-full min-w-0
-
                             rounded-lg border
-
-                            border-slate-200
-                            bg-slate-50/80
-
+                            border-slate-200 bg-slate-50/80
                             pl-9 pr-9
-
-                            text-xs
-                            text-slate-900
-
+                            text-xs text-slate-900
                             outline-none
-
                             placeholder:text-slate-400
-
                             focus:border-cyan-500
                             focus:ring-2
                             focus:ring-cyan-500/10
-
                             dark:border-white/[0.08]
                             dark:bg-[#0a111b]
                             dark:text-slate-100
-
                             dark:focus:border-cyan-400/60
-
                             [&::-webkit-search-cancel-button]:hidden
-
                             sm:text-sm
                         "
                     />
@@ -685,21 +593,13 @@ const AssignmentSearchBar = memo(
                             aria-label="Qidiruvni tozalash"
                             className="
                                 absolute right-2 top-1/2
-
-                                flex h-6 w-6
-                                -translate-y-1/2
-
+                                flex h-6 w-6 -translate-y-1/2
                                 items-center justify-center
-
-                                rounded-md
-                                text-slate-400
-
+                                rounded-md text-slate-400
                                 hover:bg-slate-200
                                 hover:text-slate-700
-
                                 dark:hover:bg-white/[0.08]
                                 dark:hover:text-slate-200
-
                                 focus-visible:ring-2
                                 focus-visible:ring-cyan-500
                             "
@@ -710,41 +610,24 @@ const AssignmentSearchBar = memo(
 
                 </div>
 
-
-                {/* =====================================
-                    SEARCH BUTTON
-                ===================================== */}
+                {/* SEARCH BUTTON */}
 
                 <button
                     type="submit"
                     aria-label="Qidirish"
                     className="
                         inline-flex h-10 shrink-0
-
                         items-center justify-center gap-1.5
-
                         rounded-lg
-
                         bg-gradient-to-r
-                        from-cyan-600
-                        to-indigo-600
-
-                        px-3
-
-                        text-xs font-semibold
-                        text-white
-
-                        shadow-sm
-
+                        from-cyan-600 to-indigo-600
+                        px-3 text-xs font-semibold
+                        text-white shadow-sm
                         transition-all duration-200
-
                         hover:brightness-110
-
                         focus-visible:ring-2
                         focus-visible:ring-cyan-500
-
                         motion-reduce:transition-none
-
                         sm:px-4
                     "
                 >
@@ -758,10 +641,7 @@ const AssignmentSearchBar = memo(
                     </span>
                 </button>
 
-
-                {/* =====================================
-                    REFRESH BUTTON
-                ===================================== */}
+                {/* REFRESH BUTTON */}
 
                 <button
                     type="button"
@@ -771,26 +651,17 @@ const AssignmentSearchBar = memo(
                     aria-label="Ro‘yxatni yangilash"
                     className="
                         flex h-10 w-10 shrink-0
-
                         items-center justify-center
-
                         rounded-lg border
-
-                        border-slate-200
-                        text-slate-500
-
+                        border-slate-200 text-slate-500
                         hover:bg-slate-100
                         hover:text-cyan-600
-
                         disabled:cursor-not-allowed
                         disabled:opacity-50
-
                         dark:border-white/[0.08]
                         dark:bg-white/[0.035]
                         dark:text-slate-400
-
                         dark:hover:text-cyan-300
-
                         focus-visible:ring-2
                         focus-visible:ring-cyan-500
                     "
@@ -829,61 +700,34 @@ const AssignmentsEmptyState = memo(
             <div
                 className="
                     relative overflow-hidden
-
-                    flex min-h-[220px]
-                    flex-col
+                    flex min-h-[220px] flex-col
                     items-center justify-center
-
-                    rounded-2xl border
-
-                    border-dashed
-                    border-slate-300
-
-                    bg-white/85
-
-                    px-4 py-7
-
-                    text-center
+                    rounded-2xl border border-dashed
+                    border-slate-300 bg-white/85
+                    px-4 py-7 text-center
                     backdrop-blur-xl
-
                     dark:border-white/[0.09]
                     dark:bg-[#101720]/90
                 "
             >
-
                 <div
                     aria-hidden="true"
                     className="
-                        pointer-events-none
-
-                        absolute -top-20
-
+                        pointer-events-none absolute -top-20
                         h-40 w-40 rounded-full
-
-                        bg-cyan-500/10
-
-                        blur-3xl
+                        bg-cyan-500/10 blur-3xl
                     "
                 />
-
 
                 {/* Icon */}
 
                 <div
                     className="
-                        relative mb-3
-
-                        flex h-12 w-12
-
+                        relative mb-3 flex h-12 w-12
                         items-center justify-center
-
                         rounded-xl border
-
-                        border-cyan-200
-                        bg-cyan-50
-
+                        border-cyan-200 bg-cyan-50
                         text-cyan-600
-
                         dark:border-cyan-500/15
                         dark:bg-cyan-500/10
                         dark:text-cyan-400
@@ -896,17 +740,12 @@ const AssignmentsEmptyState = memo(
                     />
                 </div>
 
-
                 {/* Terminal label */}
 
                 <span
                     className="
-                        mb-1.5
-
-                        font-mono text-[9px]
-
+                        mb-1.5 font-mono text-[9px]
                         uppercase tracking-[0.16em]
-
                         text-slate-400
                         dark:text-slate-500
                     "
@@ -916,11 +755,9 @@ const AssignmentsEmptyState = memo(
                         : "CODE_LAB://EMPTY"}
                 </span>
 
-
                 <h2
                     className="
                         text-base font-semibold
-
                         text-slate-900
                         dark:text-slate-100
                     "
@@ -933,9 +770,7 @@ const AssignmentsEmptyState = memo(
                 <p
                     className="
                         mt-1.5 max-w-sm
-
                         text-xs leading-relaxed
-
                         text-slate-500
                         dark:text-slate-400
                     "
@@ -950,27 +785,15 @@ const AssignmentsEmptyState = memo(
                         type="button"
                         onClick={onReset}
                         className="
-                            mt-3
-
-                            inline-flex items-center gap-1.5
-
+                            mt-3 inline-flex items-center gap-1.5
                             rounded-lg border
-
-                            border-cyan-200
-                            bg-cyan-50
-
+                            border-cyan-200 bg-cyan-50
                             px-3 py-2
-
-                            text-xs font-semibold
-
-                            text-cyan-700
-
+                            text-xs font-semibold text-cyan-700
                             hover:bg-cyan-100
-
                             dark:border-cyan-500/15
                             dark:bg-cyan-500/10
                             dark:text-cyan-300
-
                             focus-visible:ring-2
                             focus-visible:ring-cyan-500
                         "
@@ -1005,19 +828,11 @@ const AssignmentsErrorState = memo(
             <div
                 role="alert"
                 className="
-                    flex min-h-[200px]
-                    flex-col
+                    flex min-h-[200px] flex-col
                     items-center justify-center
-
                     rounded-2xl border
-
-                    border-red-200
-                    bg-red-50/90
-
-                    px-4 py-6
-
-                    text-center
-
+                    border-red-200 bg-red-50/90
+                    px-4 py-6 text-center
                     dark:border-red-500/15
                     dark:bg-[#181219]
                 "
@@ -1026,14 +841,9 @@ const AssignmentsErrorState = memo(
                 <div
                     className="
                         mb-3 flex h-11 w-11
-
                         items-center justify-center
-
                         rounded-xl
-
-                        bg-red-100
-                        text-red-600
-
+                        bg-red-100 text-red-600
                         dark:bg-red-500/10
                         dark:text-red-400
                     "
@@ -1044,13 +854,10 @@ const AssignmentsErrorState = memo(
                     />
                 </div>
 
-
                 <span
                     className="
                         font-mono text-[10px]
-
                         uppercase tracking-widest
-
                         text-red-500
                         dark:text-red-400
                     "
@@ -1058,13 +865,9 @@ const AssignmentsErrorState = memo(
                     REQUEST_FAILED
                 </span>
 
-
                 <h2
                     className="
-                        mt-1
-
-                        text-base font-semibold
-
+                        mt-1 text-base font-semibold
                         text-slate-900
                         dark:text-slate-100
                     "
@@ -1075,16 +878,13 @@ const AssignmentsErrorState = memo(
                 <p
                     className="
                         mt-1.5 max-w-md break-words
-
                         text-xs leading-relaxed
-
                         text-slate-600
                         dark:text-slate-400
                     "
                 >
                     {getErrorMessage(error)}
                 </p>
-
 
                 <div
                     className="
@@ -1098,16 +898,10 @@ const AssignmentsErrorState = memo(
                         onClick={onRetry}
                         className="
                             inline-flex items-center gap-1.5
-
                             rounded-lg bg-cyan-600
-
                             px-3 py-2
-
-                            text-xs font-semibold
-                            text-white
-
+                            text-xs font-semibold text-white
                             hover:bg-cyan-700
-
                             focus-visible:ring-2
                             focus-visible:ring-cyan-500
                         "
@@ -1126,22 +920,13 @@ const AssignmentsErrorState = memo(
                             onClick={onReset}
                             className="
                                 rounded-lg border
-
-                                border-slate-200
-                                bg-white/80
-
-                                px-3 py-2
-
-                                text-xs font-medium
-
+                                border-slate-200 bg-white/80
+                                px-3 py-2 text-xs font-medium
                                 text-slate-700
-
                                 hover:bg-slate-100
-
                                 dark:border-white/[0.08]
                                 dark:bg-white/[0.05]
                                 dark:text-slate-200
-
                                 focus-visible:ring-2
                                 focus-visible:ring-cyan-500
                             "
@@ -1182,36 +967,21 @@ const AssignmentPagination = memo(
 
         const buttonClass = `
             inline-flex h-9
-
             items-center justify-center gap-1.5
-
             rounded-lg border
-
-            border-slate-200
-            bg-white/90
-
-            px-2.5
-
-            text-xs font-medium
-            text-slate-700
-
-            transition-colors
-
+            border-slate-200 bg-white/90
+            px-2.5 text-xs font-medium
+            text-slate-700 transition-colors
             hover:border-cyan-300
             hover:text-cyan-700
-
             disabled:cursor-not-allowed
             disabled:opacity-40
-
             dark:border-white/[0.08]
             dark:bg-[#101720]/95
             dark:text-slate-300
-
             dark:hover:text-cyan-400
-
             focus-visible:ring-2
             focus-visible:ring-cyan-500
-
             motion-reduce:transition-none
         `;
 
@@ -1220,11 +990,9 @@ const AssignmentPagination = memo(
                 aria-label="Topshiriqlar sahifalari"
                 className="
                     mt-4 flex flex-wrap
-
                     items-center justify-center gap-2
                 "
             >
-
                 <button
                     type="button"
                     disabled={!hasPrevious}
@@ -1242,11 +1010,8 @@ const AssignmentPagination = memo(
                 <span
                     aria-live="polite"
                     className="
-                        min-w-[65px]
-
-                        text-center
+                        min-w-[65px] text-center
                         font-mono text-xs font-medium
-
                         text-slate-600
                         dark:text-slate-300
                     "
@@ -1273,7 +1038,6 @@ const AssignmentPagination = memo(
                         aria-hidden="true"
                     />
                 </button>
-
             </nav>
         );
     }
@@ -1289,7 +1053,6 @@ function AssignmentsPageContent({
     isMentor,
 }) {
     const dispatch = useDispatch();
-
 
     // =====================================================
     // REDUX — ASSIGNMENTS
@@ -1474,7 +1237,6 @@ function AssignmentsPageContent({
 
         setQuery((current) => ({
             ...current,
-
             search: normalized,
             page: 1,
         }));
@@ -1498,7 +1260,6 @@ function AssignmentsPageContent({
 
             return {
                 ...current,
-
                 search: "",
                 page: 1,
             };
@@ -1513,7 +1274,6 @@ function AssignmentsPageContent({
     const handleFiltersChange = (nextFilters) => {
         setQuery((current) => ({
             ...current,
-
             page: 1,
 
             filters: {
@@ -1598,7 +1358,6 @@ function AssignmentsPageContent({
 
         setQuery((current) => ({
             ...current,
-
             page: current.page + 1,
         }));
     };
@@ -1612,30 +1371,21 @@ function AssignmentsPageContent({
         <main
             className="
                 relative z-10
-
                 mx-auto w-full min-w-0
                 max-w-[1440px]
-
                 space-y-3
-
                 px-3 pb-6 pt-3
-
                 sm:px-5 sm:pt-4
-
                 lg:px-6
             "
         >
 
-            {/* =========================================
-                COMPACT HEADER
-            ========================================= */}
+            {/* COMPACT HEADER */}
 
             <AssignmentsHeader />
 
 
-            {/* =========================================
-                SEARCH & FILTER TOOLBAR
-            ========================================= */}
+            {/* SEARCH & FILTER TOOLBAR */}
 
             <AssignmentFilters
                 filters={filters}
@@ -1654,7 +1404,6 @@ function AssignmentsPageContent({
                 onReset={handleResetFilters}
                 onRetryCatalog={handleRetryFilterCatalog}
             >
-
                 <AssignmentSearchBar
                     value={searchInput}
                     onChange={setSearchInput}
@@ -1667,34 +1416,26 @@ function AssignmentsPageContent({
             </AssignmentFilters>
 
 
-            {/* =========================================
-                CATALOG HEADER
-            ========================================= */}
+            {/* CATALOG HEADER */}
 
             <div
                 className="
                     flex flex-wrap
                     items-center justify-between gap-2
-
                     px-0.5 py-1
                 "
             >
-
                 <div
                     className="
-                        flex min-w-0
-                        items-center gap-2
+                        flex min-w-0 items-center gap-2
                     "
                 >
-
                     <ClipboardList
                         size={17}
                         strokeWidth={2}
                         aria-hidden="true"
                         className="
-                            shrink-0
-
-                            text-cyan-700
+                            shrink-0 text-cyan-700
                             dark:text-cyan-400
                         "
                     />
@@ -1702,10 +1443,8 @@ function AssignmentsPageContent({
                     <h2
                         className="
                             text-sm font-bold
-
                             text-slate-900
                             dark:text-slate-100
-
                             sm:text-base
                         "
                     >
@@ -1716,16 +1455,10 @@ function AssignmentsPageContent({
                         <span
                             className="
                                 rounded-md border
-
-                                border-slate-200
-                                bg-white/90
-
+                                border-slate-200 bg-white/90
                                 px-1.5 py-0.5
-
                                 font-mono text-[10px]
-
                                 text-slate-600
-
                                 dark:border-white/[0.07]
                                 dark:bg-[#101720]
                                 dark:text-slate-300
@@ -1734,9 +1467,7 @@ function AssignmentsPageContent({
                             {numberFormatter.format(count)}
                         </span>
                     )}
-
                 </div>
-
 
                 {/* Request state */}
 
@@ -1744,9 +1475,7 @@ function AssignmentsPageContent({
                     aria-live="polite"
                     className="
                         flex items-center gap-1.5
-
                         font-mono text-[10px]
-
                         text-slate-500
                         dark:text-slate-400
                     "
@@ -1759,7 +1488,6 @@ function AssignmentsPageContent({
                                 className="
                                     text-cyan-600
                                     dark:text-cyan-400
-
                                     motion-safe:animate-spin
                                 "
                             />
@@ -1784,9 +1512,7 @@ function AssignmentsPageContent({
             </div>
 
 
-            {/* =========================================
-                ACTIVE SEARCH
-            ========================================= */}
+            {/* ACTIVE SEARCH */}
 
             {search && (
                 <div className="flex flex-wrap">
@@ -1795,24 +1521,15 @@ function AssignmentsPageContent({
                         className="
                             inline-flex max-w-full
                             items-center gap-1.5
-
                             rounded-lg border
-
-                            border-cyan-200
-                            bg-cyan-50/90
-
+                            border-cyan-200 bg-cyan-50/90
                             px-2 py-1
-
-                            text-[11px]
-
-                            text-cyan-700
-
+                            text-[11px] text-cyan-700
                             dark:border-cyan-500/15
                             dark:bg-[#10212b]
                             dark:text-cyan-300
                         "
                     >
-
                         <Search
                             size={12}
                             className="shrink-0"
@@ -1829,10 +1546,8 @@ function AssignmentsPageContent({
                             aria-label="Qidiruv filtrini olib tashlash"
                             className="
                                 shrink-0 rounded p-0.5
-
                                 hover:bg-cyan-200/60
                                 dark:hover:bg-cyan-500/20
-
                                 focus-visible:ring-2
                                 focus-visible:ring-cyan-500
                             "
@@ -1846,25 +1561,28 @@ function AssignmentsPageContent({
             )}
 
 
-            {/* =========================================
-                CATALOG CONTENT
-            ========================================= */}
+            {/* CATALOG CONTENT */}
 
             <section
                 aria-label="Topshiriqlar ro‘yxati"
                 aria-busy={isLoading}
             >
 
-                {/* Loading */}
+                {/* =====================================
+                    LOADING
+                ===================================== */}
 
                 {isLoading && (
                     <AssignmentGridSkeleton
                         count={PAGE_SIZE}
+                        showAction
                     />
                 )}
 
 
-                {/* Error */}
+                {/* =====================================
+                    ERROR
+                ===================================== */}
 
                 {isError && (
                     <AssignmentsErrorState
@@ -1879,7 +1597,9 @@ function AssignmentsPageContent({
                 )}
 
 
-                {/* Empty */}
+                {/* =====================================
+                    EMPTY
+                ===================================== */}
 
                 {isLoaded &&
                     assignments.length === 0 && (
@@ -1890,18 +1610,24 @@ function AssignmentsPageContent({
                     )}
 
 
-                {/* Cards */}
+                {/* =====================================
+                    ASSIGNMENT CARDS
+                ===================================== */}
+                {/*
+                    Each card receives a validated
+                    frontend detail route.
+
+                    Invalid or missing slugs produce null,
+                    so the card will not render a broken link.
+                */}
 
                 {isLoaded &&
                     assignments.length > 0 && (
                         <div
                             className="
                                 grid grid-cols-1 gap-4
-
                                 md:grid-cols-2
-
                                 xl:grid-cols-3
-
                                 sm:gap-5
                             "
                         >
@@ -1912,7 +1638,14 @@ function AssignmentsPageContent({
                                             assignment.id ??
                                             assignment.slug
                                         }
+
                                         assignment={assignment}
+
+                                        detailTo={
+                                            getAssignmentDetailRoute(
+                                                assignment.slug
+                                            )
+                                        }
                                     />
                                 )
                             )}
@@ -1920,7 +1653,9 @@ function AssignmentsPageContent({
                     )}
 
 
-                {/* Pagination */}
+                {/* =====================================
+                    PAGINATION
+                ===================================== */}
 
                 {isLoaded && (
                     <AssignmentPagination
@@ -1974,19 +1709,16 @@ function AssignmentsPage() {
                 className="
                     mx-auto w-full
                     max-w-[1440px]
-
                     space-y-3
-
                     px-3 py-4
-
-                    sm:px-5
-                    lg:px-6
+                    sm:px-5 lg:px-6
                 "
             >
                 <AssignmentsHeader />
 
                 <AssignmentGridSkeleton
                     count={PAGE_SIZE}
+                    showAction
                 />
             </div>
         );
