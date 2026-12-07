@@ -62,6 +62,7 @@ import MyFrames from "./components/frame-shop/MyFrames";
 import FrameVaultNavigation from "./components/frame-shop/FrameVaultNavigation";
 
 
+
 // =========================================================
 // UNIVERSAL EVENTS
 // =========================================================
@@ -95,7 +96,12 @@ import EventsPage from "./components/events/EventsPage";
 import AssignmentsPage from "./pages/assignments/AssignmentsPage";
 
 import AssignmentDetailPage from "./pages/assignments/AssignmentDetailPage";
+import AssignmentWorkspacePage
+    from "./pages/assignments/AssignmentWorkspacePage";
 
+
+import AssignmentDetailDemo
+    from "./pages/assignments/AssignmentDetailDemo";
 
 // =========================================================
 // AUTH SERVICE
@@ -873,6 +879,20 @@ function AppContent() {
                     element={
                         <AssignmentDetailPage />
                     }
+                />
+
+                {/* CODE LAB DESIGN DEMO */}
+
+                <Route
+                    path="assignments/demo"
+                    element={<AssignmentDetailDemo />}
+                />
+
+                {/* STUDENT WORKSPACE */}
+
+                <Route
+                    path="assignments/:slug/workspace"
+                    element={<AssignmentWorkspacePage />}
                 />
 
 

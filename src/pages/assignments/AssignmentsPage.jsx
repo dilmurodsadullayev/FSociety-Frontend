@@ -50,15 +50,15 @@ import {
 } from "../../features/assignments/assignmentsSlice";
 
 import AssignmentCard
-    from "../../components/assignments/AssignmentCard";
+    from "../../components/assignments/catalog/AssignmentCard";
 
 import AssignmentFilters, {
     INITIAL_ASSIGNMENT_FILTERS,
-} from "../../components/assignments/AssignmentFilters";
+} from "../../components/assignments/catalog/AssignmentFilters";
 
 import {
     AssignmentGridSkeleton,
-} from "../../components/assignments/AssignmentCardSkeleton";
+} from "../../components/assignments/catalog/AssignmentCardSkeleton";
 
 import {
     getAssignmentDetailRoute,

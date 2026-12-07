@@ -23,7 +23,7 @@ import {
     ASSIGNMENT_DIFFICULTY,
     ASSIGNMENT_STATUS,
     ASSIGNMENT_AUDIENCE,
-} from "../../services/assignments/assignmentsApi";
+} from "../../../services/assignments/assignmentsApi";
 
 
 // =========================================================
