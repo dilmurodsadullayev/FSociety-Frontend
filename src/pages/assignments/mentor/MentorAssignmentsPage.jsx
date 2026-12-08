@@ -92,6 +92,9 @@ const ASSIGNMENTS_ROUTE =
 const MENTOR_ASSIGNMENTS_ROUTE =
     "/assignments/mentor";
 
+const MENTOR_SUBMISSIONS_ROUTE =
+    `${MENTOR_ASSIGNMENTS_ROUTE}/submissions`;
+
 const CREATE_ASSIGNMENT_ROUTE =
     `${MENTOR_ASSIGNMENTS_ROUTE}/create`;
 
@@ -2662,6 +2665,67 @@ function MentorAssignmentsContent({
             <MentorAssignmentsHeader
                 disabled={isMutating}
             />
+
+
+            {/* MENTOR SUBMISSION QUEUE */}
+
+            <section className={`${PANEL_CLASS} p-4 sm:p-5`}>
+                <div className="flex flex-wrap items-center justify-between gap-4">
+
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
+
+                        <div
+                            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-violet-500/10 text-violet-600 dark:text-violet-400"
+                        >
+                            <ClipboardList
+                                size={24}
+                                aria-hidden="true"
+                            />
+                        </div>
+
+                        <div className="min-w-0">
+                            <h2
+                                className="text-sm font-bold text-slate-900 dark:text-slate-100 sm:text-base"
+                            >
+                                Yechimlar markazi
+                            </h2>
+
+                            <p
+                                className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400"
+                            >
+                                O‘quvchilar yuborgan yechimlarni ko‘ring va tekshiring.
+                            </p>
+                        </div>
+                    </div>
+
+                    {isMutating ? (
+                        <span
+                            aria-disabled="true"
+                            className={`${SECONDARY_BUTTON_CLASS} cursor-not-allowed opacity-50`}
+                        >
+                            <ClipboardList
+                                size={16}
+                                aria-hidden="true"
+                            />
+
+                            Yechimlarni tekshirish
+                        </span>
+                    ) : (
+                        <Link
+                            to={MENTOR_SUBMISSIONS_ROUTE}
+                            className={`${BUTTON_CLASS} bg-violet-600 text-white hover:bg-violet-700`}
+                        >
+                            <ClipboardList
+                                size={16}
+                                aria-hidden="true"
+                            />
+
+                            Yechimlarni tekshirish
+                        </Link>
+                    )}
+
+                </div>
+            </section>
 
 
             {/* SEARCH AND FILTERS */}

@@ -9,7 +9,16 @@ import {
 
 import { useDispatch } from "react-redux";
 
-import { useNavigate } from "react-router-dom";
+import {
+    useNavigate, useLocation,
+} from "react-router-dom";
+
+import {
+    buildAuthPageUrl,
+    getAuthReturnPath,
+    saveOAuthReturnPath,
+    clearOAuthReturnPath,
+} from "../../../utils/authReturnPath";
 
 import {
   clearAuthError,
@@ -135,6 +144,12 @@ export default function useLoginForm() {
   const dispatch = useDispatch();
 
   const navigate = useNavigate();
+
+  const location = useLocation();
+
+  const returnPath = getAuthReturnPath(
+    location.search
+  );
 
   // =====================================================
   // FIELD REFS
@@ -568,7 +583,8 @@ export default function useLoginForm() {
 
         // Global AuthToast is rendered by App,
         // so it remains visible after routing.
-        navigate("/", {
+        clearOAuthReturnPath();
+        navigate(returnPath || "/", {
           replace: true,
         });
       } catch (error) {
@@ -627,7 +643,7 @@ export default function useLoginForm() {
         }
       }
     },
-    [dispatch, navigate, focusField]
+    [dispatch, navigate, focusField, returnPath]
   );
 
   // =====================================================
@@ -673,6 +689,8 @@ export default function useLoginForm() {
           );
         }
 
+        saveOAuthReturnPath(returnPath);
+
         window.location.assign(
           destination.href
         );
@@ -688,7 +706,7 @@ export default function useLoginForm() {
         });
       }
     },
-    []
+    [returnPath]
   );
 
   // =====================================================
@@ -696,6 +714,9 @@ export default function useLoginForm() {
   // =====================================================
 
   return {
+    authAlternateUrl: buildAuthPageUrl(
+      "/register", returnPath
+    ),
     values,
     formData: values,
 

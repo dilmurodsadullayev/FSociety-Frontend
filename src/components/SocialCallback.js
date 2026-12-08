@@ -1,3 +1,9 @@
+import {
+    buildAuthPageUrl,
+    readOAuthReturnPath,
+    clearOAuthReturnPath,
+} from "../utils/authReturnPath";
+
 // src/components/SocialCallback.js
 
 import React, { useEffect, useCallback, useRef } from "react";
@@ -21,6 +27,10 @@ const SocialCallback = () => {
 
     const hasRunRef = useRef(false);
 
+    const returnPath = useRef(
+        readOAuthReturnPath()
+    ).current;
+
     const handleSocialAuth = useCallback(
         async (code) => {
             if (hasRunRef.current) {
@@ -35,7 +45,10 @@ const SocialCallback = () => {
             if (!provider || !["google", "github"].includes(provider)) {
                 const msg = `Provider noto'g'ri yoki topilmadi: ${provider}`;
                 dispatch(signUserFailer(msg));
-                navigate("/login");
+                clearOAuthReturnPath();
+                navigate(buildAuthPageUrl("/login", returnPath), {
+                    replace: true,
+                });
                 return;
             }
 
@@ -44,7 +57,6 @@ const SocialCallback = () => {
             try {
                 const data = await AuthService.socialLogin(provider, code);
 
-                console.log("SOCIAL CALLBACK DATA:", data);
 
                 if (data && data.user) {
                     dispatch(signUserSuccess(data.user));
@@ -53,7 +65,11 @@ const SocialCallback = () => {
                         dispatch(connectWebSocket());
                     }, 300);
 
-                    navigate("/");
+                    clearOAuthReturnPath();
+
+                    navigate(returnPath || "/", {
+                        replace: true,
+                    });
                     return;
                 }
 
@@ -70,10 +86,13 @@ const SocialCallback = () => {
                     "Ijtimoiy tarmoq orqali kirishda xatolik yuz berdi.";
 
                 dispatch(signUserFailer(errorMessage));
-                navigate("/login");
+                clearOAuthReturnPath();
+                navigate(buildAuthPageUrl("/login", returnPath), {
+                    replace: true,
+                });
             }
         },
-        [dispatch, navigate, provider, location.search]
+        [dispatch, navigate, provider, location.search, returnPath]
     );
 
     useEffect(() => {
@@ -83,7 +102,10 @@ const SocialCallback = () => {
 
         if (error) {
             dispatch(signUserFailer(error));
-            navigate("/login");
+            clearOAuthReturnPath();
+            navigate(buildAuthPageUrl("/login", returnPath), {
+                replace: true,
+            });
             return;
         }
 
@@ -91,9 +113,12 @@ const SocialCallback = () => {
             handleSocialAuth(code);
         } else {
             dispatch(signUserFailer("OAuth code topilmadi."));
-            navigate("/login");
+            clearOAuthReturnPath();
+            navigate(buildAuthPageUrl("/login", returnPath), {
+                replace: true,
+            });
         }
-    }, [location.search, navigate, handleSocialAuth, dispatch]);
+    }, [location.search, navigate, handleSocialAuth, dispatch, returnPath]);
 
     return (
         <div className="min-h-screen bg-[#0d1117] flex items-center justify-center text-white">

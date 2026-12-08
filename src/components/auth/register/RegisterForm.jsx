@@ -499,7 +499,7 @@ function RegisterForm({
         </span>
 
         <Link
-          to="/login"
+          to={controller.authAlternateUrl || "/login"}
           className="
             rounded-md
             font-bold

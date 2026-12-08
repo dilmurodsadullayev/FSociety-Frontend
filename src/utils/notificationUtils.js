@@ -1,3 +1,4 @@
+import { getAssignmentNotificationUrl } from "./assignments/assignmentNotificationLinks";
 
 import {
     AlertTriangle,
@@ -614,6 +615,16 @@ export const getNotificationUrl = (
 
     if (treeUrl) {
         return treeUrl;
+    }
+
+    // Assignment notification navigation.
+
+    const assignmentUrl = getAssignmentNotificationUrl(
+        notification
+    );
+
+    if (assignmentUrl) {
+        return assignmentUrl;
     }
 
     const type = getNotificationType(notification);

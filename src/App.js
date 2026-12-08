@@ -1,3 +1,4 @@
+import { buildAuthPageUrl, getAuthReturnPath } from "./utils/authReturnPath";
 
 // src/App.js
 
@@ -15,13 +16,13 @@ import {
     Route,
     Outlet,
     Navigate,
+    useLocation,
 } from "react-router-dom";
 
 import {
     useDispatch,
     useSelector,
 } from "react-redux";
-
 
 // =========================================================
 // APPLICATION COMPONENTS
@@ -51,7 +52,6 @@ import {
     SocialCallback,
 } from "./components";
 
-
 // =========================================================
 // PROFILE FRAMES
 // =========================================================
@@ -65,7 +65,6 @@ import MyFrames
 import FrameVaultNavigation
     from "./components/frame-shop/FrameVaultNavigation";
 
-
 // =========================================================
 // UNIVERSAL EVENTS
 // =========================================================
@@ -75,7 +74,6 @@ import EventsController
 
 import EventsPage
     from "./components/events/EventsPage";
-
 
 // =========================================================
 // ASSIGNMENTS — STUDENT CODE LAB
@@ -90,13 +88,11 @@ import AssignmentDetailPage
 import AssignmentWorkspacePage
     from "./pages/assignments/AssignmentWorkspacePage";
 
-
 // =========================================================
 // AUTH SERVICE
 // =========================================================
 
 import AuthService from "./services/auth";
-
 
 // =========================================================
 // REDUX AUTHENTICATION
@@ -108,7 +104,6 @@ import {
     signUserSuccess,
 } from "./features/auth/Auth";
 
-
 // =========================================================
 // NOTIFICATION WEBSOCKET
 // =========================================================
@@ -118,15 +113,12 @@ import {
     disconnectWebSocket,
 } from "./middleware/notificationMiddleware";
 
-
 // =========================================================
 // GLOBAL UI
 // =========================================================
 
 import AppLoader from "./components/AppLoader";
-
 import AuthToast from "./components/ui/AuthToast";
-
 
 // =========================================================
 // THEME CONTEXT
@@ -136,7 +128,6 @@ import {
     ThemeContext,
     ThemeProvider,
 } from "./context/ThemeContext";
-
 
 // =========================================================
 // NEW YEAR / WINTER EXPERIENCE
@@ -153,7 +144,6 @@ import Snowfall
 import WinterBackground
     from "./components/ui/winter/WinterBackground";
 
-
 // =========================================================
 // LAZY — COMMUNITY TREE
 // =========================================================
@@ -163,7 +153,6 @@ const CommunityTreePage = lazy(
         "./features/communityTree/pages/CommunityTreePage"
     )
 );
-
 
 // =========================================================
 // LAZY — MENTOR CONTROL CENTER
@@ -187,13 +176,31 @@ const MentorAssignmentEditPage = lazy(
     )
 );
 
+// =========================================================
+// LAZY — MENTOR SUBMISSION QUEUE
+// =========================================================
+
+const MentorSubmissionsPage = lazy(
+    () => import(
+        "./pages/assignments/mentor/MentorSubmissionsPage"
+    )
+);
+
+// =========================================================
+// LAZY — MENTOR CODE REVIEW WORKSPACE
+// =========================================================
+
+const MentorSubmissionReviewPage = lazy(
+    () => import(
+        "./pages/assignments/mentor/MentorSubmissionReviewPage"
+    )
+);
 
 // =========================================================
 // AUTHENTICATED USER NORMALIZER
 // =========================================================
 
 const getAuthenticatedUser = (response) => {
-
     const user =
         response?.user ??
         response;
@@ -217,13 +224,12 @@ const getAuthenticatedUser = (response) => {
     return user;
 };
 
-
 // =========================================================
 // PRIVATE ROUTE
 // =========================================================
 
 const PrivateRoute = ({ children }) => {
-
+    const location = useLocation();
     const {
         isLoggedIn,
         isLoading,
@@ -236,10 +242,9 @@ const PrivateRoute = ({ children }) => {
     }
 
     if (!isLoggedIn) {
-
         return (
             <Navigate
-                to="/login"
+                to={buildAuthPageUrl("/login", location.pathname)}
                 replace
             />
         );
@@ -247,7 +252,6 @@ const PrivateRoute = ({ children }) => {
 
     return children;
 };
-
 
 // =========================================================
 // MENTOR ROUTE
@@ -261,7 +265,7 @@ const PrivateRoute = ({ children }) => {
 // =========================================================
 
 const MentorRoute = ({ children }) => {
-
+    const location = useLocation();
     const {
         user,
         isLoggedIn,
@@ -275,10 +279,9 @@ const MentorRoute = ({ children }) => {
     }
 
     if (!isLoggedIn) {
-
         return (
             <Navigate
-                to="/login"
+                to={buildAuthPageUrl("/login", location.pathname)}
                 replace
             />
         );
@@ -290,17 +293,12 @@ const MentorRoute = ({ children }) => {
         null;
 
     const hasMentorAccess =
-
         userId !== null &&
-
         userId !== "" &&
-
         user?.is_superuser === true &&
-
         user?.is_active !== false;
 
     if (!hasMentorAccess) {
-
         return (
             <Navigate
                 to="/assignments"
@@ -316,13 +314,12 @@ const MentorRoute = ({ children }) => {
     );
 };
 
-
 // =========================================================
 // PUBLIC AUTHENTICATION PAGE
 // =========================================================
 
 const PublicAuthPage = ({ children }) => {
-
+    const location = useLocation();
     const {
         isLoggedIn,
         isLoading,
@@ -335,10 +332,9 @@ const PublicAuthPage = ({ children }) => {
     }
 
     if (isLoggedIn) {
-
         return (
             <Navigate
-                to="/"
+                to={getAuthReturnPath(location.search) || "/"}
                 replace
             />
         );
@@ -348,18 +344,12 @@ const PublicAuthPage = ({ children }) => {
         <div
             className="
                 relative z-10
-
                 flex min-h-screen min-h-[100dvh]
-
                 w-full min-w-0 flex-col
-
                 bg-transparent text-slate-900
-
                 transition-colors duration-200
-
                 dark:bg-transparent
                 dark:text-slate-100
-
                 motion-reduce:transition-none
             "
         >
@@ -368,19 +358,14 @@ const PublicAuthPage = ({ children }) => {
     );
 };
 
-
 // =========================================================
 // APPLICATION LAYOUT
 // =========================================================
 
 const AppLayout = ({
-
     requireAuth = true,
-
     showFrameNavigation = false,
-
 }) => {
-
     const {
         isDark,
         toggleTheme,
@@ -392,22 +377,15 @@ const AppLayout = ({
         <div
             className="
                 relative z-10
-
                 flex min-h-screen min-h-[100dvh]
-
                 w-full min-w-0 flex-col
-
                 bg-transparent text-gray-800
-
                 transition-colors duration-300
-
                 dark:bg-transparent
                 dark:text-gray-200
-
                 motion-reduce:transition-none
             "
         >
-
             {/* NAVBAR */}
 
             <Navbar
@@ -415,45 +393,34 @@ const AppLayout = ({
                 toggleTheme={toggleTheme}
             />
 
-
             {/* FRAME VAULT NAVIGATION */}
 
-            {
-                showFrameNavigation && (
-                    <FrameVaultNavigation />
-                )
-            }
-
+            {showFrameNavigation && (
+                <FrameVaultNavigation />
+            )}
 
             {/* MAIN CONTENT */}
 
             <div
                 className="
                     min-w-0 flex-grow
-
                     bg-transparent text-gray-800
-
                     transition-colors duration-300
-
                     dark:bg-transparent
                     dark:text-gray-200
-
                     motion-reduce:transition-none
                 "
             >
                 <Outlet />
             </div>
 
-
             {/* FOOTER */}
 
             <Footer />
-
         </div>
     );
 
     if (requireAuth) {
-
         return (
             <PrivateRoute>
                 {layout}
@@ -464,49 +431,35 @@ const AppLayout = ({
     return layout;
 };
 
-
 // =========================================================
 // APPLICATION CONTENT
 // =========================================================
 
 function AppContent() {
-
-    const dispatch =
-        useDispatch();
+    const dispatch = useDispatch();
 
     const isLoggedIn = useSelector(
         (state) =>
-            Boolean(
-                state.auth?.isLoggedIn
-            )
+            Boolean(state.auth?.isLoggedIn)
     );
-
 
     // =====================================================
     // AUTH REQUEST GENERATION
     // =====================================================
 
-    const authGenerationRef =
-        useRef(0);
-
+    const authGenerationRef = useRef(0);
 
     // =====================================================
     // FORCED LOGOUT LISTENER
     // =====================================================
 
     useEffect(() => {
-
         const handleForceLogout = () => {
-
             ++authGenerationRef.current;
 
-            dispatch(
-                logoutUser()
-            );
+            dispatch(logoutUser());
 
-            dispatch(
-                disconnectWebSocket()
-            );
+            dispatch(disconnectWebSocket());
         };
 
         window.addEventListener(
@@ -515,43 +468,32 @@ function AppContent() {
         );
 
         return () => {
-
             window.removeEventListener(
                 "auth:logout",
                 handleForceLogout
             );
         };
-
     }, [dispatch]);
-
 
     // =====================================================
     // INITIAL AUTHENTICATION CHECK
     // =====================================================
 
     useEffect(() => {
-
         let isMounted = true;
 
         const currentGeneration =
             ++authGenerationRef.current;
 
         const isCurrentRequest = () =>
-
             isMounted &&
-
             currentGeneration ===
                 authGenerationRef.current;
 
-
         const checkUserStatus = async () => {
-
-            dispatch(
-                signUserStart()
-            );
+            dispatch(signUserStart());
 
             try {
-
                 const response =
                     await AuthService.getUser();
 
@@ -560,12 +502,9 @@ function AppContent() {
                 }
 
                 const authenticatedUser =
-                    getAuthenticatedUser(
-                        response
-                    );
+                    getAuthenticatedUser(response);
 
                 if (authenticatedUser) {
-
                     dispatch(
                         signUserSuccess(
                             authenticatedUser
@@ -575,65 +514,44 @@ function AppContent() {
                     return;
                 }
 
-                dispatch(
-                    logoutUser()
-                );
+                dispatch(logoutUser());
 
             } catch {
-
                 if (!isCurrentRequest()) {
                     return;
                 }
 
-                dispatch(
-                    logoutUser()
-                );
+                dispatch(logoutUser());
             }
         };
 
         void checkUserStatus();
 
         return () => {
-
             isMounted = false;
 
             ++authGenerationRef.current;
         };
-
     }, [dispatch]);
-
 
     // =====================================================
     // WEBSOCKET NOTIFICATIONS
     // =====================================================
 
     useEffect(() => {
-
         if (isLoggedIn) {
-
-            dispatch(
-                connectWebSocket()
-            );
-
+            dispatch(connectWebSocket());
         } else {
-
-            dispatch(
-                disconnectWebSocket()
-            );
+            dispatch(disconnectWebSocket());
         }
 
         return () => {
-
-            dispatch(
-                disconnectWebSocket()
-            );
+            dispatch(disconnectWebSocket());
         };
-
     }, [
         dispatch,
         isLoggedIn,
     ]);
-
 
     // =====================================================
     // APPLICATION ROUTES
@@ -664,7 +582,6 @@ function AppContent() {
                 }
             />
 
-
             {/* =============================================
                 OAUTH CALLBACK
             ============================================= */}
@@ -675,17 +592,11 @@ function AppContent() {
                     <div
                         className="
                             relative z-10
-
                             flex min-h-screen min-h-[100dvh]
-
                             w-full min-w-0
-
                             items-center justify-center
-
                             bg-transparent text-slate-900
-
                             transition-colors duration-200
-
                             dark:text-gray-100
                         "
                     >
@@ -693,7 +604,6 @@ function AppContent() {
                     </div>
                 }
             />
-
 
             {/* =============================================
                 PROFILE FRAMES — FRAME VAULT
@@ -708,7 +618,6 @@ function AppContent() {
                     />
                 }
             >
-
                 <Route
                     path="shop"
                     element={<FrameShop />}
@@ -722,9 +631,7 @@ function AppContent() {
                         </PrivateRoute>
                     }
                 />
-
             </Route>
-
 
             {/* =============================================
                 UNIVERSAL EVENTS — PUBLIC
@@ -738,14 +645,11 @@ function AppContent() {
                     />
                 }
             >
-
                 <Route
                     index
                     element={<EventsPage />}
                 />
-
             </Route>
-
 
             {/* =============================================
                 COMMUNITY TREE — PUBLIC
@@ -759,7 +663,6 @@ function AppContent() {
                     />
                 }
             >
-
                 <Route
                     index
                     element={
@@ -768,9 +671,7 @@ function AppContent() {
                         </Suspense>
                     }
                 />
-
             </Route>
-
 
             {/* =============================================
                 PROTECTED APPLICATION
@@ -788,7 +689,6 @@ function AppContent() {
                     element={<Main />}
                 />
 
-
                 {/* =========================================
                     ASSIGNMENTS — CODE LAB
                 ========================================= */}
@@ -797,7 +697,6 @@ function AppContent() {
                     path="assignments"
                     element={<AssignmentsPage />}
                 />
-
 
                 {/* =========================================
                     MENTOR CONTROL CENTER
@@ -812,7 +711,6 @@ function AppContent() {
                     }
                 />
 
-
                 {/* CREATE ASSIGNMENT */}
 
                 <Route
@@ -823,7 +721,6 @@ function AppContent() {
                         </MentorRoute>
                     }
                 />
-
 
                 {/* EDIT ASSIGNMENT */}
 
@@ -836,8 +733,35 @@ function AppContent() {
                     }
                 />
 
+                {/* =========================================
+                    MENTOR SUBMISSION QUEUE
+                ========================================= */}
 
-                {/* ASSIGNMENT DETAIL */}
+                <Route
+                    path="assignments/mentor/submissions"
+                    element={
+                        <MentorRoute>
+                            <MentorSubmissionsPage />
+                        </MentorRoute>
+                    }
+                />
+
+                {/* =========================================
+                    MENTOR CODE REVIEW WORKSPACE
+                ========================================= */}
+
+                <Route
+                    path="assignments/mentor/submissions/:submissionId"
+                    element={
+                        <MentorRoute>
+                            <MentorSubmissionReviewPage />
+                        </MentorRoute>
+                    }
+                />
+
+                {/* =========================================
+                    ASSIGNMENT DETAIL
+                ========================================= */}
 
                 <Route
                     path="assignments/:slug"
@@ -845,7 +769,6 @@ function AppContent() {
                         <AssignmentDetailPage />
                     }
                 />
-
 
                 {/* STUDENT WORKSPACE */}
 
@@ -855,7 +778,6 @@ function AppContent() {
                         <AssignmentWorkspacePage />
                     }
                 />
-
 
                 {/* =========================================
                     PROBLEMS
@@ -893,7 +815,6 @@ function AppContent() {
                     element={<ProblemDetail />}
                 />
 
-
                 {/* =========================================
                     FEEDBACK
                 ========================================= */}
@@ -902,7 +823,6 @@ function AppContent() {
                     path="feedback"
                     element={<Feedback />}
                 />
-
 
                 {/* =========================================
                     FCOIN
@@ -918,7 +838,6 @@ function AppContent() {
                     element={<FCoinHistory />}
                 />
 
-
                 {/* =========================================
                     USERS & PROFILE
                 ========================================= */}
@@ -932,7 +851,6 @@ function AppContent() {
                     path=":username/profile"
                     element={<Profile />}
                 />
-
 
                 {/* =========================================
                     PROJECTS
@@ -948,7 +866,6 @@ function AppContent() {
                     element={<ProjectDetail />}
                 />
 
-
                 {/* =========================================
                     NOTIFICATIONS
                 ========================================= */}
@@ -957,7 +874,6 @@ function AppContent() {
                     path="notifications"
                     element={<NotificationsPage />}
                 />
-
 
                 {/* =========================================
                     POSTS
@@ -970,7 +886,6 @@ function AppContent() {
 
             </Route>
 
-
             {/* =============================================
                 NOT FOUND
             ============================================= */}
@@ -981,17 +896,11 @@ function AppContent() {
                     <div
                         className="
                             relative z-10
-
                             flex min-h-screen min-h-[100dvh]
-
                             w-full min-w-0
-
                             items-center justify-center
-
                             bg-transparent text-slate-900
-
                             transition-colors duration-200
-
                             dark:text-gray-100
                         "
                     >
@@ -1004,32 +913,23 @@ function AppContent() {
     );
 }
 
-
 // =========================================================
 // APP INNER
 // =========================================================
 
 const AppInner = () => {
-
-    const { settings } =
-        useNewYear();
+    const { settings } = useNewYear();
 
     const isWinterBackgroundEnabled =
-
         settings?.winterBackgroundEnabled ??
-
         true;
-
 
     return (
         <Router>
-
             <div
                 className="
                     relative isolate
-
                     min-h-screen min-h-[100dvh]
-
                     w-full min-w-0 overflow-x-clip
                 "
             >
@@ -1038,40 +938,29 @@ const AppInner = () => {
 
                 <div
                     aria-hidden="true"
-
                     className="
                         pointer-events-none
-
                         fixed inset-0 z-0
-
                         overflow-hidden
                     "
                 >
-
                     <WinterBackground
-
                         enabled={
                             isWinterBackgroundEnabled
                         }
-
                         showMonogram
-
                         showCubes
                     />
-
                 </div>
-
 
                 {/* APPLICATION CONTENT */}
 
                 <div
                     className="
                         relative z-10
-
                         min-h-screen min-h-[100dvh]
                     "
                 >
-
                     <AuthToast />
 
                     <EventsController />
@@ -1079,27 +968,22 @@ const AppInner = () => {
                     <AppContent />
 
                     <Snowfall />
-
                 </div>
 
             </div>
-
         </Router>
     );
 };
-
 
 // =========================================================
 // ROOT APPLICATION
 // =========================================================
 
 function App() {
-
     const existingThemeContext =
         useContext(ThemeContext);
 
     if (existingThemeContext) {
-
         return (
             <NewYearProvider>
                 <AppInner />
@@ -1109,15 +993,12 @@ function App() {
 
     return (
         <ThemeProvider>
-
             <NewYearProvider>
                 <AppInner />
             </NewYearProvider>
-
         </ThemeProvider>
     );
 }
-
 
 // =========================================================
 // DEFAULT EXPORT

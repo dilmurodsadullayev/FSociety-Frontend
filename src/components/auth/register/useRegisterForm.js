@@ -9,7 +9,16 @@ import {
 
 import { useDispatch } from "react-redux";
 
-import { useNavigate } from "react-router-dom";
+import {
+    useNavigate, useLocation,
+} from "react-router-dom";
+
+import {
+    buildAuthPageUrl,
+    getAuthReturnPath,
+    saveOAuthReturnPath,
+    clearOAuthReturnPath,
+} from "../../../utils/authReturnPath";
 
 import {
   clearAuthError,
@@ -146,6 +155,12 @@ export default function useRegisterForm() {
   const dispatch = useDispatch();
 
   const navigate = useNavigate();
+
+  const location = useLocation();
+
+  const returnPath = getAuthReturnPath(
+    location.search
+  );
 
   // =====================================================
   // FIELD REFS
@@ -589,7 +604,8 @@ export default function useRegisterForm() {
           // Existing PublicAuthPage redirects
           // authenticated users to "/".
           // Explicit navigation is also safe.
-          navigate("/", {
+          clearOAuthReturnPath();
+          navigate(returnPath || "/", {
             replace: true,
           });
 
@@ -614,7 +630,7 @@ export default function useRegisterForm() {
           }
         );
 
-        navigate("/login", {
+        navigate(buildAuthPageUrl("/login", returnPath), {
           replace: true,
         });
       } catch (error) {
@@ -676,6 +692,7 @@ export default function useRegisterForm() {
       dispatch,
       focusField,
       navigate,
+      returnPath,
     ]
   );
 
@@ -729,6 +746,8 @@ export default function useRegisterForm() {
           );
         }
 
+        saveOAuthReturnPath(returnPath);
+
         window.location.assign(
           destination.href
         );
@@ -747,7 +766,7 @@ export default function useRegisterForm() {
         );
       }
     },
-    []
+    [returnPath]
   );
 
   // =====================================================
@@ -755,6 +774,9 @@ export default function useRegisterForm() {
   // =====================================================
 
   return {
+    authAlternateUrl: buildAuthPageUrl(
+      "/login", returnPath
+    ),
     values,
     formData: values,
 

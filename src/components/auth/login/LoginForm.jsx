@@ -342,7 +342,7 @@ function LoginForm({
         </span>
 
         <Link
-          to="/register"
+          to={controller.authAlternateUrl || "/register"}
           className="
             rounded-md
 
