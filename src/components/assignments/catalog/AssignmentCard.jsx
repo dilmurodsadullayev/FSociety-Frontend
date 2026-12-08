@@ -1,17 +1,17 @@
-// src/components/assignments/AssignmentCard.jsx
+
+// src/components/assignments/catalog/AssignmentCard.jsx
 
 import React, { memo } from "react";
-
 import { Link } from "react-router-dom";
 
 import {
-    ArrowUpRight,
-    BookOpen,
-    Clock3,
+    ArrowRight,
+    CalendarClock,
     Code2,
     Coins,
     Infinity as InfinityIcon,
     Layers3,
+    Puzzle,
     UserRound,
 } from "lucide-react";
 
@@ -20,185 +20,111 @@ import {
     ASSIGNMENT_STATUS,
 } from "../../../services/assignments/assignmentsApi";
 
-
-// =========================================================
-// FSOCIETY — CODE LAB / ASSIGNMENT CARD
-// =========================================================
-//
-// - Compact developer-focused design
-// - Mission identifier
-// - Difficulty accent colors
-// - Dark and light mode
-// - Responsive layout
-// - FCoin reward
-// - Mentor information
-// - Deadline and attempts
-// - Optional detail navigation
-// - Winter Background compatibility
-//
-// =========================================================
+import {
+    getAssignmentDetailRoute,
+} from "../../../utils/assignments/assignmentFormConstants";
 
 
 // =========================================================
-// DIFFICULTY CONFIGURATION
+// FSOCIETY — CREATIVE BADGE ASSIGNMENT CARD
 // =========================================================
 
-const DIFFICULTY_CONFIG = Object.freeze({
+const DIFFICULTY_CONFIG = {
     [ASSIGNMENT_DIFFICULTY.EASY]: {
         label: "Oson",
-
-        accent: "bg-emerald-500",
-
         dot: "bg-emerald-500",
-
-        badge: `
-            border-emerald-200
-            bg-emerald-50
-            text-emerald-700
-
-            dark:border-emerald-500/15
-            dark:bg-emerald-500/[0.08]
-            dark:text-emerald-400
-        `,
-
-        hover: `
-            hover:border-emerald-400/50
-            dark:hover:border-emerald-500/30
+        style: `
+            border-emerald-300/50 bg-emerald-500/10
+            text-emerald-700 dark:text-emerald-400
         `,
     },
 
     [ASSIGNMENT_DIFFICULTY.MEDIUM]: {
         label: "O‘rta",
-
-        accent: "bg-amber-500",
-
         dot: "bg-amber-500",
-
-        badge: `
-            border-amber-200
-            bg-amber-50
-            text-amber-700
-
-            dark:border-amber-500/15
-            dark:bg-amber-500/[0.08]
-            dark:text-amber-400
-        `,
-
-        hover: `
-            hover:border-amber-400/50
-            dark:hover:border-amber-500/30
+        style: `
+            border-amber-300/50 bg-amber-500/10
+            text-amber-700 dark:text-amber-400
         `,
     },
 
     [ASSIGNMENT_DIFFICULTY.HARD]: {
         label: "Qiyin",
-
-        accent: "bg-red-500",
-
-        dot: "bg-red-500",
-
-        badge: `
-            border-red-200
-            bg-red-50
-            text-red-700
-
-            dark:border-red-500/15
-            dark:bg-red-500/[0.08]
-            dark:text-red-400
-        `,
-
-        hover: `
-            hover:border-red-400/50
-            dark:hover:border-red-500/30
+        dot: "bg-rose-500",
+        style: `
+            border-rose-300/50 bg-rose-500/10
+            text-rose-700 dark:text-rose-400
         `,
     },
-});
-
-
-// =========================================================
-// DEFAULT DIFFICULTY
-// =========================================================
+};
 
 const DEFAULT_DIFFICULTY = {
-    label: "",
-
-    accent: "bg-cyan-500",
-
+    label: "Belgilanmagan",
     dot: "bg-slate-400",
-
-    badge: `
-        border-slate-200
-        bg-slate-100
-        text-slate-600
-
-        dark:border-white/[0.08]
-        dark:bg-white/[0.04]
-        dark:text-slate-400
-    `,
-
-    hover: `
-        hover:border-cyan-400/50
-        dark:hover:border-cyan-500/30
+    style: `
+        border-slate-300/50 bg-slate-500/10
+        text-slate-600 dark:text-slate-400
     `,
 };
 
 
 // =========================================================
-// ASSIGNMENT STATUS CONFIGURATION
+// STATUS CONFIGURATION
 // =========================================================
 
-const STATUS_CONFIG = Object.freeze({
+const STATUS_CONFIG = {
     [ASSIGNMENT_STATUS.DRAFT]: {
         label: "Qoralama",
-
-        dot: "bg-slate-400",
-
-        color: `
-            text-slate-500
-            dark:text-slate-400
+        dot: "bg-amber-500",
+        style: `
+            bg-amber-500/10
+            text-amber-700 dark:text-amber-400
         `,
     },
 
     [ASSIGNMENT_STATUS.PUBLISHED]: {
         label: "E’lon qilingan",
-
         dot: "bg-emerald-500",
-
-        color: `
-            text-emerald-700
-            dark:text-emerald-400
+        style: `
+            bg-emerald-500/10
+            text-emerald-700 dark:text-emerald-400
         `,
     },
 
     [ASSIGNMENT_STATUS.CLOSED]: {
         label: "Yopilgan",
-
         dot: "bg-orange-500",
-
-        color: `
-            text-orange-700
-            dark:text-orange-400
+        style: `
+            bg-orange-500/10
+            text-orange-700 dark:text-orange-400
         `,
     },
 
     [ASSIGNMENT_STATUS.ARCHIVED]: {
         label: "Arxivlangan",
-
-        dot: "bg-slate-400",
-
-        color: `
-            text-slate-500
-            dark:text-slate-400
+        dot: "bg-violet-500",
+        style: `
+            bg-violet-500/10
+            text-violet-700 dark:text-violet-400
         `,
     },
-});
+};
+
+const DEFAULT_STATUS = {
+    label: "Noma’lum",
+    dot: "bg-slate-400",
+    style: `
+        bg-slate-500/10
+        text-slate-600 dark:text-slate-400
+    `,
+};
 
 
 // =========================================================
 // FORMATTERS
 // =========================================================
 
-const MONTHS = [
+const MONTHS = Object.freeze([
     "yanvar",
     "fevral",
     "mart",
@@ -211,73 +137,56 @@ const MONTHS = [
     "oktabr",
     "noyabr",
     "dekabr",
-];
+]);
 
-const numberFormatter =
-    new Intl.NumberFormat("uz-UZ");
+const numberFormatter = new Intl.NumberFormat("uz-UZ");
 
-const dateFormatter =
-    new Intl.DateTimeFormat("en-GB", {
-        day: "numeric",
-        month: "numeric",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        hourCycle: "h23",
-        timeZone: "Asia/Tashkent",
-    });
+const dateFormatter = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Tashkent",
+    day: "numeric",
+    month: "numeric",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+});
 
 
 // =========================================================
-// TEXT NORMALIZER
+// HELPERS
 // =========================================================
 
 const getText = (value) =>
-    typeof value === "string"
-        ? value.trim()
-        : "";
+    typeof value === "string" ? value.trim() : "";
 
-
-// =========================================================
-// CATALOG NAME
-// =========================================================
+const getConfig = (config, key, fallback) =>
+    Object.prototype.hasOwnProperty.call(config, key)
+        ? config[key]
+        : fallback;
 
 const getCatalogName = (value) => {
     if (typeof value === "string") {
         return value.trim();
     }
 
-    return getText(value?.name);
+    return (
+        getText(value?.name) ||
+        getText(value?.title) ||
+        getText(value?.label)
+    );
 };
 
-
-// =========================================================
-// MISSION IDENTIFIER
-// =========================================================
-
-const formatMissionId = (id) => {
-    if (
-        id === null ||
-        id === undefined ||
-        !/^[1-9]\d*$/.test(String(id))
-    ) {
+const formatReward = (value) => {
+    if (!Number.isSafeInteger(value) || value < 0) {
         return null;
     }
 
-    return String(id).padStart(3, "0");
+    return numberFormatter.format(value);
 };
 
 
 // =========================================================
 // DEADLINE FORMATTER
-// =========================================================
-//
-// Example:
-//
-// 12-dekabr, 18:00
-//
-// Explicit timezone: Asia/Tashkent.
-//
 // =========================================================
 
 const formatDeadline = (value) => {
@@ -287,47 +196,37 @@ const formatDeadline = (value) => {
 
     const date = new Date(value);
 
-    if (Number.isNaN(date.getTime())) {
+    if (!Number.isFinite(date.getTime())) {
         return null;
     }
 
     const parts = Object.fromEntries(
-        dateFormatter
-            .formatToParts(date)
-            .map(({ type, value: partValue }) => [
+        dateFormatter.formatToParts(date).map(
+            ({ type, value: partValue }) => [
                 type,
                 partValue,
-            ])
+            ]
+        )
     );
 
-    const month =
-        MONTHS[Number(parts.month) - 1];
+    const month = MONTHS[Number(parts.month) - 1];
 
     if (!month) {
         return null;
     }
 
     return {
-        short: `${Number(parts.day)}-${month}, ${parts.hour}:${parts.minute}`,
+        label:
+            `${Number(parts.day)}-${month}, ` +
+            `${parts.hour}:${parts.minute}`,
 
-        full: `${Number(parts.day)}-${month}, ${parts.year}-yil, ${parts.hour}:${parts.minute}`,
+        fullLabel:
+            `${Number(parts.day)}-${month}, ` +
+            `${parts.year}-yil, ` +
+            `${parts.hour}:${parts.minute}`,
+
+        expired: date.getTime() <= Date.now(),
     };
-};
-
-
-// =========================================================
-// REWARD FORMATTER
-// =========================================================
-
-const formatReward = (value) => {
-    if (
-        !Number.isSafeInteger(value) ||
-        value < 0
-    ) {
-        return null;
-    }
-
-    return numberFormatter.format(value);
 };
 
 
@@ -338,7 +237,8 @@ const formatReward = (value) => {
 const getAttemptInformation = (assignment) => {
     if (assignment.allow_resubmission === false) {
         return {
-            label: "1 ta urinish",
+            label: "1 ta",
+            fullLabel: "1 ta urinish",
             unlimited: false,
         };
     }
@@ -352,8 +252,12 @@ const getAttemptInformation = (assignment) => {
         Number.isSafeInteger(maxAttempts) &&
         maxAttempts > 0
     ) {
+        const formatted =
+            numberFormatter.format(maxAttempts);
+
         return {
-            label: `${numberFormatter.format(maxAttempts)} ta urinish`,
+            label: `${formatted} ta`,
+            fullLabel: `${formatted} ta urinish`,
             unlimited: false,
         };
     }
@@ -363,131 +267,474 @@ const getAttemptInformation = (assignment) => {
         maxAttempts === null
     ) {
         return {
-            label: "Cheklanmagan urinish",
+            label: "Cheksiz",
+            fullLabel: "Cheklanmagan urinishlar",
             unlimited: true,
         };
     }
 
-    return null;
+    return {
+        label: "—",
+        fullLabel: "Urinishlar soni noma’lum",
+        unlimited: false,
+    };
 };
+
+
+// =========================================================
+// SAFE DETAIL ROUTE
+// =========================================================
+
+const isSafeInternalRoute = (value) => (
+    typeof value === "string" &&
+    value.startsWith("/") &&
+    !value.startsWith("//") &&
+    !value.includes("\\") &&
+    !/[\u0000-\u0020\u007f]/.test(value)
+);
+
+const resolveDetailRoute = (assignment, detailTo) => {
+    if (detailTo !== undefined) {
+        return isSafeInternalRoute(detailTo)
+            ? detailTo
+            : null;
+    }
+
+    const slug = getText(assignment?.slug);
+
+    if (
+        !slug ||
+        slug.length > 180 ||
+        !/^[a-zA-Z0-9_-]+$/.test(slug) ||
+        slug.toLowerCase() === "mentor"
+    ) {
+        return null;
+    }
+
+    try {
+        return getAssignmentDetailRoute(slug);
+    } catch {
+        return null;
+    }
+};
+
+
+// =========================================================
+// LANGUAGE SYMBOL
+// =========================================================
+
+const LanguageSymbol = memo(function LanguageSymbol({
+    language,
+}) {
+    const normalized = getText(language).toLowerCase();
+
+    if (
+        normalized === "python" ||
+        normalized.startsWith("python ")
+    ) {
+        return (
+            <svg
+                viewBox="0 0 48 48"
+                width="27"
+                height="27"
+                fill="none"
+                aria-hidden="true"
+            >
+                <path
+                    d="
+                        M24 3
+                        C12 3 12 7 12 12
+                        V16 H25 V18 H8
+                        C2 18 2 23 2 28
+                        C2 34 6 36 11 36
+                        H14 V28
+                        C14 22 18 21 24 21
+                        H34
+                        C39 21 40 18 40 13
+                        C40 5 34 3 24 3 Z
+                    "
+                    fill="#38BDF8"
+                />
+
+                <path
+                    d="
+                        M24 45
+                        C36 45 36 41 36 36
+                        V32 H23 V30 H40
+                        C46 30 46 25 46 20
+                        C46 14 42 12 37 12
+                        H34 V20
+                        C34 26 30 27 24 27
+                        H14
+                        C9 27 8 30 8 35
+                        C8 43 14 45 24 45 Z
+                    "
+                    fill="#FACC15"
+                />
+
+                <circle
+                    cx="18"
+                    cy="10"
+                    r="2"
+                    fill="white"
+                />
+
+                <circle
+                    cx="30"
+                    cy="38"
+                    r="2"
+                    fill="white"
+                />
+            </svg>
+        );
+    }
+
+    const symbols = {
+        javascript: "JS",
+        typescript: "TS",
+        java: "J",
+        "c++": "C++",
+        "c#": "C#",
+        c: "C",
+        php: "PHP",
+        go: "Go",
+        rust: "Rs",
+        ruby: "Rb",
+        sql: "SQL",
+        html: "HTML",
+        css: "CSS",
+    };
+
+    const symbol = Object.prototype.hasOwnProperty.call(
+        symbols,
+        normalized
+    )
+        ? symbols[normalized]
+        : null;
+
+    if (symbol) {
+        return (
+            <span
+                aria-hidden="true"
+                className="
+                    font-mono text-[11px]
+                    font-black tracking-tight
+                    text-white
+                "
+            >
+                {symbol}
+            </span>
+        );
+    }
+
+    return (
+        <Code2
+            size={25}
+            strokeWidth={2}
+            aria-hidden="true"
+        />
+    );
+});
+
+
+// =========================================================
+// LANGUAGE RIBBON
+// =========================================================
+
+const LanguageRibbon = memo(function LanguageRibbon({
+    language,
+}) {
+    return (
+        <div
+            aria-hidden="true"
+            className="
+                relative h-[66px] w-[42px]
+                shrink-0
+
+                drop-shadow-[0_5px_8px_rgba(124,58,237,0.35)]
+
+                sm:h-[72px] sm:w-[46px]
+            "
+        >
+            <div
+                style={{
+                    clipPath:
+                        "polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%)",
+                }}
+                className="
+                    absolute inset-0
+
+                    flex items-start justify-center
+
+                    bg-gradient-to-b
+                    from-violet-500
+                    via-violet-600
+                    to-indigo-700
+
+                    pt-4 text-white
+
+                    dark:from-violet-500
+                    dark:via-violet-600
+                    dark:to-indigo-800
+                "
+            >
+                <LanguageSymbol language={language} />
+            </div>
+
+            <div
+                className="
+                    pointer-events-none absolute
+                    inset-y-0 left-1 w-px
+
+                    bg-gradient-to-b
+                    from-white/30 to-transparent
+                "
+            />
+        </div>
+    );
+});
+
+
+// =========================================================
+// DECORATIVE PUZZLE
+// =========================================================
+
+const PuzzleDecoration = memo(function PuzzleDecoration() {
+    return (
+        <div
+            aria-hidden="true"
+            className="
+                pointer-events-none absolute
+                right-3 top-[92px]
+
+                hidden h-20 w-20
+                opacity-70
+
+                transition-all duration-500
+                group-hover/card:opacity-100
+
+                min-[360px]:block
+
+                motion-safe:group-hover/card:-translate-y-1
+                motion-reduce:transition-none
+            "
+        >
+            <div
+                className="
+                    absolute inset-1
+
+                    rounded-full bg-violet-500/10
+                    blur-2xl
+
+                    dark:bg-violet-500/20
+                "
+            />
+
+            <Puzzle
+                size={53}
+                strokeWidth={1.1}
+                className="
+                    absolute left-0 top-5
+                    -rotate-[25deg]
+
+                    fill-violet-300/60
+                    text-violet-400/70
+
+                    dark:fill-violet-800/60
+                    dark:text-violet-500/70
+                "
+            />
+
+            <div
+                className="
+                    absolute right-1 top-2
+
+                    flex h-12 w-12
+                    rotate-[12deg]
+
+                    items-center justify-center
+
+                    rounded-xl border
+                    border-violet-300/80
+
+                    bg-gradient-to-br
+                    from-violet-400
+                    via-violet-500
+                    to-indigo-600
+
+                    text-white shadow-lg
+
+                    dark:border-violet-400/50
+                    dark:from-violet-500
+                    dark:via-violet-600
+                    dark:to-indigo-800
+
+                    transition-transform duration-500
+
+                    motion-safe:group-hover/card:rotate-0
+                    motion-reduce:transition-none
+                "
+            >
+                <Code2
+                    size={27}
+                    strokeWidth={1.8}
+                />
+            </div>
+
+            <span
+                className="
+                    absolute right-0 top-0
+                    h-1.5 w-1.5 rounded-full
+                    bg-violet-400/80
+                "
+            />
+
+            <span
+                className="
+                    absolute bottom-1 right-3
+                    h-1 w-1 rounded-full
+                    bg-cyan-400/70
+                "
+            />
+        </div>
+    );
+});
 
 
 // =========================================================
 // DIFFICULTY BADGE
 // =========================================================
 
-const DifficultyBadge = memo(
-    function DifficultyBadge({
-        config,
-        display,
-    }) {
-        const label =
-            getText(display) ||
-            config.label;
+const DifficultyBadge = memo(function DifficultyBadge({
+    difficulty,
+    display,
+}) {
+    const config = getConfig(
+        DIFFICULTY_CONFIG,
+        difficulty,
+        DEFAULT_DIFFICULTY
+    );
 
-        if (!label) {
-            return null;
-        }
+    return (
+        <span
+            className={`
+                inline-flex shrink-0 items-center gap-1.5
+                rounded-full border px-2 py-1
+                text-[10px] font-semibold
 
-        return (
+                ${config.style}
+            `}
+        >
             <span
+                aria-hidden="true"
                 className={`
-                    inline-flex shrink-0
-                    items-center gap-1.5
-
-                    rounded-md border
-
-                    px-2 py-1
-
-                    text-[10px]
-                    font-semibold
-
-                    ${config.badge}
+                    h-1.5 w-1.5 rounded-full
+                    ${config.dot}
                 `}
-            >
-                <span
-                    aria-hidden="true"
-                    className={`
-                        h-1.5 w-1.5
-                        rounded-full
+            />
 
-                        ${config.dot}
-                    `}
-                />
-
-                {label}
-            </span>
-        );
-    }
-);
+            {getText(display) || config.label}
+        </span>
+    );
+});
 
 
 // =========================================================
-// STATUS INDICATOR
+// STATUS BADGE
 // =========================================================
 
-const AssignmentStatus = memo(
-    function AssignmentStatus({
+const StatusBadge = memo(function StatusBadge({
+    status,
+    display,
+}) {
+    const config = getConfig(
+        STATUS_CONFIG,
         status,
-        display,
-    }) {
-        const config =
-            STATUS_CONFIG[status];
+        DEFAULT_STATUS
+    );
 
-        const label =
-            getText(display) ||
-            config?.label;
+    return (
+        <span
+            className={`
+                inline-flex shrink-0 items-center gap-1.5
+                rounded-full px-2 py-1
+                text-[10px] font-semibold
 
-        if (!label) {
-            return null;
-        }
+                ${config.style}
+            `}
+        >
+            <span
+                aria-hidden="true"
+                className={`
+                    h-1.5 w-1.5 rounded-full
+                    ${config.dot}
+                `}
+            />
 
-        return (
+            {getText(display) || config.label}
+        </span>
+    );
+});
+
+
+// =========================================================
+// FOOTER ITEM
+// =========================================================
+
+const FooterItem = memo(function FooterItem({
+    icon: Icon,
+    children,
+    title,
+    className = "",
+    wrap = false,
+}) {
+    return (
+        <span
+            title={title}
+            className={`
+                inline-flex min-w-0 max-w-full
+                items-center gap-1.5
+
+                text-[10px] font-medium
+                sm:text-[11px]
+
+                ${className}
+            `}
+        >
+            <Icon
+                size={14}
+                strokeWidth={1.9}
+                className="shrink-0"
+                aria-hidden="true"
+            />
+
             <span
                 className={`
-                    inline-flex items-center
-                    gap-1.5
-
-                    text-[11px]
-                    font-medium
+                    min-w-0
 
                     ${
-                        config?.color ??
-                        "text-slate-500 dark:text-slate-400"
+                        wrap
+                            ? "whitespace-normal break-words"
+                            : "truncate"
                     }
                 `}
             >
-                <span
-                    aria-hidden="true"
-                    className={`
-                        h-1.5 w-1.5
-                        rounded-full
-
-                        ${config?.dot ?? "bg-slate-400"}
-                    `}
-                />
-
-                {label}
+                {children}
             </span>
-        );
-    }
-);
+        </span>
+    );
+});
 
 
 // =========================================================
-// ASSIGNMENT CARD
+// MAIN ASSIGNMENT CARD
 // =========================================================
 
 function AssignmentCard({
     assignment,
-    detailTo = null,
+    detailTo,
     className = "",
 }) {
-
-    // =====================================================
-    // VALIDATION
-    // =====================================================
-
     if (
         !assignment ||
         typeof assignment !== "object" ||
@@ -495,7 +742,6 @@ function AssignmentCard({
     ) {
         return null;
     }
-
 
     // =====================================================
     // ASSIGNMENT DATA
@@ -509,64 +755,75 @@ function AssignmentCard({
         getText(assignment.summary);
 
     const language =
-        getCatalogName(
-            assignment.language
-        );
+        getCatalogName(assignment.language) ||
+        "Dasturlash";
 
     const topic =
-        getCatalogName(
-            assignment.topic
-        );
-
-    const missionId =
-        formatMissionId(
-            assignment.id
-        );
+        getCatalogName(assignment.topic);
 
     const mentorUsername =
-        getText(
-            assignment.created_by?.username
-        ).replace(/^@+/, "");
+        getText(assignment.created_by?.username)
+            .replace(/^@+/, "");
 
     const reward =
-        formatReward(
-            assignment.reward_coins
-        );
+        formatReward(assignment.reward_coins);
 
     const deadline =
-        formatDeadline(
-            assignment.deadline
-        );
+        formatDeadline(assignment.deadline);
 
     const attempts =
-        getAttemptInformation(
-            assignment
-        );
+        getAttemptInformation(assignment);
 
-    const difficulty =
-        DIFFICULTY_CONFIG[
-            assignment.difficulty
-        ] ?? DEFAULT_DIFFICULTY;
+    const AttemptIcon = attempts.unlimited
+        ? InfinityIcon
+        : Layers3;
+
+
+    // =====================================================
+    // NAVIGATION
+    // =====================================================
+
+    const detailRoute =
+        resolveDetailRoute(assignment, detailTo);
 
     const hasDetailLink =
-        typeof detailTo === "string" &&
-        detailTo.startsWith("/") &&
-        !detailTo.startsWith("//") &&
-        !detailTo.includes("\\");
-
-    const hasStatus = Boolean(
-        STATUS_CONFIG[assignment.status] ||
-        getText(assignment.status_display)
-    );
-
-    const hasFooter =
-        reward !== null ||
-        Boolean(deadline) ||
-        hasDetailLink;
+        Boolean(detailRoute);
 
     const isHistorical =
         assignment.status === ASSIGNMENT_STATUS.CLOSED ||
         assignment.status === ASSIGNMENT_STATUS.ARCHIVED;
+
+    const actionLabel = isHistorical
+        ? "Batafsil ko‘rish"
+        : "Topshiriq shartini ko‘rish";
+
+    const CardContainer =
+        hasDetailLink ? Link : "div";
+
+    const navigationProps = hasDetailLink
+        ? {
+            to: detailRoute,
+            "aria-label": `${title} — ${actionLabel}`,
+        }
+        : {};
+
+
+    // =====================================================
+    // DEADLINE STATE
+    // =====================================================
+
+    const isDeadlineExpired =
+        deadline?.expired &&
+        assignment.status === ASSIGNMENT_STATUS.PUBLISHED;
+
+    const deadlineLabel = isDeadlineExpired
+        ? "Tugagan"
+        : deadline?.label ||
+          (
+              assignment.deadline
+                  ? "Sana noma’lum"
+                  : "Cheklanmagan"
+          );
 
 
     // =====================================================
@@ -575,562 +832,465 @@ function AssignmentCard({
 
     return (
         <article
-            className={`
-                group/card relative isolate
-
-                flex h-full min-w-0
-                flex-col
-
-                overflow-hidden
-
-                rounded-xl border
-
-                border-slate-200/90
-
-                bg-white/95
-
-                shadow-sm
-
-                transition-[border-color,box-shadow]
-                duration-200
-
-                hover:shadow-lg
-                hover:shadow-slate-900/5
-
-                dark:border-white/[0.08]
-                dark:bg-[#101720]/95
-
-                dark:hover:shadow-black/20
-
-                motion-reduce:transition-none
-
-                ${difficulty.hover}
-
-                ${className}
-            `}
+            className={`h-full min-w-0 ${className}`}
         >
 
-            {/* =========================================
-                DIFFICULTY ACCENT
-            ========================================= */}
+            {/* GRADIENT BORDER */}
 
-            <div
-                aria-hidden="true"
+            <CardContainer
+                {...navigationProps}
                 className={`
-                    absolute inset-x-0 top-0
-                    h-[2px]
+                    group/card relative isolate
 
-                    opacity-80
+                    flex h-full min-w-0 flex-col
+                    rounded-2xl p-px
 
-                    ${difficulty.accent}
+                    bg-gradient-to-br
+
+                    from-violet-300/90
+                    via-slate-200
+                    to-indigo-300/70
+
+                    dark:from-violet-500/65
+                    dark:via-violet-500/10
+                    dark:to-indigo-500/60
+
+                    shadow-sm outline-none
+                    transition-all duration-300
+
+                    focus-visible:ring-2
+                    focus-visible:ring-violet-500
+                    focus-visible:ring-offset-2
+
+                    dark:focus-visible:ring-offset-[#101720]
+
+                    motion-reduce:transition-none
+
+                    ${
+                        hasDetailLink
+                            ? `
+                                cursor-pointer
+
+                                hover:from-violet-500
+                                hover:via-violet-400
+                                hover:to-indigo-500
+
+                                dark:hover:from-violet-400
+                                dark:hover:via-violet-600
+                                dark:hover:to-indigo-400
+
+                                hover:shadow-lg
+                                hover:shadow-violet-500/10
+
+                                dark:hover:shadow-violet-500/15
+
+                                motion-safe:hover:-translate-y-0.5
+                            `
+                            : ""
+                    }
                 `}
-            />
-
-
-            {/* =========================================
-                DECORATIVE BACKGROUND
-            ========================================= */}
-
-            <div
-                aria-hidden="true"
-                className="
-                    pointer-events-none
-
-                    absolute -right-10 -top-16
-
-                    h-32 w-32 rounded-full
-
-                    bg-cyan-400/[0.04]
-                    blur-2xl
-
-                    dark:bg-cyan-500/[0.04]
-                "
-            />
-
-
-            {/* =========================================
-                CARD CONTENT
-            ========================================= */}
-
-            <div
-                className="
-                    relative
-
-                    flex min-w-0 flex-1
-                    flex-col
-
-                    gap-3
-
-                    p-3.5
-
-                    sm:p-4
-                "
             >
 
-                {/* =====================================
-                    LANGUAGE AND DIFFICULTY
-                ===================================== */}
+                {/* CARD SURFACE */}
 
                 <div
                     className="
-                        flex items-center
-                        justify-between gap-2
+                        relative isolate
+
+                        flex h-full min-w-0 flex-col
+                        overflow-hidden rounded-[15px]
+
+                        bg-gradient-to-br
+                        from-white
+                        via-slate-50
+                        to-violet-50
+
+                        text-slate-900
+
+                        dark:from-[#131a2b]
+                        dark:via-[#15172c]
+                        dark:to-[#211737]
+
+                        dark:text-slate-100
                     "
                 >
 
+                    {/* BACKGROUND GLOW */}
+
+                    <div
+                        aria-hidden="true"
+                        className="
+                            pointer-events-none absolute
+                            -right-16 -top-16 -z-10
+
+                            h-48 w-48 rounded-full
+
+                            bg-violet-500/[0.07]
+                            blur-3xl
+
+                            dark:bg-violet-500/[0.12]
+                        "
+                    />
+
+                    {/* DECORATIVE PUZZLE */}
+
+                    <PuzzleDecoration />
+
+
+                    {/* =====================================
+                        HEADER
+                    ===================================== */}
+
                     <div
                         className="
-                            flex min-w-0
-                            items-center gap-2.5
+                            flex min-w-0 items-start
+                            gap-3 px-3.5
+
+                            sm:px-4
                         "
                     >
+                        <LanguageRibbon language={language} />
 
-                        <div
-                            className="
-                                flex h-9 w-9 shrink-0
+                        <div className="min-w-0 flex-1 pt-3.5">
 
-                                items-center
-                                justify-center
+                            {/* LANGUAGE & DIFFICULTY */}
 
-                                rounded-lg border
-
-                                border-cyan-200/80
-                                bg-cyan-50
-
-                                text-cyan-700
-
-                                dark:border-cyan-500/15
-                                dark:bg-cyan-500/[0.08]
-                                dark:text-cyan-400
-                            "
-                        >
-                            <Code2
-                                size={19}
-                                strokeWidth={1.9}
-                                aria-hidden="true"
-                            />
-                        </div>
-
-                        <div className="min-w-0">
-
-                            <p
-                                title={language || undefined}
+                            <div
                                 className="
-                                    truncate
-
-                                    text-xs
-                                    font-semibold
-
-                                    text-slate-800
-                                    dark:text-slate-200
+                                    flex min-w-0 items-center
+                                    justify-between gap-2
                                 "
                             >
-                                {language || "Assignment"}
-                            </p>
+                                <span
+                                    title={language}
+                                    className="
+                                        truncate text-xs font-bold
+
+                                        text-slate-800
+                                        dark:text-slate-200
+                                    "
+                                >
+                                    {language}
+                                </span>
+
+                                <DifficultyBadge
+                                    difficulty={assignment.difficulty}
+                                    display={assignment.difficulty_display}
+                                />
+                            </div>
+
+                            {/* TOPIC */}
 
                             {topic && (
-                                <p
+                                <div
                                     title={topic}
                                     className="
-                                        mt-0.5
+                                        mt-1.5 flex min-w-0
+                                        items-center gap-1.5
 
-                                        flex min-w-0
-                                        items-center gap-1
-
-                                        text-[11px]
+                                        text-[10px]
 
                                         text-slate-500
                                         dark:text-slate-400
                                     "
                                 >
-                                    <BookOpen
-                                        size={11}
-                                        aria-hidden="true"
+                                    <Layers3
+                                        size={12}
                                         className="shrink-0"
+                                        aria-hidden="true"
                                     />
 
                                     <span className="truncate">
                                         {topic}
                                     </span>
-
-                                </p>
+                                </div>
                             )}
-
                         </div>
-
                     </div>
 
-                    <DifficultyBadge
-                        config={difficulty}
-                        display={
-                            assignment.difficulty_display
-                        }
-                    />
 
-                </div>
+                    {/* =====================================
+                        CONTENT
+                    ===================================== */}
 
-
-                {/* =====================================
-                    MISSION AND TITLE
-                ===================================== */}
-
-                <div className="min-w-0">
-
-                    {missionId && (
-                        <p
-                            className="
-                                mb-1
-
-                                font-mono
-                                text-[10px]
-                                font-medium
-
-                                tracking-[0.13em]
-
-                                text-slate-500
-                                dark:text-slate-500
-                            "
-                        >
-                            MISSION / #{missionId}
-                        </p>
-                    )}
-
-                    <h3
-                        title={title}
+                    <div
                         className="
-                            line-clamp-2
+                            relative flex flex-1 flex-col
 
-                            break-words
+                            px-3.5 pb-3 pt-1
 
-                            text-base
-                            font-bold
-                            leading-snug
-
-                            text-slate-900
-                            dark:text-slate-100
-
-                            sm:text-lg
+                            sm:px-4
                         "
                     >
-                        {hasDetailLink ? (
-                            <Link
-                                to={detailTo}
-                                className="
-                                    rounded-sm
 
-                                    outline-none
+                        {/* TITLE & DESCRIPTION */}
+
+                        <div
+                            className="
+                                min-w-0
+                                min-[360px]:pr-[76px]
+                            "
+                        >
+                            <h3
+                                title={title}
+                                className="
+                                    line-clamp-2 break-words
+
+                                    text-base font-bold
+                                    leading-snug tracking-tight
+
+                                    text-slate-900
+                                    dark:text-slate-100
 
                                     transition-colors
 
-                                    hover:text-cyan-700
-                                    dark:hover:text-cyan-400
-
-                                    focus-visible:ring-2
-                                    focus-visible:ring-cyan-500
+                                    group-hover/card:text-violet-700
+                                    dark:group-hover/card:text-violet-300
 
                                     motion-reduce:transition-none
                                 "
                             >
                                 {title}
-                            </Link>
-                        ) : (
-                            title
-                        )}
-                    </h3>
+                            </h3>
 
-                    {summary && (
-                        <p
-                            className="
-                                mt-1.5
-
-                                line-clamp-2
-
-                                break-words
-
-                                text-xs
-                                leading-relaxed
-
-                                text-slate-600
-                                dark:text-slate-400
-
-                                sm:text-[13px]
-                            "
-                        >
-                            {summary}
-                        </p>
-                    )}
-
-                </div>
-
-
-                {/* =====================================
-                    STATUS AND MENTOR
-                ===================================== */}
-
-                {(hasStatus || mentorUsername) && (
-                    <div
-                        className="
-                            flex flex-wrap
-                            items-center
-                            justify-between
-
-                            gap-x-3 gap-y-1.5
-                        "
-                    >
-
-                        <AssignmentStatus
-                            status={assignment.status}
-                            display={
-                                assignment.status_display
-                            }
-                        />
-
-                        {mentorUsername && (
-                            <span
-                                title={`@${mentorUsername}`}
+                            <p
                                 className="
-                                    inline-flex
-                                    min-w-0 max-w-full
+                                    mt-2 min-h-[36px]
 
-                                    items-center gap-1
+                                    line-clamp-2 break-words
 
-                                    text-[11px]
+                                    text-[11px] leading-relaxed
 
-                                    text-slate-500
+                                    text-slate-600
                                     dark:text-slate-400
+
+                                    sm:text-xs
                                 "
                             >
-                                <UserRound
-                                    size={12}
-                                    aria-hidden="true"
-                                    className="shrink-0"
-                                />
+                                {summary ||
+                                    "Topshiriqni ochib, shartlar bilan tanishing."}
+                            </p>
+                        </div>
 
-                                <span className="truncate">
-                                    @{mentorUsername}
-                                </span>
-
-                            </span>
-                        )}
-
-                    </div>
-                )}
+                        <div className="flex-1" />
 
 
-                {/* =====================================
-                    ATTEMPTS
-                ===================================== */}
+                        {/* STATUS & MENTOR */}
 
-                {attempts && (
-                    <div
-                        className="
-                            flex items-center gap-1.5
-
-                            text-[11px]
-
-                            text-slate-500
-                            dark:text-slate-400
-                        "
-                    >
-                        {attempts.unlimited ? (
-                            <InfinityIcon
-                                size={15}
-                                aria-hidden="true"
-                                className="shrink-0"
-                            />
-                        ) : (
-                            <Layers3
-                                size={13}
-                                aria-hidden="true"
-                                className="shrink-0"
-                            />
-                        )}
-
-                        <span>
-                            {attempts.label}
-                        </span>
-
-                    </div>
-                )}
-
-            </div>
-
-
-            {/* =========================================
-                COMPACT CARD FOOTER
-            ========================================= */}
-
-            {hasFooter && (
-                <div
-                    className="
-                        relative mt-auto
-
-                        flex flex-col gap-2
-
-                        border-t
-
-                        border-slate-200/80
-                        bg-slate-50/70
-
-                        px-3.5 py-2.5
-
-                        dark:border-white/[0.06]
-                        dark:bg-black/[0.12]
-
-                        sm:px-4
-                    "
-                >
-
-                    {/* Reward and deadline */}
-
-                    {(reward !== null || deadline) && (
                         <div
                             className="
-                                flex flex-wrap
-                                items-center
-                                justify-between
-
-                                gap-x-3 gap-y-2
+                                mt-3 flex min-w-0
+                                flex-wrap items-center
+                                gap-x-2.5 gap-y-2
                             "
                         >
+                            <StatusBadge
+                                status={assignment.status}
+                                display={assignment.status_display}
+                            />
 
-                            {reward !== null && (
-                                <span
-                                    title="FCoin mukofoti"
-                                    aria-label={`${reward} FCoin mukofot`}
+                            {mentorUsername && (
+                                <>
+                                    <span
+                                        aria-hidden="true"
+                                        className="
+                                            h-3.5 w-px
+
+                                            bg-slate-300
+                                            dark:bg-white/10
+                                        "
+                                    />
+
+                                    <span
+                                        title={`Mentor: @${mentorUsername}`}
+                                        className="
+                                            inline-flex min-w-0
+                                            max-w-full items-center gap-1
+
+                                            text-[10px]
+
+                                            text-slate-500
+                                            dark:text-slate-400
+                                        "
+                                    >
+                                        <UserRound
+                                            size={13}
+                                            className="shrink-0"
+                                            aria-hidden="true"
+                                        />
+
+                                        <span className="truncate">
+                                            @{mentorUsername}
+                                        </span>
+                                    </span>
+                                </>
+                            )}
+                        </div>
+                    </div>
+
+
+                    {/* =====================================
+                        FOOTER
+                    ===================================== */}
+
+                    <div className="mt-auto px-3.5 pb-3 sm:px-4">
+
+                        <div
+                            className="
+                                flex min-w-0 items-center gap-2
+
+                                border-t border-violet-200/70
+                                pt-3
+
+                                dark:border-white/[0.08]
+                            "
+                        >
+                            <div
+                                className="
+                                    flex min-w-0 flex-1
+
+                                    flex-wrap items-center
+                                    gap-x-2.5 gap-y-2
+                                "
+                            >
+
+                                {/* REWARD */}
+
+                                <FooterItem
+                                    icon={Coins}
+                                    title="Maksimal FCoin mukofoti"
                                     className="
-                                        inline-flex
-                                        items-center gap-1.5
-
-                                        text-sm
                                         font-bold
-
                                         text-amber-600
                                         dark:text-amber-400
                                     "
                                 >
-                                    <Coins
-                                        size={17}
-                                        strokeWidth={2}
-                                        aria-hidden="true"
-                                        className="shrink-0"
-                                    />
+                                    {reward !== null
+                                        ? `${reward} FC`
+                                        : "—"}
+                                </FooterItem>
 
-                                    {reward} FC
-
-                                </span>
-                            )}
-
-                            {deadline && (
                                 <span
-                                    title={`${deadline.full} — Toshkent vaqti`}
+                                    aria-hidden="true"
                                     className="
-                                        inline-flex max-w-full
-                                        items-center gap-1.5
+                                        h-3.5 w-px
 
-                                        text-[11px]
+                                        bg-slate-300/80
+                                        dark:bg-white/10
+                                    "
+                                />
 
-                                        text-slate-500
-                                        dark:text-slate-400
+
+                                {/* ATTEMPTS */}
+
+                                <FooterItem
+                                    icon={AttemptIcon}
+                                    title={attempts.fullLabel}
+                                    className="
+                                        text-slate-600
+                                        dark:text-slate-300
                                     "
                                 >
-                                    <Clock3
-                                        size={13}
-                                        aria-hidden="true"
-                                        className="shrink-0"
+                                    {attempts.label}
+                                </FooterItem>
+
+
+                                {/* DEADLINE */}
+
+                                <FooterItem
+                                    icon={CalendarClock}
+                                    wrap
+                                    title={
+                                        deadline
+                                            ? `${deadline.fullLabel} — Toshkent vaqti`
+                                            : "Topshirish muddati"
+                                    }
+                                    className={
+                                        isDeadlineExpired
+                                            ? "text-rose-600 dark:text-rose-400"
+                                            : "text-slate-500 dark:text-slate-400"
+                                    }
+                                >
+                                    <span className="font-semibold">
+                                        Muddati:{" "}
+                                    </span>
+
+                                    {deadlineLabel}
+                                </FooterItem>
+                            </div>
+
+
+                            {/* DETAIL ARROW */}
+
+                            {hasDetailLink ? (
+                                <span
+                                    aria-hidden="true"
+                                    title={actionLabel}
+                                    className="
+                                        flex h-9 w-9 shrink-0
+                                        items-center justify-center
+
+                                        rounded-xl border
+                                        border-violet-400/30
+
+                                        bg-gradient-to-br
+                                        from-violet-500
+                                        to-indigo-600
+
+                                        text-white
+
+                                        shadow-sm
+                                        shadow-violet-500/20
+
+                                        transition-all duration-300
+
+                                        group-hover/card:from-violet-400
+                                        group-hover/card:to-indigo-500
+
+                                        group-hover/card:shadow-md
+                                        group-hover/card:shadow-violet-500/30
+
+                                        motion-reduce:transition-none
+                                    "
+                                >
+                                    <ArrowRight
+                                        size={19}
+                                        strokeWidth={2.2}
+                                        className="
+                                            transition-transform
+
+                                            motion-safe:group-hover/card:translate-x-0.5
+                                            motion-reduce:transition-none
+                                        "
                                     />
+                                </span>
+                            ) : (
+                                <span
+                                    title={
+                                        detailTo === null
+                                            ? "Faqat ko‘rish rejimi"
+                                            : "Topshiriq manzili mavjud emas"
+                                    }
+                                    className="
+                                        flex h-9 w-9 shrink-0
+                                        items-center justify-center
 
-                                    <time
-                                        dateTime={assignment.deadline}
-                                        className="break-words"
-                                    >
-                                        {deadline.short}
-                                    </time>
+                                        rounded-xl
+                                        bg-slate-200 text-slate-400
 
+                                        dark:bg-white/[0.05]
+                                    "
+                                >
+                                    <ArrowRight size={18} />
                                 </span>
                             )}
 
                         </div>
-                    )}
-
-
-                    {/* =================================
-                        DETAIL NAVIGATION
-                    ================================= */}
-
-                    {hasDetailLink && (
-                        <Link
-                            to={detailTo}
-                            aria-label={`${title} — batafsil ko‘rish`}
-                            className="
-                                group/action
-
-                                flex min-h-[38px]
-                                w-full items-center
-                                justify-between gap-2
-
-                                rounded-lg border
-
-                                border-cyan-200/80
-                                bg-cyan-50
-
-                                px-3 py-2
-
-                                text-xs font-semibold
-
-                                text-cyan-700
-
-                                outline-none
-
-                                transition-colors
-
-                                hover:bg-cyan-100
-
-                                dark:border-cyan-500/15
-                                dark:bg-cyan-500/[0.07]
-                                dark:text-cyan-300
-
-                                dark:hover:bg-cyan-500/15
-
-                                focus-visible:ring-2
-                                focus-visible:ring-cyan-500
-
-                                motion-reduce:transition-none
-                            "
-                        >
-
-                            {isHistorical
-                                ? "Batafsil ko‘rish"
-                                : "Topshiriqni ko‘rish"}
-
-                            <ArrowUpRight
-                                size={15}
-                                aria-hidden="true"
-                                className="
-                                    shrink-0
-
-                                    transition-transform
-
-                                    group-hover/action:translate-x-0.5
-                                    group-hover/action:-translate-y-0.5
-
-                                    motion-reduce:transform-none
-                                "
-                            />
-
-                        </Link>
-                    )}
-
+                    </div>
                 </div>
-            )}
-
+            </CardContainer>
         </article>
     );
 }
-
-
-// =========================================================
-// DEFAULT EXPORT
-// =========================================================
 
 export default memo(AssignmentCard);

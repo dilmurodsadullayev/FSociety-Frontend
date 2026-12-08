@@ -1,19 +1,27 @@
-// src/components/assignments/AssignmentCardSkeleton.jsx
+
+// src/components/assignments/catalog/AssignmentCardSkeleton.jsx
 
 import React, { memo } from "react";
 
 
 // =========================================================
-// FSOCIETY — CODE LAB / CARD SKELETON
+// FSOCIETY — CREATIVE BADGE SKELETON
 // =========================================================
 //
-// - Compact layout
-// - AssignmentCard structure compatibility
-// - Dark and light mode
-// - Responsive grid
-// - Optional action skeleton
-// - Reduced motion support
-// - Accessible loading state
+// Matches AssignmentCard.jsx:
+//
+// - Language ribbon
+// - Difficulty badge
+// - Topic
+// - Title
+// - Description
+// - Puzzle decoration
+// - Assignment status
+// - Mentor username
+// - FCoin reward
+// - Attempts
+// - Deadline label and date
+// - Navigation arrow
 //
 // =========================================================
 
@@ -22,445 +30,470 @@ import React, { memo } from "react";
 // SKELETON BLOCK
 // =========================================================
 
-const SkeletonBlock = memo(
-    function SkeletonBlock({
-        className = "",
+const SkeletonBlock = memo(function SkeletonBlock({
+    className = "",
+}) {
+    return (
+        <div
+            aria-hidden="true"
+            className={`
+                bg-slate-200/90
+                dark:bg-white/[0.07]
+
+                ${className}
+            `}
+        />
+    );
+});
+
+
+// =========================================================
+// RIBBON SKELETON
+// =========================================================
+
+const RibbonSkeleton = memo(function RibbonSkeleton() {
+    return (
+        <div
+            aria-hidden="true"
+            style={{
+                clipPath:
+                    "polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%)",
+            }}
+            className="
+                relative flex
+
+                h-[66px] w-[42px] shrink-0
+                items-start justify-center
+
+                bg-violet-200/80 pt-4
+
+                dark:bg-violet-500/15
+
+                sm:h-[72px] sm:w-[46px]
+            "
+        >
+            <SkeletonBlock
+                className="
+                    h-7 w-7 rounded-lg
+
+                    !bg-violet-300/70
+                    dark:!bg-violet-400/15
+                "
+            />
+        </div>
+    );
+});
+
+
+// =========================================================
+// PUZZLE DECORATION SKELETON
+// =========================================================
+
+const PuzzleSkeleton = memo(function PuzzleSkeleton() {
+    return (
+        <div
+            aria-hidden="true"
+            className="
+                pointer-events-none absolute
+                right-3 top-[92px]
+
+                hidden h-20 w-20
+
+                min-[360px]:block
+            "
+        >
+            <div
+                className="
+                    absolute left-0 top-5
+
+                    h-12 w-12
+                    -rotate-[25deg]
+
+                    rounded-xl
+
+                    bg-violet-200/50
+                    dark:bg-violet-500/10
+                "
+            />
+
+            <div
+                className="
+                    absolute right-1 top-2
+
+                    h-12 w-12
+                    rotate-[12deg]
+
+                    rounded-xl border
+
+                    border-violet-300/30
+                    bg-violet-200/70
+
+                    dark:border-violet-400/10
+                    dark:bg-violet-500/15
+                "
+            />
+        </div>
+    );
+});
+
+
+// =========================================================
+// FOOTER ITEM SKELETON
+// =========================================================
+
+const FooterItemSkeleton = memo(
+    function FooterItemSkeleton({
+        valueWidth = "w-10",
     }) {
         return (
             <div
-                aria-hidden="true"
-                className={`
-                    bg-slate-200/80
+                className="
+                    flex min-w-0 max-w-full
+                    items-center gap-1.5
+                "
+            >
+                <SkeletonBlock
+                    className="
+                        h-3.5 w-3.5 shrink-0 rounded-sm
+                    "
+                />
 
-                    dark:bg-white/[0.07]
+                <SkeletonBlock
+                    className={`
+                        h-2.5 min-w-0 max-w-full
+                        rounded-sm
 
-                    ${className}
-                `}
-            />
+                        ${valueWidth}
+                    `}
+                />
+            </div>
         );
     }
 );
 
 
 // =========================================================
-// ASSIGNMENT CARD SKELETON
+// SINGLE ASSIGNMENT CARD SKELETON
 // =========================================================
 
 function AssignmentCardSkeleton({
-    showAction = false,
     className = "",
+    showAction = true,
 }) {
-
     return (
-        <div
+        <article
             aria-hidden="true"
             className={`
-                relative isolate
-
-                flex h-full min-w-0
-                flex-col
-
-                overflow-hidden
-
-                rounded-xl border
-
-                border-slate-200/90
-
-                bg-white/95
-
-                shadow-sm
-
-                dark:border-white/[0.08]
-                dark:bg-[#101720]/95
+                h-full min-w-0
 
                 ${className}
             `}
         >
 
-            {/* =========================================
-                TOP ACCENT SKELETON
-            ========================================= */}
-
-            <SkeletonBlock
-                className="
-                    absolute inset-x-0 top-0
-
-                    h-[2px]
-                "
-            />
-
-
-            {/* =========================================
-                CARD BODY
-            ========================================= */}
+            {/* GRADIENT BORDER */}
 
             <div
                 className="
-                    relative
+                    relative isolate
 
-                    flex min-w-0 flex-1
-                    flex-col
+                    flex h-full min-w-0 flex-col
+                    rounded-2xl p-px
 
-                    gap-3
+                    bg-gradient-to-br
 
-                    p-3.5
+                    from-violet-200/80
+                    via-slate-200
+                    to-indigo-200/60
 
-                    motion-safe:animate-pulse
+                    dark:from-violet-500/25
+                    dark:via-white/[0.04]
+                    dark:to-indigo-500/20
 
-                    sm:p-4
+                    shadow-sm
                 "
             >
 
-                {/* =====================================
-                    LANGUAGE AND DIFFICULTY
-                ===================================== */}
+                {/* CARD SURFACE */}
 
                 <div
                     className="
-                        flex items-center
-                        justify-between gap-2
+                        relative isolate
+
+                        flex h-full min-w-0 flex-col
+                        overflow-hidden rounded-[15px]
+
+                        bg-gradient-to-br
+
+                        from-white
+                        via-slate-50
+                        to-violet-50
+
+                        dark:from-[#131a2b]
+                        dark:via-[#15172c]
+                        dark:to-[#211737]
+
+                        motion-safe:animate-pulse
                     "
                 >
 
-                    <div
-                        className="
-                            flex min-w-0
-                            flex-1 items-center
+                    {/* DECORATIVE PUZZLE */}
 
-                            gap-2.5
-                        "
-                    >
+                    <PuzzleSkeleton />
 
-                        {/* LANGUAGE ICON */}
 
-                        <SkeletonBlock
-                            className="
-                                h-9 w-9 shrink-0
-
-                                rounded-lg
-                            "
-                        />
-
-
-                        {/* LANGUAGE AND TOPIC */}
-
-                        <div
-                            className="
-                                min-w-0 flex-1
-                                space-y-1.5
-                            "
-                        >
-
-                            <SkeletonBlock
-                                className="
-                                    h-3 w-16 max-w-full
-
-                                    rounded-sm
-                                "
-                            />
-
-                            <SkeletonBlock
-                                className="
-                                    h-2.5 w-24 max-w-full
-
-                                    rounded-sm
-                                "
-                            />
-
-                        </div>
-
-                    </div>
-
-
-                    {/* DIFFICULTY BADGE */}
-
-                    <SkeletonBlock
-                        className="
-                            h-5 w-14 shrink-0
-
-                            rounded-md
-                        "
-                    />
-
-                </div>
-
-
-                {/* =====================================
-                    MISSION AND TITLE
-                ===================================== */}
-
-                <div className="min-w-0">
-
-                    {/* MISSION ID */}
-
-                    <SkeletonBlock
-                        className="
-                            mb-1
-
-                            h-3 w-24
-
-                            rounded-sm
-                        "
-                    />
-
-
-                    {/* TITLE */}
-
-                    <SkeletonBlock
-                        className="
-                            h-5 w-4/5
-
-                            rounded-md
-
-                            sm:h-6
-                        "
-                    />
-
-
-                    {/* SUMMARY */}
-
-                    <div className="mt-1.5 space-y-1.5">
-
-                        <SkeletonBlock
-                            className="
-                                h-3 w-full
-
-                                rounded-sm
-                            "
-                        />
-
-                        <SkeletonBlock
-                            className="
-                                h-3 w-[70%]
-
-                                rounded-sm
-                            "
-                        />
-
-                    </div>
-
-                </div>
-
-
-                {/* =====================================
-                    STATUS AND MENTOR
-                ===================================== */}
-
-                <div
-                    className="
-                        flex flex-wrap
-                        items-center
-                        justify-between
-
-                        gap-x-3 gap-y-1.5
-                    "
-                >
-
-                    <div className="flex items-center gap-1.5">
-
-                        <SkeletonBlock
-                            className="
-                                h-1.5 w-1.5
-
-                                rounded-full
-                            "
-                        />
-
-                        <SkeletonBlock
-                            className="
-                                h-3 w-24
-
-                                rounded-sm
-                            "
-                        />
-
-                    </div>
-
-                    <div className="flex items-center gap-1">
-
-                        <SkeletonBlock
-                            className="
-                                h-3 w-3
-
-                                rounded-full
-                            "
-                        />
-
-                        <SkeletonBlock
-                            className="
-                                h-3 w-14
-
-                                rounded-sm
-                            "
-                        />
-
-                    </div>
-
-                </div>
-
-
-                {/* =====================================
-                    ATTEMPTS
-                ===================================== */}
-
-                <div className="flex items-center gap-1.5">
-
-                    <SkeletonBlock
-                        className="
-                            h-3.5 w-3.5
-
-                            rounded-sm
-                        "
-                    />
-
-                    <SkeletonBlock
-                        className="
-                            h-3 w-24
-
-                            rounded-sm
-                        "
-                    />
-
-                </div>
-
-            </div>
-
-
-            {/* =========================================
-                COMPACT CARD FOOTER
-            ========================================= */}
-
-            <div
-                className="
-                    relative mt-auto
-
-                    flex flex-col gap-2
-
-                    border-t
-
-                    border-slate-200/80
-                    bg-slate-50/70
-
-                    px-3.5 py-2.5
-
-                    dark:border-white/[0.06]
-                    dark:bg-black/[0.12]
-
-                    sm:px-4
-                "
-            >
-
-                <div className="motion-safe:animate-pulse">
-
-                    {/* REWARD AND DEADLINE */}
+                    {/* =====================================
+                        HEADER
+                    ===================================== */}
 
                     <div
                         className="
-                            flex flex-wrap
-                            items-center
-                            justify-between
+                            flex min-w-0 items-start
+                            gap-3 px-3.5
 
-                            gap-x-3 gap-y-2
+                            sm:px-4
                         "
                     >
+                        <RibbonSkeleton />
 
-                        {/* FCOIN */}
+                        <div className="min-w-0 flex-1 pt-3.5">
 
-                        <div className="flex items-center gap-1.5">
+                            {/* LANGUAGE & DIFFICULTY */}
 
-                            <SkeletonBlock
+                            <div
                                 className="
-                                    h-[17px] w-[17px]
-
-                                    rounded-full
+                                    flex min-w-0 items-center
+                                    justify-between gap-2
                                 "
-                            />
+                            >
+                                <SkeletonBlock
+                                    className="
+                                        h-3 w-16
+                                        max-w-full rounded-sm
+                                    "
+                                />
 
-                            <SkeletonBlock
+                                <SkeletonBlock
+                                    className="
+                                        h-5 w-12
+                                        shrink-0 rounded-full
+                                    "
+                                />
+                            </div>
+
+
+                            {/* TOPIC */}
+
+                            <div
                                 className="
-                                    h-4 w-12
-
-                                    rounded-sm
+                                    mt-1.5 flex items-center
+                                    gap-1.5
                                 "
-                            />
+                            >
+                                <SkeletonBlock
+                                    className="
+                                        h-3 w-3 shrink-0
+                                        rounded-sm
+                                    "
+                                />
 
+                                <SkeletonBlock
+                                    className="
+                                        h-2.5 w-20
+                                        max-w-full rounded-sm
+                                    "
+                                />
+                            </div>
                         </div>
-
-
-                        {/* DEADLINE */}
-
-                        <div className="flex items-center gap-1.5">
-
-                            <SkeletonBlock
-                                className="
-                                    h-[13px] w-[13px]
-
-                                    rounded-full
-                                "
-                            />
-
-                            <SkeletonBlock
-                                className="
-                                    h-3 w-24
-
-                                    rounded-sm
-                                "
-                            />
-
-                        </div>
-
                     </div>
 
 
-                    {/* =================================
-                        OPTIONAL DETAIL ACTION
-                    ================================= */}
+                    {/* =====================================
+                        CONTENT
+                    ===================================== */}
 
-                    {showAction && (
+                    <div
+                        className="
+                            relative flex flex-1 flex-col
+
+                            px-3.5 pb-3 pt-1
+
+                            sm:px-4
+                        "
+                    >
                         <div
                             className="
-                                mt-2
-
-                                flex min-h-[38px]
-                                items-center
-                                justify-between
-
-                                gap-2
-
-                                rounded-lg border
-
-                                border-slate-200/80
-
-                                px-3 py-2
-
-                                dark:border-white/[0.06]
+                                min-w-0
+                                min-[360px]:pr-[76px]
                             "
                         >
 
-                            <SkeletonBlock
-                                className="
-                                    h-3.5 w-28
-
-                                    rounded-sm
-                                "
-                            />
+                            {/* TITLE */}
 
                             <SkeletonBlock
                                 className="
-                                    h-4 w-4
-
-                                    rounded-sm
+                                    h-[22px] w-[90%]
+                                    rounded-md
                                 "
                             />
 
+
+                            {/* DESCRIPTION */}
+
+                            <div
+                                className="
+                                    mt-2 min-h-[36px]
+                                    space-y-2
+                                "
+                            >
+                                <SkeletonBlock
+                                    className="
+                                        h-2.5 w-full
+                                        rounded-sm
+                                    "
+                                />
+
+                                <SkeletonBlock
+                                    className="
+                                        h-2.5 w-[78%]
+                                        rounded-sm
+                                    "
+                                />
+                            </div>
                         </div>
-                    )}
 
+                        <div className="flex-1" />
+
+
+                        {/* STATUS & MENTOR */}
+
+                        <div
+                            className="
+                                mt-3 flex min-w-0
+                                flex-wrap items-center
+
+                                gap-x-2.5 gap-y-2
+                            "
+                        >
+                            <SkeletonBlock
+                                className="
+                                    h-[23px] w-[94px]
+                                    shrink-0 rounded-full
+                                "
+                            />
+
+                            <div
+                                className="
+                                    h-3.5 w-px
+
+                                    bg-slate-200
+                                    dark:bg-white/[0.07]
+                                "
+                            />
+
+                            <div
+                                className="
+                                    flex min-w-0
+                                    items-center gap-1
+                                "
+                            >
+                                <SkeletonBlock
+                                    className="
+                                        h-3 w-3 shrink-0
+                                        rounded-full
+                                    "
+                                />
+
+                                <SkeletonBlock
+                                    className="
+                                        h-2.5 w-14
+                                        max-w-full rounded-sm
+                                    "
+                                />
+                            </div>
+                        </div>
+                    </div>
+
+
+                    {/* =====================================
+                        FOOTER
+                    ===================================== */}
+
+                    <div
+                        className="
+                            mt-auto px-3.5 pb-3
+                            sm:px-4
+                        "
+                    >
+                        <div
+                            className="
+                                flex min-w-0 items-center gap-2
+
+                                border-t border-violet-200/70
+                                pt-3
+
+                                dark:border-white/[0.08]
+                            "
+                        >
+                            <div
+                                className="
+                                    flex min-w-0 flex-1
+
+                                    flex-wrap items-center
+                                    gap-x-2.5 gap-y-2
+                                "
+                            >
+
+                                {/* REWARD */}
+
+                                <FooterItemSkeleton
+                                    valueWidth="w-8"
+                                />
+
+                                <div
+                                    className="
+                                        h-3.5 w-px
+
+                                        bg-slate-200
+                                        dark:bg-white/[0.07]
+                                    "
+                                />
+
+
+                                {/* ATTEMPTS */}
+
+                                <FooterItemSkeleton
+                                    valueWidth="w-8"
+                                />
+
+
+                                {/* DEADLINE */}
+                                {/* Muddati: + formatted date */}
+
+                                <FooterItemSkeleton
+                                    valueWidth="w-32"
+                                />
+                            </div>
+
+
+                            {/* NAVIGATION ARROW */}
+
+                            {showAction && (
+                                <SkeletonBlock
+                                    className="
+                                        h-9 w-9 shrink-0
+
+                                        rounded-xl
+
+                                        !bg-violet-200/80
+                                        dark:!bg-violet-500/20
+                                    "
+                                />
+                            )}
+                        </div>
+                    </div>
                 </div>
-
             </div>
-
-        </div>
+        </article>
     );
 }
 
@@ -472,38 +505,22 @@ function AssignmentCardSkeleton({
 export const AssignmentGridSkeleton = memo(
     function AssignmentGridSkeleton({
         count = 6,
-        showAction = false,
+        showAction = true,
         className = "",
     }) {
-
-        // =================================================
-        // SAFE SKELETON COUNT
-        // =================================================
-
-        const safeCount =
-            Number.isSafeInteger(count)
-                ? Math.min(
-                    24,
-                    Math.max(1, count)
-                )
-                : 6;
-
-
-        // =================================================
-        // RENDER
-        // =================================================
+        const safeCount = Number.isSafeInteger(count)
+            ? Math.min(24, Math.max(1, count))
+            : 6;
 
         return (
             <div
                 role="status"
                 aria-label="Topshiriqlar yuklanmoqda"
+                aria-busy="true"
                 className={`
-                    grid grid-cols-1
-
-                    gap-4
+                    grid grid-cols-1 gap-4
 
                     md:grid-cols-2
-
                     xl:grid-cols-3
 
                     sm:gap-5
@@ -511,7 +528,6 @@ export const AssignmentGridSkeleton = memo(
                     ${className}
                 `}
             >
-
                 <span className="sr-only">
                     Topshiriqlar yuklanmoqda...
                 </span>
@@ -525,7 +541,6 @@ export const AssignmentGridSkeleton = memo(
                         />
                     )
                 )}
-
             </div>
         );
     }

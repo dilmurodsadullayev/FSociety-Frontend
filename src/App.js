@@ -1,3 +1,4 @@
+
 // src/App.js
 
 import React, {
@@ -23,7 +24,7 @@ import {
 
 
 // =========================================================
-// FSOCIETY — APPLICATION COMPONENTS
+// APPLICATION COMPONENTS
 // =========================================================
 
 import {
@@ -55,53 +56,40 @@ import {
 // PROFILE FRAMES
 // =========================================================
 
-import FrameShop from "./components/frame-shop/FrameShop";
+import FrameShop
+    from "./components/frame-shop/FrameShop";
 
-import MyFrames from "./components/frame-shop/MyFrames";
+import MyFrames
+    from "./components/frame-shop/MyFrames";
 
-import FrameVaultNavigation from "./components/frame-shop/FrameVaultNavigation";
-
+import FrameVaultNavigation
+    from "./components/frame-shop/FrameVaultNavigation";
 
 
 // =========================================================
 // UNIVERSAL EVENTS
 // =========================================================
-//
-// Events are public.
-//
-// Claiming a Seasonal Gift requires a valid
-// authenticated session and backend approval.
-//
-// No Daily Gift logic is registered here.
-//
-// =========================================================
 
-import EventsController from "./components/events/EventsController";
+import EventsController
+    from "./components/events/EventsController";
 
-import EventsPage from "./components/events/EventsPage";
+import EventsPage
+    from "./components/events/EventsPage";
 
 
 // =========================================================
-// ASSIGNMENTS — CODE LAB
-// =========================================================
-//
-// Assignment catalog and detail require authentication.
-//
-// Student workspace, submission history and
-// mentor review routes will be registered
-// in the following development stages.
-//
+// ASSIGNMENTS — STUDENT CODE LAB
 // =========================================================
 
-import AssignmentsPage from "./pages/assignments/AssignmentsPage";
+import AssignmentsPage
+    from "./pages/assignments/AssignmentsPage";
 
-import AssignmentDetailPage from "./pages/assignments/AssignmentDetailPage";
+import AssignmentDetailPage
+    from "./pages/assignments/AssignmentDetailPage";
+
 import AssignmentWorkspacePage
     from "./pages/assignments/AssignmentWorkspacePage";
 
-
-import AssignmentDetailDemo
-    from "./pages/assignments/AssignmentDetailDemo";
 
 // =========================================================
 // AUTH SERVICE
@@ -159,87 +147,53 @@ import {
     useNewYear,
 } from "./features/newYear/context/NewYearContext";
 
-import Snowfall from "./features/newYear/components/Snowfall";
+import Snowfall
+    from "./features/newYear/components/Snowfall";
+
+import WinterBackground
+    from "./components/ui/winter/WinterBackground";
 
 
 // =========================================================
-// GLOBAL SHARED BACKGROUND
-// =========================================================
-
-import WinterBackground from "./components/ui/winter/WinterBackground";
-
-
-// =========================================================
-// COMMUNITY TREE — PUBLIC 2027
-// =========================================================
-//
-// Lazy component declaration is placed after
-// ALL static imports to satisfy ESLint import/first.
-//
+// LAZY — COMMUNITY TREE
 // =========================================================
 
 const CommunityTreePage = lazy(
-    () => import("./features/communityTree/pages/CommunityTreePage")
+    () => import(
+        "./features/communityTree/pages/CommunityTreePage"
+    )
 );
 
 
 // =========================================================
-// FSOCIETY — APPLICATION ARCHITECTURE
+// LAZY — MENTOR CONTROL CENTER
 // =========================================================
-//
-// App
-// └── ThemeProvider (when required)
-//     └── NewYearProvider
-//         └── AppInner
-//             └── BrowserRouter
-//                 ├── WinterBackground
-//                 ├── AuthToast
-//                 ├── EventsController
-//                 ├── AppContent
-//                 │   ├── Public authentication
-//                 │   ├── Public Frame Shop
-//                 │   ├── Public Events
-//                 │   ├── Public Community Tree
-//                 │   └── Protected application
-//                 │       ├── Home
-//                 │       ├── Assignments
-//                 │       │   ├── Catalog
-//                 │       │   └── Assignment detail
-//                 │       ├── Problems
-//                 │       ├── Projects
-//                 │       ├── FCoin
-//                 │       ├── Users / Profile
-//                 │       └── Other private pages
-//                 └── Snowfall
-//
-// IMPORTANT:
-//
-// Authentication: Redux + AuthService
-// Theme: ThemeContext
-// Winter: NewYearContext
-// Events: Redux Events slice
-// Gifts: Seasonal Gift slice
-//
-// Assignments:
-//
-// - Assignment catalog slice
-// - Student submission slice
-// - Mentor review slice
-//
-// Daily Gift has been removed from this application flow.
-//
-// =========================================================
+
+const MentorAssignmentsPage = lazy(
+    () => import(
+        "./pages/assignments/mentor/MentorAssignmentsPage"
+    )
+);
+
+const MentorAssignmentCreatePage = lazy(
+    () => import(
+        "./pages/assignments/mentor/MentorAssignmentCreatePage"
+    )
+);
+
+const MentorAssignmentEditPage = lazy(
+    () => import(
+        "./pages/assignments/mentor/MentorAssignmentEditPage"
+    )
+);
 
 
 // =========================================================
 // AUTHENTICATED USER NORMALIZER
 // =========================================================
-//
-// Preserve the existing AuthService contract.
-//
-// =========================================================
 
 const getAuthenticatedUser = (response) => {
+
     const user =
         response?.user ??
         response;
@@ -269,6 +223,7 @@ const getAuthenticatedUser = (response) => {
 // =========================================================
 
 const PrivateRoute = ({ children }) => {
+
     const {
         isLoggedIn,
         isLoading,
@@ -276,15 +231,12 @@ const PrivateRoute = ({ children }) => {
         (state) => state.auth
     );
 
-    // Authentication bootstrap is running.
-
     if (isLoading) {
         return <AppLoader />;
     }
 
-    // Not authenticated.
-
     if (!isLoggedIn) {
+
         return (
             <Navigate
                 to="/login"
@@ -298,16 +250,79 @@ const PrivateRoute = ({ children }) => {
 
 
 // =========================================================
-// PUBLIC AUTHENTICATION PAGE
+// MENTOR ROUTE
 // =========================================================
 //
-// Login and Register have their own layouts.
+// Frontend access guard.
 //
-// Authenticated users are redirected home.
+// Django remains responsible for actual authorization,
+// assignment ownership and resource-level permissions.
 //
 // =========================================================
 
+const MentorRoute = ({ children }) => {
+
+    const {
+        user,
+        isLoggedIn,
+        isLoading,
+    } = useSelector(
+        (state) => state.auth
+    );
+
+    if (isLoading) {
+        return <AppLoader />;
+    }
+
+    if (!isLoggedIn) {
+
+        return (
+            <Navigate
+                to="/login"
+                replace
+            />
+        );
+    }
+
+    const userId =
+        user?.id ??
+        user?.pk ??
+        null;
+
+    const hasMentorAccess =
+
+        userId !== null &&
+
+        userId !== "" &&
+
+        user?.is_superuser === true &&
+
+        user?.is_active !== false;
+
+    if (!hasMentorAccess) {
+
+        return (
+            <Navigate
+                to="/assignments"
+                replace
+            />
+        );
+    }
+
+    return (
+        <Suspense fallback={<AppLoader />}>
+            {children}
+        </Suspense>
+    );
+};
+
+
+// =========================================================
+// PUBLIC AUTHENTICATION PAGE
+// =========================================================
+
 const PublicAuthPage = ({ children }) => {
+
     const {
         isLoggedIn,
         isLoading,
@@ -320,6 +335,7 @@ const PublicAuthPage = ({ children }) => {
     }
 
     if (isLoggedIn) {
+
         return (
             <Navigate
                 to="/"
@@ -332,16 +348,18 @@ const PublicAuthPage = ({ children }) => {
         <div
             className="
                 relative z-10
-                flex min-h-screen
-                min-h-[100dvh]
-                w-full min-w-0
-                flex-col
-                bg-transparent
-                text-slate-900
-                transition-colors
-                duration-200
+
+                flex min-h-screen min-h-[100dvh]
+
+                w-full min-w-0 flex-col
+
+                bg-transparent text-slate-900
+
+                transition-colors duration-200
+
                 dark:bg-transparent
                 dark:text-slate-100
+
                 motion-reduce:transition-none
             "
         >
@@ -354,30 +372,15 @@ const PublicAuthPage = ({ children }) => {
 // =========================================================
 // APPLICATION LAYOUT
 // =========================================================
-//
-// Shared layout:
-//
-// Navbar
-// FrameVaultNavigation (optional)
-// Main content / Outlet
-// Footer
-//
-// requireAuth=false supports:
-//
-// /frames/shop
-// /events
-// /community-tree
-//
-// Existing private routes remain protected.
-//
-// Assignments use the existing private application layout.
-//
-// =========================================================
 
 const AppLayout = ({
+
     requireAuth = true,
+
     showFrameNavigation = false,
+
 }) => {
+
     const {
         isDark,
         toggleTheme,
@@ -389,23 +392,23 @@ const AppLayout = ({
         <div
             className="
                 relative z-10
-                flex min-h-screen
-                min-h-[100dvh]
-                w-full min-w-0
-                flex-col
-                bg-transparent
-                text-gray-800
-                transition-colors
-                duration-300
+
+                flex min-h-screen min-h-[100dvh]
+
+                w-full min-w-0 flex-col
+
+                bg-transparent text-gray-800
+
+                transition-colors duration-300
+
                 dark:bg-transparent
                 dark:text-gray-200
+
                 motion-reduce:transition-none
             "
         >
 
-            {/* =========================================
-                NAVBAR
-            ========================================= */}
+            {/* NAVBAR */}
 
             <Navbar
                 isDarkMode={isDarkMode}
@@ -413,28 +416,28 @@ const AppLayout = ({
             />
 
 
-            {/* =========================================
-                FRAME VAULT NAVIGATION
-            ========================================= */}
+            {/* FRAME VAULT NAVIGATION */}
 
-            {showFrameNavigation && (
-                <FrameVaultNavigation />
-            )}
+            {
+                showFrameNavigation && (
+                    <FrameVaultNavigation />
+                )
+            }
 
 
-            {/* =========================================
-                MAIN CONTENT
-            ========================================= */}
+            {/* MAIN CONTENT */}
 
             <div
                 className="
                     min-w-0 flex-grow
-                    bg-transparent
-                    text-gray-800
-                    transition-colors
-                    duration-300
+
+                    bg-transparent text-gray-800
+
+                    transition-colors duration-300
+
                     dark:bg-transparent
                     dark:text-gray-200
+
                     motion-reduce:transition-none
                 "
             >
@@ -442,26 +445,21 @@ const AppLayout = ({
             </div>
 
 
-            {/* =========================================
-                FOOTER
-            ========================================= */}
+            {/* FOOTER */}
 
             <Footer />
 
         </div>
     );
 
-    // Private application layout.
-
     if (requireAuth) {
+
         return (
             <PrivateRoute>
                 {layout}
             </PrivateRoute>
         );
     }
-
-    // Public application layout.
 
     return layout;
 };
@@ -472,54 +470,39 @@ const AppLayout = ({
 // =========================================================
 
 function AppContent() {
-    const dispatch = useDispatch();
 
-
-    // =====================================================
-    // AUTHENTICATION STATE
-    // =====================================================
+    const dispatch =
+        useDispatch();
 
     const isLoggedIn = useSelector(
         (state) =>
-            Boolean(state.auth?.isLoggedIn)
+            Boolean(
+                state.auth?.isLoggedIn
+            )
     );
 
 
     // =====================================================
     // AUTH REQUEST GENERATION
     // =====================================================
-    //
-    // Prevent stale authentication responses
-    // from restoring a logged-out session.
-    //
-    // =====================================================
 
-    const authGenerationRef = useRef(0);
+    const authGenerationRef =
+        useRef(0);
 
 
     // =====================================================
     // FORCED LOGOUT LISTENER
     // =====================================================
-    //
-    // The existing Axios client dispatches
-    // "auth:logout" when session refresh fails.
-    //
-    // =====================================================
 
     useEffect(() => {
+
         const handleForceLogout = () => {
 
-            // Invalidate pending auth checks.
-
             ++authGenerationRef.current;
-
-            // Clear Redux authentication.
 
             dispatch(
                 logoutUser()
             );
-
-            // Disconnect notifications.
 
             dispatch(
                 disconnectWebSocket()
@@ -532,42 +515,43 @@ function AppContent() {
         );
 
         return () => {
+
             window.removeEventListener(
                 "auth:logout",
                 handleForceLogout
             );
         };
+
     }, [dispatch]);
 
 
     // =====================================================
     // INITIAL AUTHENTICATION CHECK
     // =====================================================
-    //
-    // Uses existing cookie-based JWT session.
-    //
-    // No new Axios instance.
-    // No new refresh-token mechanism.
-    //
-    // =====================================================
 
     useEffect(() => {
+
         let isMounted = true;
 
         const currentGeneration =
             ++authGenerationRef.current;
 
         const isCurrentRequest = () =>
+
             isMounted &&
+
             currentGeneration ===
                 authGenerationRef.current;
 
+
         const checkUserStatus = async () => {
+
             dispatch(
                 signUserStart()
             );
 
             try {
+
                 const response =
                     await AuthService.getUser();
 
@@ -580,9 +564,8 @@ function AppContent() {
                         response
                     );
 
-                // Valid session.
-
                 if (authenticatedUser) {
+
                     dispatch(
                         signUserSuccess(
                             authenticatedUser
@@ -592,21 +575,15 @@ function AppContent() {
                     return;
                 }
 
-                // Missing or invalid session.
-
                 dispatch(
                     logoutUser()
                 );
 
-            } catch (error) {
+            } catch {
+
                 if (!isCurrentRequest()) {
                     return;
                 }
-
-                // Unauthenticated guests can
-                // legitimately receive HTTP 401.
-                //
-                // Do not show a login-form error.
 
                 dispatch(
                     logoutUser()
@@ -617,38 +594,41 @@ function AppContent() {
         void checkUserStatus();
 
         return () => {
+
             isMounted = false;
 
             ++authGenerationRef.current;
         };
+
     }, [dispatch]);
 
 
     // =====================================================
     // WEBSOCKET NOTIFICATIONS
     // =====================================================
-    //
-    // Authenticated -> Connect
-    // Guest         -> Disconnect
-    //
-    // =====================================================
 
     useEffect(() => {
+
         if (isLoggedIn) {
+
             dispatch(
                 connectWebSocket()
             );
+
         } else {
+
             dispatch(
                 disconnectWebSocket()
             );
         }
 
         return () => {
+
             dispatch(
                 disconnectWebSocket()
             );
         };
+
     }, [
         dispatch,
         isLoggedIn,
@@ -662,9 +642,9 @@ function AppContent() {
     return (
         <Routes>
 
-            {/* =========================================
+            {/* =============================================
                 PUBLIC AUTHENTICATION
-            ========================================= */}
+            ============================================= */}
 
             <Route
                 path="/login"
@@ -685,9 +665,9 @@ function AppContent() {
             />
 
 
-            {/* =========================================
+            {/* =============================================
                 OAUTH CALLBACK
-            ========================================= */}
+            ============================================= */}
 
             <Route
                 path="/callback/:provider"
@@ -695,14 +675,17 @@ function AppContent() {
                     <div
                         className="
                             relative z-10
-                            flex min-h-screen
-                            min-h-[100dvh]
+
+                            flex min-h-screen min-h-[100dvh]
+
                             w-full min-w-0
+
                             items-center justify-center
-                            bg-transparent
-                            text-slate-900
-                            transition-colors
-                            duration-200
+
+                            bg-transparent text-slate-900
+
+                            transition-colors duration-200
+
                             dark:text-gray-100
                         "
                     >
@@ -712,9 +695,9 @@ function AppContent() {
             />
 
 
-            {/* =========================================
+            {/* =============================================
                 PROFILE FRAMES — FRAME VAULT
-            ========================================= */}
+            ============================================= */}
 
             <Route
                 path="/frames"
@@ -726,16 +709,10 @@ function AppContent() {
                 }
             >
 
-                {/* Public Frame Shop */}
-
                 <Route
                     path="shop"
-                    element={
-                        <FrameShop />
-                    }
+                    element={<FrameShop />}
                 />
-
-                {/* Private Frame Inventory */}
 
                 <Route
                     path="my"
@@ -749,21 +726,9 @@ function AppContent() {
             </Route>
 
 
-            {/* =========================================
-                FSOCIETY EVENTS — PUBLIC
-            ========================================= */}
-
-            {/*
-                Everyone can view event details,
-                holiday dates and countdowns.
-
-                Claiming a gift remains protected
-                by the Seasonal Gift Redux thunk
-                and Django authentication.
-
-                This route is independent of
-                NewYearProvider winter settings.
-            */}
+            {/* =============================================
+                UNIVERSAL EVENTS — PUBLIC
+            ============================================= */}
 
             <Route
                 path="/events"
@@ -776,28 +741,15 @@ function AppContent() {
 
                 <Route
                     index
-                    element={
-                        <EventsPage />
-                    }
+                    element={<EventsPage />}
                 />
 
             </Route>
 
 
-            {/* =========================================
+            {/* =============================================
                 COMMUNITY TREE — PUBLIC
-            ========================================= */}
-
-            {/*
-                Everyone can view approved public ornaments.
-
-                Creating and editing ornaments requires
-                Django's authenticated API permissions.
-
-                AppLayout already renders Navbar + Footer.
-                Do not wrap CommunityTreePage in an extra
-                CommunityTreeRoute layout.
-            */}
+            ============================================= */}
 
             <Route
                 path="/community-tree"
@@ -820,59 +772,72 @@ function AppContent() {
             </Route>
 
 
-            {/* =========================================
+            {/* =============================================
                 PROTECTED APPLICATION
-            ========================================= */}
+            ============================================= */}
 
             <Route
                 path="/"
-                element={
-                    <AppLayout />
-                }
+                element={<AppLayout />}
             >
 
-                {/* =====================================
-                    HOME
-                ===================================== */}
+                {/* HOME */}
 
                 <Route
                     index
-                    element={
-                        <Main />
-                    }
+                    element={<Main />}
                 />
 
 
-                {/* =====================================
+                {/* =========================================
                     ASSIGNMENTS — CODE LAB
-                ===================================== */}
-
-                {/*
-                    Authentication is handled by
-                    the parent AppLayout.
-
-                    Assignment visibility, student access
-                    and mentor permissions are enforced
-                    by the backend.
-
-                    Current routes:
-
-                    /assignments
-                    /assignments/:slug
-                */}
-
-
-                {/* Assignment catalog */}
+                ========================================= */}
 
                 <Route
                     path="assignments"
+                    element={<AssignmentsPage />}
+                />
+
+
+                {/* =========================================
+                    MENTOR CONTROL CENTER
+                ========================================= */}
+
+                <Route
+                    path="assignments/mentor"
                     element={
-                        <AssignmentsPage />
+                        <MentorRoute>
+                            <MentorAssignmentsPage />
+                        </MentorRoute>
                     }
                 />
 
 
-                {/* Assignment detail */}
+                {/* CREATE ASSIGNMENT */}
+
+                <Route
+                    path="assignments/mentor/create"
+                    element={
+                        <MentorRoute>
+                            <MentorAssignmentCreatePage />
+                        </MentorRoute>
+                    }
+                />
+
+
+                {/* EDIT ASSIGNMENT */}
+
+                <Route
+                    path="assignments/mentor/:slug/edit"
+                    element={
+                        <MentorRoute>
+                            <MentorAssignmentEditPage />
+                        </MentorRoute>
+                    }
+                />
+
+
+                {/* ASSIGNMENT DETAIL */}
 
                 <Route
                     path="assignments/:slug"
@@ -881,67 +846,39 @@ function AppContent() {
                     }
                 />
 
-                {/* CODE LAB DESIGN DEMO */}
-
-                <Route
-                    path="assignments/demo"
-                    element={<AssignmentDetailDemo />}
-                />
 
                 {/* STUDENT WORKSPACE */}
 
                 <Route
                     path="assignments/:slug/workspace"
-                    element={<AssignmentWorkspacePage />}
+                    element={
+                        <AssignmentWorkspacePage />
+                    }
                 />
 
 
-                {/*
-                    Future assignment routes:
-
-                    - Student workspace
-                    - My submissions
-                    - Attempt history
-                    - Mentor dashboard
-                    - Assignment creation
-                    - Assignment editing
-                    - Mentor review
-
-                    Register those routes only after
-                    their page components are created.
-                */}
-
-
-                {/* =====================================
+                {/* =========================================
                     PROBLEMS
-                ===================================== */}
+                ========================================= */}
 
                 <Route
                     path="problems"
-                    element={
-                        <Problems />
-                    }
+                    element={<Problems />}
                 />
 
                 <Route
                     path="my-problems"
-                    element={
-                        <MyProblems />
-                    }
+                    element={<MyProblems />}
                 />
 
                 <Route
                     path="problem-create"
-                    element={
-                        <ProblemCreate />
-                    }
+                    element={<ProblemCreate />}
                 />
 
                 <Route
                     path="problem/:id/edit"
-                    element={
-                        <ProblemCreate />
-                    }
+                    element={<ProblemCreate />}
                 />
 
                 <Route
@@ -953,110 +890,90 @@ function AppContent() {
 
                 <Route
                     path="problem/:id/detail"
-                    element={
-                        <ProblemDetail />
-                    }
+                    element={<ProblemDetail />}
                 />
 
 
-                {/* =====================================
+                {/* =========================================
                     FEEDBACK
-                ===================================== */}
+                ========================================= */}
 
                 <Route
                     path="feedback"
-                    element={
-                        <Feedback />
-                    }
+                    element={<Feedback />}
                 />
 
 
-                {/* =====================================
+                {/* =========================================
                     FCOIN
-                ===================================== */}
+                ========================================= */}
 
                 <Route
                     path="fcoin"
-                    element={
-                        <FCoin />
-                    }
+                    element={<FCoin />}
                 />
 
                 <Route
                     path="fcoin-history"
-                    element={
-                        <FCoinHistory />
-                    }
+                    element={<FCoinHistory />}
                 />
 
 
-                {/* =====================================
-                    USERS / PROFILE
-                ===================================== */}
+                {/* =========================================
+                    USERS & PROFILE
+                ========================================= */}
 
                 <Route
                     path="users"
-                    element={
-                        <Users />
-                    }
+                    element={<Users />}
                 />
 
                 <Route
                     path=":username/profile"
-                    element={
-                        <Profile />
-                    }
+                    element={<Profile />}
                 />
 
 
-                {/* =====================================
+                {/* =========================================
                     PROJECTS
-                ===================================== */}
+                ========================================= */}
 
                 <Route
                     path="projects"
-                    element={
-                        <Projects />
-                    }
+                    element={<Projects />}
                 />
 
                 <Route
                     path="project/:projectId/detail"
-                    element={
-                        <ProjectDetail />
-                    }
+                    element={<ProjectDetail />}
                 />
 
 
-                {/* =====================================
+                {/* =========================================
                     NOTIFICATIONS
-                ===================================== */}
+                ========================================= */}
 
                 <Route
                     path="notifications"
-                    element={
-                        <NotificationsPage />
-                    }
+                    element={<NotificationsPage />}
                 />
 
 
-                {/* =====================================
+                {/* =========================================
                     POSTS
-                ===================================== */}
+                ========================================= */}
 
                 <Route
                     path=":username/post/:slug/"
-                    element={
-                        <PostDetail />
-                    }
+                    element={<PostDetail />}
                 />
 
             </Route>
 
 
-            {/* =========================================
+            {/* =============================================
                 NOT FOUND
-            ========================================= */}
+            ============================================= */}
 
             <Route
                 path="*"
@@ -1064,14 +981,17 @@ function AppContent() {
                     <div
                         className="
                             relative z-10
-                            flex min-h-screen
-                            min-h-[100dvh]
+
+                            flex min-h-screen min-h-[100dvh]
+
                             w-full min-w-0
+
                             items-center justify-center
-                            bg-transparent
-                            text-slate-900
-                            transition-colors
-                            duration-200
+
+                            bg-transparent text-slate-900
+
+                            transition-colors duration-200
+
                             dark:text-gray-100
                         "
                     >
@@ -1086,25 +1006,20 @@ function AppContent() {
 
 
 // =========================================================
-// GLOBAL APPLICATION ROOT
+// APP INNER
 // =========================================================
 
 const AppInner = () => {
 
-    // =====================================================
-    // WINTER BACKGROUND SETTINGS
-    // =====================================================
-
-    const { settings } = useNewYear();
+    const { settings } =
+        useNewYear();
 
     const isWinterBackgroundEnabled =
+
         settings?.winterBackgroundEnabled ??
+
         true;
 
-
-    // =====================================================
-    // ROOT RENDER
-    // =====================================================
 
     return (
         <Router>
@@ -1112,75 +1027,56 @@ const AppInner = () => {
             <div
                 className="
                     relative isolate
-                    min-h-screen
-                    min-h-[100dvh]
-                    w-full min-w-0
-                    overflow-x-clip
+
+                    min-h-screen min-h-[100dvh]
+
+                    w-full min-w-0 overflow-x-clip
                 "
             >
 
-                {/* =====================================
-                    GLOBAL WINTER BACKGROUND
-                ===================================== */}
+                {/* GLOBAL WINTER BACKGROUND */}
 
                 <div
                     aria-hidden="true"
+
                     className="
                         pointer-events-none
+
                         fixed inset-0 z-0
+
                         overflow-hidden
                     "
                 >
+
                     <WinterBackground
+
                         enabled={
                             isWinterBackgroundEnabled
                         }
+
                         showMonogram
+
                         showCubes
                     />
 
                 </div>
 
 
-                {/* =====================================
-                    GLOBAL CONTENT
-                ===================================== */}
+                {/* APPLICATION CONTENT */}
 
                 <div
                     className="
                         relative z-10
-                        min-h-screen
-                        min-h-[100dvh]
+
+                        min-h-screen min-h-[100dvh]
                     "
                 >
 
-                    {/* GLOBAL AUTH TOAST */}
-
                     <AuthToast />
-
-
-                    {/* GLOBAL EVENTS CONTROLLER */}
-
-                    {/*
-                        Public event data is loaded
-                        once at application startup.
-
-                        The controller does not claim
-                        gifts or create daily rewards.
-
-                        Navbar can later use this
-                        public Redux state.
-                    */}
 
                     <EventsController />
 
-
-                    {/* APPLICATION ROUTES */}
-
                     <AppContent />
-
-
-                    {/* GLOBAL WINTER SNOWFALL */}
 
                     <Snowfall />
 
@@ -1194,20 +1090,16 @@ const AppInner = () => {
 
 
 // =========================================================
-// ROOT APP
-// =========================================================
-//
-// Preserve the existing ThemeProvider fallback.
-//
+// ROOT APPLICATION
 // =========================================================
 
 function App() {
+
     const existingThemeContext =
         useContext(ThemeContext);
 
-    // ThemeProvider already exists in index.js.
-
     if (existingThemeContext) {
+
         return (
             <NewYearProvider>
                 <AppInner />
@@ -1215,20 +1107,20 @@ function App() {
         );
     }
 
-    // Standalone application fallback.
-
     return (
         <ThemeProvider>
+
             <NewYearProvider>
                 <AppInner />
             </NewYearProvider>
+
         </ThemeProvider>
     );
 }
 
 
 // =========================================================
-// EXPORT
+// DEFAULT EXPORT
 // =========================================================
 
 export default App;

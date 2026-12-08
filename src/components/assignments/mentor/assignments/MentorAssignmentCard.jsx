@@ -1,130 +1,117 @@
-import React, {
-    memo,
-} from "react";
+
+// src/components/assignments/mentor/assignments/MentorAssignmentCard.jsx
+
+import React, { memo } from "react";
+
+import { Link } from "react-router-dom";
 
 import {
-    AlertCircle,
     Archive,
     ArrowUpRight,
-    BookOpen,
-    CheckCircle2,
-    ClipboardCheck,
+    CalendarClock,
     Clock3,
     Code2,
     Coins,
     Eye,
-    FileText,
-    Gauge,
+    FilePenLine,
+    Globe,
+    GraduationCap,
+    Layers3,
     Loader2,
-    Lock,
-    Pencil,
-    Send,
+    LockKeyhole,
+    Rocket,
     Users,
 } from "lucide-react";
 
-import {
-    ASSIGNMENT_STATUS,
-    ASSIGNMENT_DIFFICULTY,
-    ASSIGNMENT_AUDIENCE,
-} from "../../../../services/assignments/assignmentsApi";
-
 
 // =========================================================
-// FSOCIETY — MENTOR CONTROL CENTER
-// MENTOR ASSIGNMENT CARD
+// FSOCIETY — MENTOR ASSIGNMENT CARD
 // =========================================================
 //
-// - Assignment lifecycle
-// - Dynamic management actions
-// - Assignment statistics
-// - Audience information
-// - Reward and deadline
-// - Dark / light mode
+// Responsibilities:
+//
+// - Assignment status presentation
+// - Assignment metadata
+// - Lifecycle actions
+// - Edit and detail navigation
+// - Loading and disabled states
 // - Responsive layout
+// - Dark / light mode
 //
-// All API operations are controlled by the parent.
+// No direct API requests.
 //
 // =========================================================
-
-
-// =========================================================
-// ACTION IDENTIFIERS
-// =========================================================
-
-export const MENTOR_ASSIGNMENT_ACTION = Object.freeze({
-    PUBLISH: "publish",
-    CLOSE: "close",
-    ARCHIVE: "archive",
-});
 
 
 // =========================================================
 // STATUS CONFIGURATION
 // =========================================================
 
-const STATUS_CONFIG = {
-    [ASSIGNMENT_STATUS.DRAFT]: {
+const STATUS_CONFIG = Object.freeze({
+
+    draft: {
         label: "Qoralama",
-        Icon: FileText,
-        accent: "bg-slate-400",
-        style: `
-            border-slate-200 bg-slate-100
-            text-slate-600
-
-            dark:border-slate-500/15
-            dark:bg-slate-500/10
-            dark:text-slate-400
+        icon: FilePenLine,
+        dotClass: "bg-amber-500",
+        accentClass: "from-amber-500/80",
+        badgeClass: `
+            border-amber-200 bg-amber-50 text-amber-700
+            dark:border-amber-400/15
+            dark:bg-amber-400/10 dark:text-amber-300
         `,
     },
 
-    [ASSIGNMENT_STATUS.PUBLISHED]: {
+    published: {
         label: "E’lon qilingan",
-        Icon: CheckCircle2,
-        accent: "bg-emerald-500",
-        style: `
-            border-emerald-200 bg-emerald-50
-            text-emerald-700
-
-            dark:border-emerald-500/15
-            dark:bg-emerald-500/10
-            dark:text-emerald-400
+        icon: Rocket,
+        dotClass: "bg-emerald-500",
+        accentClass: "from-emerald-500/80",
+        badgeClass: `
+            border-emerald-200 bg-emerald-50 text-emerald-700
+            dark:border-emerald-400/15
+            dark:bg-emerald-400/10 dark:text-emerald-300
         `,
     },
 
-    [ASSIGNMENT_STATUS.CLOSED]: {
+    closed: {
         label: "Yopilgan",
-        Icon: Lock,
-        accent: "bg-amber-500",
-        style: `
-            border-amber-200 bg-amber-50
-            text-amber-700
-
-            dark:border-amber-500/15
-            dark:bg-amber-500/10
-            dark:text-amber-400
+        icon: LockKeyhole,
+        dotClass: "bg-slate-500",
+        accentClass: "from-slate-500/80",
+        badgeClass: `
+            border-slate-200 bg-slate-100 text-slate-600
+            dark:border-white/10
+            dark:bg-white/[0.05] dark:text-slate-400
         `,
     },
 
-    [ASSIGNMENT_STATUS.ARCHIVED]: {
+    archived: {
         label: "Arxivlangan",
-        Icon: Archive,
-        accent: "bg-violet-500",
-        style: `
-            border-violet-200 bg-violet-50
-            text-violet-700
-
-            dark:border-violet-500/15
-            dark:bg-violet-500/10
-            dark:text-violet-400
+        icon: Archive,
+        dotClass: "bg-violet-500",
+        accentClass: "from-violet-500/80",
+        badgeClass: `
+            border-violet-200 bg-violet-50 text-violet-700
+            dark:border-violet-400/15
+            dark:bg-violet-400/10 dark:text-violet-300
         `,
     },
-};
+
+});
+
 
 const UNKNOWN_STATUS = {
+
     label: "Noma’lum holat",
-    Icon: AlertCircle,
-    accent: "bg-slate-400",
-    style: "border-slate-200 text-slate-500 dark:border-[#344256] dark:text-slate-400",
+    icon: Layers3,
+    dotClass: "bg-slate-400",
+    accentClass: "from-slate-400/70",
+    badgeClass: `
+        border-slate-200 bg-slate-100 text-slate-600
+        dark:border-white/10
+        dark:bg-white/[0.05] dark:text-slate-400
+    `,
+
 };
 
 
@@ -132,458 +119,410 @@ const UNKNOWN_STATUS = {
 // DIFFICULTY CONFIGURATION
 // =========================================================
 
-const DIFFICULTY_CONFIG = {
-    [ASSIGNMENT_DIFFICULTY.EASY]: {
+const DIFFICULTY_CONFIG = Object.freeze({
+
+    easy: {
         label: "Oson",
-        style: "text-emerald-700 dark:text-emerald-400",
+        className: "text-emerald-600 dark:text-emerald-400",
     },
 
-    [ASSIGNMENT_DIFFICULTY.MEDIUM]: {
+    medium: {
         label: "O‘rta",
-        style: "text-amber-700 dark:text-amber-400",
+        className: "text-amber-600 dark:text-amber-400",
     },
 
-    [ASSIGNMENT_DIFFICULTY.HARD]: {
+    hard: {
         label: "Qiyin",
-        style: "text-red-600 dark:text-red-400",
+        className: "text-rose-600 dark:text-rose-400",
     },
-};
+
+});
 
 
 // =========================================================
-// LIFECYCLE CONFIGURATION
-// =========================================================
-
-const LIFECYCLE_CONFIG = {
-    [ASSIGNMENT_STATUS.DRAFT]: {
-        action: MENTOR_ASSIGNMENT_ACTION.PUBLISH,
-        label: "E’lon qilish",
-        Icon: Send,
-        style: "bg-cyan-600 text-white border-cyan-600 hover:bg-cyan-700",
-    },
-
-    [ASSIGNMENT_STATUS.PUBLISHED]: {
-        action: MENTOR_ASSIGNMENT_ACTION.CLOSE,
-        label: "Topshiriqni yopish",
-        Icon: Lock,
-        style: `
-            border-amber-200 text-amber-700
-            bg-amber-50 hover:bg-amber-100
-
-            dark:border-amber-500/20
-            dark:text-amber-400
-            dark:bg-amber-500/[0.07]
-            dark:hover:bg-amber-500/15
-        `,
-    },
-
-    [ASSIGNMENT_STATUS.CLOSED]: {
-        action: MENTOR_ASSIGNMENT_ACTION.ARCHIVE,
-        label: "Arxivlash",
-        Icon: Archive,
-        style: `
-            border-violet-200 text-violet-700
-            bg-violet-50 hover:bg-violet-100
-
-            dark:border-violet-500/20
-            dark:text-violet-400
-            dark:bg-violet-500/[0.07]
-            dark:hover:bg-violet-500/15
-        `,
-    },
-};
-
-
-// =========================================================
-// SHARED STYLES
+// SHARED BUTTON STYLES
 // =========================================================
 
 const BUTTON_CLASS = `
-    inline-flex min-h-[36px]
+    inline-flex min-h-[38px]
+    items-center justify-center gap-1.5
 
-    min-w-0 items-center justify-center gap-1.5
-
-    rounded-lg border px-3 py-2
+    rounded-xl border
+    px-3 py-2
 
     text-[11px] font-semibold
 
-    transition-colors duration-150
-
-    disabled:cursor-not-allowed
-    disabled:opacity-40
+    transition-colors
 
     focus-visible:outline-none
     focus-visible:ring-2
     focus-visible:ring-cyan-500
 
+    disabled:cursor-not-allowed
+    disabled:opacity-50
+
     motion-reduce:transition-none
 `;
+
 
 const SECONDARY_BUTTON_CLASS = `
     ${BUTTON_CLASS}
 
-    border-slate-200 bg-slate-50
+    border-slate-200 bg-slate-50 text-slate-700
 
-    text-slate-700
+    hover:border-cyan-300
+    hover:text-cyan-700
 
-    enabled:hover:border-cyan-300
-    enabled:hover:text-cyan-700
-
-    dark:border-[#344256]
-    dark:bg-[#182333]
+    dark:border-white/[0.08]
+    dark:bg-white/[0.035]
     dark:text-slate-300
 
-    dark:enabled:hover:text-cyan-400
+    dark:hover:text-cyan-300
 `;
 
 
+const ACTION_CONFIG = Object.freeze({
+
+    publish: {
+        label: "E’lon qilish",
+        loadingLabel: "E’lon qilinmoqda...",
+        icon: Rocket,
+
+        className: `
+            border-emerald-200
+            bg-emerald-50 text-emerald-700
+
+            hover:border-emerald-300
+            hover:bg-emerald-100
+
+            dark:border-emerald-400/15
+            dark:bg-emerald-400/10
+            dark:text-emerald-300
+            dark:hover:bg-emerald-400/15
+        `,
+    },
+
+    close: {
+        label: "Topshiriqni yopish",
+        loadingLabel: "Yopilmoqda...",
+        icon: LockKeyhole,
+
+        className: `
+            border-amber-200
+            bg-amber-50 text-amber-700
+
+            hover:border-amber-300
+            hover:bg-amber-100
+
+            dark:border-amber-400/15
+            dark:bg-amber-400/10
+            dark:text-amber-300
+            dark:hover:bg-amber-400/15
+        `,
+    },
+
+    archive: {
+        label: "Arxivlash",
+        loadingLabel: "Arxivlanmoqda...",
+        icon: Archive,
+
+        className: `
+            border-violet-200
+            bg-violet-50 text-violet-700
+
+            hover:border-violet-300
+            hover:bg-violet-100
+
+            dark:border-violet-400/15
+            dark:bg-violet-400/10
+            dark:text-violet-300
+            dark:hover:bg-violet-400/15
+        `,
+    },
+
+});
+
+
 // =========================================================
-// VALIDATION HELPERS
+// HELPERS
 // =========================================================
 
-const getText = (value) =>
+const normalizeText = (value) =>
     typeof value === "string"
         ? value.trim()
         : "";
 
-const isCount = (value) =>
-    Number.isSafeInteger(value) &&
-    value >= 0;
 
-const getConfig = (config, key) =>
-    Object.prototype.hasOwnProperty.call(
+const getConfig = (
+    config,
+    key,
+    fallback
+) => {
+
+    return Object.prototype.hasOwnProperty.call(
         config,
         key
     )
         ? config[key]
-        : null;
-
-const getCatalogName = (value) =>
-    typeof value === "string"
-        ? value.trim()
-        : getText(value?.name);
-
-const isValidAssignment = (value) =>
-    Boolean(value) &&
-    typeof value === "object" &&
-    !Array.isArray(value) &&
-    typeof value.slug === "string" &&
-    /^[a-zA-Z0-9_-]+$/.test(value.slug) &&
-    Boolean(getText(value.title));
+        : fallback;
+};
 
 
-// =========================================================
-// FORMATTERS
-// =========================================================
+const getCatalogName = (
+    value,
+    fallback
+) => {
 
-const numberFormatter =
-    new Intl.NumberFormat("uz-UZ");
-
-const dateFormatter =
-    new Intl.DateTimeFormat("uz-UZ", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false,
-        timeZone: "Asia/Tashkent",
-    });
-
-function formatDeadline(value) {
-    if (value === null) {
-        return "Muddatsiz";
+    if (
+        value &&
+        typeof value === "object"
+    ) {
+        return (
+            normalizeText(value.name) ||
+            normalizeText(value.title) ||
+            normalizeText(value.label) ||
+            fallback
+        );
     }
 
-    if (typeof value !== "string" || !value) {
-        return "Muddati aniqlanmagan";
+    if (
+        typeof value === "string" &&
+        value.trim() &&
+        !/^\d+$/.test(value.trim())
+    ) {
+        return value.trim();
+    }
+
+    return fallback;
+};
+
+
+const getValidSlug = (value) => {
+
+    if (
+        typeof value !== "string" ||
+        value.length > 180 ||
+        !/^[a-zA-Z0-9_-]+$/.test(value)
+    ) {
+        return "";
+    }
+
+    return value;
+};
+
+
+const getRewardLabel = (value) => {
+
+    if (
+        value === null ||
+        value === undefined ||
+        value === ""
+    ) {
+        return "—";
+    }
+
+    const reward = Number(value);
+
+    if (
+        !Number.isSafeInteger(reward) ||
+        reward < 0
+    ) {
+        return "—";
+    }
+
+    return reward.toLocaleString("uz-UZ");
+};
+
+
+// =========================================================
+// DATE FORMATTER
+// =========================================================
+
+const dateFormatter = new Intl.DateTimeFormat(
+    "uz-UZ",
+    {
+        timeZone: "Asia/Tashkent",
+
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+
+        hour: "2-digit",
+        minute: "2-digit",
+
+        hourCycle: "h23",
+    }
+);
+
+
+const formatDate = (value) => {
+
+    if (!value) {
+        return "";
     }
 
     const date = new Date(value);
 
-    return Number.isFinite(date.getTime())
-        ? dateFormatter.format(date)
-        : "Muddati aniqlanmagan";
-}
-
-function getAudienceLabel(assignment) {
-    if (assignment.audience === ASSIGNMENT_AUDIENCE.ALL) {
-        return "Barcha o‘quvchilar";
+    if (
+        !Number.isFinite(date.getTime())
+    ) {
+        return "";
     }
 
-    if (assignment.audience === ASSIGNMENT_AUDIENCE.SELECTED) {
-        return "Tanlangan o‘quvchilar";
+    return dateFormatter.format(date);
+};
+
+
+// =========================================================
+// DEADLINE INFORMATION
+// =========================================================
+
+const getDeadlineInformation = (value) => {
+
+    if (!value) {
+        return {
+            label: "Muddatsiz",
+            expired: false,
+        };
     }
 
-    return getText(assignment.audience_display) ||
-        "Auditoriya aniqlanmagan";
-}
-
-function getAttemptLimit(assignment) {
-    if (assignment.allow_resubmission === false) {
-        return "1 ta urinish";
-    }
-
-    const limit =
-        assignment.effective_max_attempts !== undefined
-            ? assignment.effective_max_attempts
-            : assignment.max_attempts;
+    const date = new Date(value);
 
     if (
-        Number.isSafeInteger(limit) &&
-        limit > 0
+        !Number.isFinite(date.getTime())
     ) {
-        return `${limit} ta urinish`;
+        return {
+            label: "Noto‘g‘ri sana",
+            expired: false,
+        };
     }
 
-    if (
-        limit === null &&
-        assignment.allow_resubmission === true
-    ) {
-        return "Cheklanmagan urinishlar";
+    return {
+        label: dateFormatter.format(date),
+
+        expired:
+            date.getTime() <= Date.now(),
+    };
+};
+
+
+// =========================================================
+// AVAILABLE ACTION
+// =========================================================
+
+const getLifecycleAction = (status) => {
+
+    switch (status) {
+
+        case "draft":
+            return "publish";
+
+        case "published":
+            return "close";
+
+        case "closed":
+            return "archive";
+
+        default:
+            return null;
+    }
+};
+
+
+// =========================================================
+// AUDIENCE LABEL
+// =========================================================
+
+const getAudienceLabel = (assignment) => {
+
+    if (assignment?.audience === "all") {
+        return "Barcha foydalanuvchilar";
     }
 
-    return "Urinishlar soni aniqlanmagan";
-}
+    if (assignment?.audience === "selected") {
 
+        const count =
+            assignment.selected_students_count;
 
-// =========================================================
-// STATUS BADGE
-// =========================================================
+        if (
+            Number.isSafeInteger(count) &&
+            count >= 0
+        ) {
+            return `${count} nafar o‘quvchi`;
+        }
 
-const StatusBadge = memo(function StatusBadge({
-    assignment,
-    config,
-}) {
-    const Icon = config.Icon;
-
-    return (
-        <span
-            className={`
-                inline-flex max-w-full
-                items-center gap-1.5
-
-                rounded-md border px-2 py-1
-
-                text-[10px] font-medium
-
-                ${config.style}
-            `}
-        >
-            <Icon
-                size={13}
-                aria-hidden="true"
-                className="shrink-0"
-            />
-
-            <span className="break-words">
-                {getText(assignment.status_display) ||
-                    config.label}
-            </span>
-        </span>
-    );
-});
-
-
-// =========================================================
-// METADATA
-// =========================================================
-
-const MetaItem = memo(function MetaItem({
-    Icon,
-    children,
-    className = "",
-}) {
-    return (
-        <span
-            className={`
-                inline-flex min-w-0 items-center gap-1.5
-
-                text-[11px]
-
-                text-slate-500 dark:text-slate-400
-
-                ${className}
-            `}
-        >
-            <Icon
-                size={14}
-                strokeWidth={1.7}
-                aria-hidden="true"
-                className="shrink-0"
-            />
-
-            <span className="min-w-0 break-words">
-                {children}
-            </span>
-        </span>
-    );
-});
-
-
-// =========================================================
-// STATISTICS ITEM
-// =========================================================
-
-const StatisticItem = memo(function StatisticItem({
-    label,
-    value,
-    colorClass,
-}) {
-    const known = isCount(value);
-
-    return (
-        <div
-            className="
-                min-w-0 rounded-lg border
-
-                border-slate-200 bg-slate-50
-
-                p-2.5
-
-                dark:border-[#263244]
-                dark:bg-[#0b111b]
-            "
-        >
-            <p
-                className={`
-                    break-words text-lg font-bold
-                    tabular-nums
-
-                    ${
-                        known
-                            ? colorClass
-                            : "text-slate-400 dark:text-slate-500"
-                    }
-                `}
-            >
-                {known
-                    ? numberFormatter.format(value)
-                    : "—"}
-            </p>
-
-            <p
-                className="
-                    mt-1 break-words text-[10px]
-
-                    text-slate-500 dark:text-slate-400
-                "
-            >
-                {label}
-            </p>
-        </div>
-    );
-});
-
-
-// =========================================================
-// ASSIGNMENT STATISTICS
-// =========================================================
-//
-// Statistics must be supplied explicitly by the parent.
-//
-// Never assume missing statistics equal zero.
-// Never calculate totals from paginated results.length.
-//
-// =========================================================
-
-const AssignmentStatistics = memo(
-    function AssignmentStatistics({
-        statistics,
-        loading = false,
-        error = null,
-    }) {
-        if (loading) {
+        if (
+            Array.isArray(
+                assignment.selected_students
+            )
+        ) {
             return (
-                <div
-                    role="status"
-                    aria-busy="true"
-                    className="
-                        grid grid-cols-3 gap-2
-
-                        motion-safe:animate-pulse
-                    "
-                >
-                    <span className="sr-only">
-                        Statistika yuklanmoqda...
-                    </span>
-
-                    {[0, 1, 2].map((index) => (
-                        <div
-                            key={index}
-                            aria-hidden="true"
-                            className="
-                                space-y-2 rounded-lg border
-
-                                border-slate-200
-                                bg-slate-50 p-2.5
-
-                                dark:border-[#263244]
-                                dark:bg-[#0b111b]
-                            "
-                        >
-                            <div
-                                className="
-                                    h-5 w-10 rounded-md
-
-                                    bg-slate-200
-                                    dark:bg-[#334155]
-                                "
-                            />
-
-                            <div
-                                className="
-                                    h-2 w-3/4 rounded
-
-                                    bg-slate-200
-                                    dark:bg-[#263244]
-                                "
-                            />
-                        </div>
-                    ))}
-                </div>
+                `${assignment.selected_students.length} ` +
+                "nafar o‘quvchi"
             );
         }
 
+        return "Tanlangan o‘quvchilar";
+    }
+
+    return "Auditoriya belgilanmagan";
+};
+
+
+// =========================================================
+// META ITEM
+// =========================================================
+
+const MetaItem = memo(
+    function MetaItem({
+        icon: Icon,
+        label,
+        value,
+        valueClass = "",
+    }) {
+
         return (
-            <div className="space-y-2">
-                <div className="grid grid-cols-3 gap-2">
+            <div
+                className="
+                    min-w-0 rounded-xl border
+                    border-slate-200/80
+                    bg-slate-50/70 p-2.5
 
-                    <StatisticItem
-                        label="Yechimlar"
-                        value={error ? null : statistics?.total}
-                        colorClass="text-cyan-700 dark:text-cyan-400"
+                    dark:border-white/[0.06]
+                    dark:bg-white/[0.025]
+                "
+            >
+
+                <div
+                    className="
+                        flex items-center gap-1.5
+                        text-[10px] font-medium
+                        text-slate-500 dark:text-slate-400
+                    "
+                >
+                    <Icon
+                        size={14}
+                        className="shrink-0"
+                        aria-hidden="true"
                     />
 
-                    <StatisticItem
-                        label="Navbatda"
-                        value={error ? null : statistics?.pending}
-                        colorClass="text-amber-700 dark:text-amber-400"
-                    />
-
-                    <StatisticItem
-                        label="Qabul qilingan"
-                        value={error ? null : statistics?.accepted}
-                        colorClass="text-emerald-700 dark:text-emerald-400"
-                    />
-
+                    {label}
                 </div>
 
-                {error && (
-                    <p
-                        role="status"
-                        className="
-                            flex items-center gap-1.5
+                <p
+                    className={`
+                        mt-1.5 break-words
+                        text-xs font-bold
 
-                            text-[10px]
-                            text-red-600 dark:text-red-400
-                        "
-                    >
-                        <AlertCircle size={13} />
+                        ${
+                            valueClass ||
+                            "text-slate-800 dark:text-slate-200"
+                        }
+                    `}
+                >
+                    {value}
+                </p>
 
-                        Statistikani yuklab bo‘lmadi.
-                    </p>
-                )}
             </div>
         );
     }
@@ -591,594 +530,640 @@ const AssignmentStatistics = memo(
 
 
 // =========================================================
-// ACTION BUTTON
+// MAIN COMPONENT
 // =========================================================
 
-const ActionButton = memo(function ActionButton({
-    Icon,
-    children,
-    onClick,
-    disabled = false,
-    loading = false,
-    className = "",
-}) {
-    if (typeof onClick !== "function") {
-        return null;
-    }
+const MentorAssignmentCard = memo(
+    function MentorAssignmentCard({
 
-    return (
-        <button
-            type="button"
+        assignment,
 
-            disabled={disabled || loading}
-            aria-busy={loading}
+        disabled = false,
 
-            onClick={onClick}
+        pendingAction = null,
 
-            className={className || SECONDARY_BUTTON_CLASS}
-        >
-            {loading ? (
-                <Loader2
-                    size={15}
-                    aria-hidden="true"
-                    className="shrink-0 motion-safe:animate-spin"
-                />
-            ) : (
-                <Icon
-                    size={15}
-                    aria-hidden="true"
-                    className="shrink-0"
-                />
-            )}
+        onAction,
 
-            <span className="min-w-0 break-words">
-                {loading ? "Bajarilmoqda..." : children}
-            </span>
-        </button>
-    );
-});
+        editBasePath = "/assignments/mentor",
+
+        detailBasePath = "/assignments",
+
+    }) {
+
+        if (
+            !assignment ||
+            typeof assignment !== "object"
+        ) {
+            return null;
+        }
 
 
-// =========================================================
-// MANAGEMENT ACTIONS
-// =========================================================
+        // =================================================
+        // ASSIGNMENT INFORMATION
+        // =================================================
 
-function ManagementActions({
-    assignment,
-    disabled,
-    busyAction,
-    onView,
-    onEdit,
-    onOpenReviews,
-    onLifecycleAction,
-}) {
-    const status = assignment.status;
+        const slug =
+            getValidSlug(assignment.slug);
 
-    const isDraft =
-        status === ASSIGNMENT_STATUS.DRAFT;
+        const status =
+            normalizeText(assignment.status);
 
-    const canReview = [
-        ASSIGNMENT_STATUS.PUBLISHED,
-        ASSIGNMENT_STATUS.CLOSED,
-        ASSIGNMENT_STATUS.ARCHIVED,
-    ].includes(status);
+        const statusConfig =
+            getConfig(
+                STATUS_CONFIG,
+                status,
+                UNKNOWN_STATUS
+            );
 
-    const lifecycle =
-        getConfig(LIFECYCLE_CONFIG, status);
+        const StatusIcon =
+            statusConfig.icon;
 
-    const locked =
-        disabled || Boolean(busyAction);
+        const difficulty =
+            getConfig(
+                DIFFICULTY_CONFIG,
+                assignment.difficulty,
+                {
+                    label: "Belgilanmagan",
+                    className: "text-slate-400",
+                }
+            );
 
-    const hasLifecycleAction =
-        lifecycle &&
-        typeof onLifecycleAction === "function";
+        const title =
+            normalizeText(assignment.title) ||
+            "Nomsiz topshiriq";
 
-    return (
-        <div className="space-y-2">
+        const summary =
+            normalizeText(assignment.summary);
 
-            {/* Preview and management navigation */}
+        const topic =
+            getCatalogName(
+                assignment.topic,
+                "Mavzu"
+            );
 
-            <div className="grid grid-cols-2 gap-2">
+        const language =
+            getCatalogName(
+                assignment.language,
+                "Til belgilanmagan"
+            );
 
-                <ActionButton
-                    Icon={Eye}
-
-                    disabled={locked}
-
-                    onClick={
-                        typeof onView === "function"
-                            ? () => onView(assignment)
-                            : undefined
-                    }
-                >
-                    Ko‘rish
-                </ActionButton>
-
-                {isDraft && (
-                    <ActionButton
-                        Icon={Pencil}
-
-                        disabled={locked}
-
-                        onClick={
-                            typeof onEdit === "function"
-                                ? () => onEdit(assignment)
-                                : undefined
-                        }
-                    >
-                        Tahrirlash
-                    </ActionButton>
-                )}
-
-                {canReview && (
-                    <ActionButton
-                        Icon={ClipboardCheck}
-
-                        disabled={locked}
-
-                        onClick={
-                            typeof onOpenReviews === "function"
-                                ? () => onOpenReviews(assignment)
-                                : undefined
-                        }
-                    >
-                        {status === ASSIGNMENT_STATUS.ARCHIVED
-                            ? "Natijalar"
-                            : "Tekshirish"}
-                    </ActionButton>
-                )}
-
-            </div>
-
-
-            {/* Lifecycle mutation */}
-            {/*
-                Parent must open a confirmation dialog
-                before executing publish / close / archive.
-
-                This component never dispatches mutations.
-            */}
-
-            {hasLifecycleAction && (
-                <ActionButton
-                    Icon={lifecycle.Icon}
-
-                    disabled={locked}
-
-                    loading={busyAction === lifecycle.action}
-
-                    onClick={() =>
-                        onLifecycleAction(
-                            lifecycle.action,
-                            assignment
-                        )
-                    }
-
-                    className={`
-                        ${BUTTON_CLASS}
-                        ${lifecycle.style}
-                        w-full
-                    `}
-                >
-                    {lifecycle.label}
-                </ActionButton>
-            )}
-
-        </div>
-    );
-}
-
-
-// =========================================================
-// MAIN MENTOR ASSIGNMENT CARD
-// =========================================================
-
-function MentorAssignmentCard({
-    assignment,
-
-    statistics = null,
-    statisticsLoading = false,
-    statisticsError = null,
-
-    disabled = false,
-    busyAction = null,
-
-    onView,
-    onEdit,
-    onOpenReviews,
-    onLifecycleAction,
-
-    className = "",
-}) {
-    if (!isValidAssignment(assignment)) {
-        return null;
-    }
-
-    const statusConfig =
-        getConfig(
-            STATUS_CONFIG,
-            assignment.status
-        ) || UNKNOWN_STATUS;
-
-    const difficulty =
-        getConfig(
-            DIFFICULTY_CONFIG,
-            assignment.difficulty
-        );
-
-    const language =
-        getCatalogName(assignment.language);
-
-    const topic =
-        getCatalogName(assignment.topic);
-
-    const reward =
-        isCount(assignment.reward_coins)
-            ? numberFormatter.format(
+        const reward =
+            getRewardLabel(
                 assignment.reward_coins
-            )
-            : "—";
+            );
 
-    const summary =
-        getText(assignment.summary);
+        const deadline =
+            getDeadlineInformation(
+                assignment.deadline
+            );
 
-    const isExpired =
-        assignment.is_expired === true ||
-        (
-            typeof assignment.deadline === "string" &&
-            Number.isFinite(
-                Date.parse(assignment.deadline)
-            ) &&
-            Date.parse(assignment.deadline) <= Date.now()
-        );
+        const createdAt =
+            formatDate(assignment.created_at);
 
-    return (
-        <article
-            className={`
-                group relative isolate
+        const audience =
+            getAudienceLabel(assignment);
 
-                flex min-w-0 flex-col
-
-                overflow-hidden rounded-xl border
-
-                border-slate-200 bg-white
-
-                shadow-sm
-
-                transition-colors duration-150
-
-                hover:border-slate-300
-
-                dark:border-[#263244]
-                dark:bg-[#111925]
-                dark:hover:border-[#344256]
-
-                motion-reduce:transition-none
-
-                ${className}
-            `}
-        >
-
-            {/* =============================================
-                STATUS ACCENT
-            ============================================= */}
-
-            <div
-                aria-hidden="true"
-                className={`
-                    h-[2px] shrink-0
-                    ${statusConfig.accent}
-                `}
-            />
+        const AudienceIcon =
+            assignment.audience === "all"
+                ? Globe
+                : Users;
 
 
-            {/* Decorative background */}
+        // =================================================
+        // ACTION STATE
+        // =================================================
 
-            <div
-                aria-hidden="true"
+        const action =
+            getLifecycleAction(status);
+
+        const actionConfig =
+            action
+                ? ACTION_CONFIG[action]
+                : null;
+
+        const ActionIcon =
+            actionConfig?.icon;
+
+        const isBusy =
+            Boolean(pendingAction);
+
+        const isDisabled =
+            disabled ||
+            isBusy ||
+            !slug;
+
+        const canEdit =
+            status === "draft" &&
+            Boolean(slug);
+
+        const canView =
+            Boolean(slug) &&
+            [
+                "published",
+                "closed",
+                "archived",
+            ].includes(status);
+
+        const editRoute =
+            `${editBasePath}/${slug}/edit`;
+
+        const detailRoute =
+            `${detailBasePath}/${slug}`;
+
+
+        // =================================================
+        // RENDER
+        // =================================================
+
+        return (
+            <article
+                aria-busy={isBusy}
+
                 className="
-                    pointer-events-none absolute
+                    group relative isolate
 
-                    -right-12 -top-20 -z-10
+                    flex h-full min-w-0 flex-col
 
-                    h-48 w-48 rounded-full
+                    overflow-hidden rounded-2xl border
 
-                    bg-cyan-500/[0.045] blur-3xl
-                "
-            />
+                    border-slate-200/90
+                    bg-white/95
 
+                    p-3.5 shadow-sm
 
-            {/* =============================================
-                CARD CONTENT
-            ============================================= */}
+                    transition-colors
 
-            <div className="flex flex-1 flex-col gap-3 p-3.5">
+                    hover:border-cyan-300/70
 
-                {/* Mission header */}
+                    sm:p-4
 
-                <div className="flex min-w-0 items-center gap-3">
+                    dark:border-white/[0.08]
+                    dark:bg-[#101720]/95
+                    dark:hover:border-cyan-400/20
 
-                    <div
-                        className="
-                            flex h-11 w-11
-
-                            shrink-0 items-center
-                            justify-center
-
-                            rounded-lg border
-
-                            border-cyan-200
-                            bg-cyan-50
-                            text-cyan-700
-
-                            dark:border-cyan-500/15
-                            dark:bg-cyan-500/[0.07]
-                            dark:text-cyan-400
-                        "
-                    >
-                        <Code2
-                            size={24}
-                            strokeWidth={1.7}
-                            aria-hidden="true"
-                        />
-                    </div>
-
-                    <div className="min-w-0 flex-1">
-
-                        <p
-                            className="
-                                font-mono text-[9px]
-
-                                tracking-widest
-
-                                text-cyan-700
-                                dark:text-cyan-400
-                            "
-                        >
-                            MISSION
-                            {isCount(assignment.id)
-                                ? ` #${String(assignment.id).padStart(3, "0")}`
-                                : ""}
-                        </p>
-
-                        <h3
-                            title={assignment.title}
-                            className="
-                                mt-1 line-clamp-2
-
-                                break-words
-
-                                text-sm font-bold
-
-                                leading-snug
-
-                                text-slate-950
-                                dark:text-white
-                            "
-                        >
-                            {assignment.title}
-                        </h3>
-
-                    </div>
-
-                    {typeof onView === "function" && (
-                        <button
-                            type="button"
-
-                            disabled={disabled || Boolean(busyAction)}
-
-                            aria-label={`${assignment.title} topshirig‘ini ochish`}
-
-                            onClick={() => onView(assignment)}
-
-                            className="
-                                flex h-8 w-8 shrink-0
-
-                                items-center justify-center
-
-                                rounded-md
-
-                                text-slate-400
-
-                                enabled:hover:bg-cyan-50
-                                enabled:hover:text-cyan-600
-
-                                dark:enabled:hover:bg-cyan-500/10
-                                dark:enabled:hover:text-cyan-400
-
-                                disabled:opacity-40
-
-                                focus-visible:outline-none
-                                focus-visible:ring-2
-                                focus-visible:ring-cyan-500
-                            "
-                        >
-                            <ArrowUpRight size={17} />
-                        </button>
-                    )}
-
-                </div>
-
-
-                {/* Assignment status and reward */}
-
-                <div className="flex flex-wrap items-center justify-between gap-2">
-
-                    <StatusBadge
-                        assignment={assignment}
-                        config={statusConfig}
-                    />
-
-                    <MetaItem
-                        Icon={Coins}
-
-                        className="
-                            font-semibold
-                            text-amber-700 dark:text-amber-400
-                        "
-                    >
-                        {reward} FC
-                    </MetaItem>
-
-                </div>
-
-
-                {/* Summary */}
-
-                {summary && (
-                    <p
-                        className="
-                            line-clamp-2 break-words
-
-                            text-xs leading-relaxed
-
-                            text-slate-500
-                            dark:text-slate-400
-                        "
-                    >
-                        {summary}
-                    </p>
-                )}
-
-
-                {/* Language, topic, difficulty */}
-
-                <div className="flex flex-wrap gap-x-3 gap-y-1.5">
-
-                    {language && (
-                        <MetaItem
-                            Icon={Code2}
-
-                            className="
-                                text-cyan-700
-                                dark:text-cyan-400
-                            "
-                        >
-                            {language}
-                        </MetaItem>
-                    )}
-
-                    {topic && (
-                        <MetaItem Icon={BookOpen}>
-                            {topic}
-                        </MetaItem>
-                    )}
-
-                    {difficulty && (
-                        <MetaItem
-                            Icon={Gauge}
-                            className={difficulty.style}
-                        >
-                            {getText(
-                                assignment.difficulty_display
-                            ) || difficulty.label}
-                        </MetaItem>
-                    )}
-
-                </div>
-
-
-                {/* =========================================
-                    REAL SERVER STATISTICS
-                ========================================= */}
-
-                <div className="mt-auto">
-
-                    <AssignmentStatistics
-                        statistics={statistics}
-                        loading={statisticsLoading}
-                        error={statisticsError}
-                    />
-
-                </div>
-
-
-                {/* =========================================
-                    ASSIGNMENT RULES
-                ========================================= */}
-
-                <div
-                    className="
-                        flex flex-col gap-2
-
-                        border-t border-slate-200
-
-                        pt-3
-
-                        dark:border-[#263244]
-                    "
-                >
-
-                    <MetaItem Icon={Users}>
-                        {getAudienceLabel(assignment)}
-                    </MetaItem>
-
-                    <MetaItem Icon={ClipboardCheck}>
-                        {getAttemptLimit(assignment)}
-                    </MetaItem>
-
-                    <MetaItem
-                        Icon={Clock3}
-
-                        className={
-                            isExpired
-                                ? "text-red-600 dark:text-red-400"
-                                : ""
-                        }
-                    >
-                        {isExpired && "Muddati tugagan · "}
-
-                        {formatDeadline(
-                            assignment.deadline
-                        )}
-                    </MetaItem>
-
-                </div>
-
-            </div>
-
-
-            {/* =============================================
-                MENTOR MANAGEMENT CONTROLS
-            ============================================= */}
-
-            <footer
-                className="
-                    shrink-0
-
-                    border-t border-slate-200
-
-                    bg-slate-50/70
-
-                    p-3
-
-                    dark:border-[#263244]
-                    dark:bg-[#101925]
+                    motion-reduce:transition-none
                 "
             >
 
-                <ManagementActions
-                    assignment={assignment}
+                {/* STATUS ACCENT */}
 
-                    disabled={disabled}
-                    busyAction={busyAction}
+                <div
+                    aria-hidden="true"
 
-                    onView={onView}
-                    onEdit={onEdit}
-                    onOpenReviews={onOpenReviews}
+                    className={`
+                        pointer-events-none
+                        absolute inset-x-0 top-0 h-px
 
-                    onLifecycleAction={onLifecycleAction}
+                        bg-gradient-to-r
+                        ${statusConfig.accentClass}
+                        via-transparent to-transparent
+                    `}
                 />
 
-            </footer>
 
-        </article>
-    );
-}
+                {/* HEADER */}
+
+                <div
+                    className="
+                        flex flex-wrap items-start
+                        justify-between gap-2
+                    "
+                >
+
+                    <div
+                        className="
+                            flex min-w-0 items-center gap-2
+                        "
+                    >
+
+                        <div
+                            className="
+                                flex h-10 w-10 shrink-0
+                                items-center justify-center
+
+                                rounded-xl
+
+                                bg-cyan-50 text-cyan-700
+
+                                dark:bg-cyan-400/10
+                                dark:text-cyan-300
+                            "
+                        >
+                            <GraduationCap
+                                size={21}
+                                strokeWidth={1.8}
+                            />
+                        </div>
+
+                        <div className="min-w-0">
+
+                            <p
+                                className="
+                                    font-mono text-[9px]
+                                    font-bold tracking-wider
+
+                                    text-cyan-700
+                                    dark:text-cyan-400
+                                "
+                            >
+                                CODE LAB
+                            </p>
+
+                            <p
+                                className="
+                                    mt-1 break-words
+                                    text-[11px] font-semibold
+
+                                    text-slate-600
+                                    dark:text-slate-400
+                                "
+                            >
+                                {topic}
+                            </p>
+
+                        </div>
+
+                    </div>
 
 
-// =========================================================
-// DEFAULT EXPORT
-// =========================================================
+                    {/* STATUS BADGE */}
 
-export default memo(MentorAssignmentCard);
+                    <span
+                        className={`
+                            inline-flex shrink-0
+                            items-center gap-1.5
+
+                            rounded-lg border
+                            px-2 py-1.5
+
+                            text-[10px] font-semibold
+
+                            ${statusConfig.badgeClass}
+                        `}
+                    >
+
+                        <span
+                            className={`
+                                h-1.5 w-1.5 rounded-full
+                                ${statusConfig.dotClass}
+                            `}
+                        />
+
+                        {statusConfig.label}
+
+                    </span>
+
+                </div>
+
+
+                {/* ASSIGNMENT TITLE */}
+
+                <h3
+                    title={title}
+
+                    className="
+                        mt-4 line-clamp-2 break-words
+
+                        text-base font-bold leading-snug
+
+                        text-slate-900
+
+                        sm:text-lg
+
+                        dark:text-slate-100
+                    "
+                >
+                    {title}
+                </h3>
+
+
+                {/* ASSIGNMENT SUMMARY */}
+
+                <p
+                    className="
+                        mt-2 min-h-[40px]
+
+                        line-clamp-2 break-words
+
+                        text-xs leading-relaxed
+
+                        text-slate-500
+                        dark:text-slate-400
+                    "
+                >
+                    {
+                        summary ||
+                        "Qisqa tavsif kiritilmagan."
+                    }
+                </p>
+
+
+                {/* TAGS */}
+
+                <div
+                    className="
+                        mt-3 flex flex-wrap
+                        items-center gap-2
+                    "
+                >
+
+                    <span
+                        className="
+                            inline-flex items-center gap-1.5
+
+                            rounded-md border
+                            border-slate-200
+
+                            bg-slate-50
+
+                            px-2 py-1
+
+                            text-[10px] font-semibold
+
+                            text-slate-600
+
+                            dark:border-white/[0.08]
+                            dark:bg-white/[0.03]
+                            dark:text-slate-300
+                        "
+                    >
+                        <Code2 size={13}/>
+
+                        {language}
+                    </span>
+
+                    <span
+                        className={`
+                            text-[10px] font-semibold
+                            ${difficulty.className}
+                        `}
+                    >
+                        {difficulty.label}
+                    </span>
+
+                </div>
+
+
+                {/* METADATA */}
+
+                <div
+                    className="
+                        mt-4 grid grid-cols-2 gap-2
+                    "
+                >
+
+                    <MetaItem
+                        icon={Coins}
+
+                        label="Maksimal mukofot"
+
+                        value={`${reward} FCoin`}
+
+                        valueClass="
+                            text-amber-600
+                            dark:text-amber-400
+                        "
+                    />
+
+                    <MetaItem
+                        icon={CalendarClock}
+
+                        label="Topshirish muddati"
+
+                        value={deadline.label}
+
+                        valueClass={
+                            deadline.expired
+                                ? "text-rose-600 dark:text-rose-400"
+                                : ""
+                        }
+                    />
+
+                </div>
+
+
+                {/* AUDIENCE */}
+
+                <div
+                    className="
+                        mt-3 flex min-w-0
+                        items-center gap-2
+
+                        text-[11px]
+
+                        text-slate-500
+                        dark:text-slate-400
+                    "
+                >
+
+                    <AudienceIcon
+                        size={15}
+                        className="shrink-0 text-violet-500"
+                    />
+
+                    <span className="break-words">
+                        {audience}
+                    </span>
+
+                </div>
+
+
+                {/* CREATION DATE */}
+
+                {
+                    createdAt && (
+                        <div
+                            className="
+                                mt-2 flex items-start gap-2
+
+                                text-[10px]
+                                text-slate-400
+                            "
+                        >
+
+                            <Clock3
+                                size={14}
+                                className="shrink-0"
+                            />
+
+                            <span>
+                                Yaratilgan: {createdAt}
+                            </span>
+
+                        </div>
+                    )
+                }
+
+
+                {/* PUSH FOOTER TO THE BOTTOM */}
+
+                <div className="flex-1"/>
+
+
+                {/* ACTION BAR */}
+
+                <div
+                    className="
+                        mt-4 flex flex-wrap
+                        items-center justify-between gap-2
+
+                        border-t border-slate-200
+                        pt-3
+
+                        dark:border-white/[0.08]
+                    "
+                >
+
+                    {
+                        canEdit && (
+                            isDisabled
+                                ? (
+                                    <span
+                                        aria-disabled="true"
+
+                                        className={`
+                                            ${SECONDARY_BUTTON_CLASS}
+                                            cursor-not-allowed opacity-50
+                                        `}
+                                    >
+                                        <FilePenLine size={15}/>
+
+                                        Tahrirlash
+                                    </span>
+                                )
+                                : (
+                                    <Link
+                                        to={editRoute}
+
+                                        className={
+                                            SECONDARY_BUTTON_CLASS
+                                        }
+                                    >
+                                        <FilePenLine size={15}/>
+
+                                        Tahrirlash
+                                    </Link>
+                                )
+                        )
+                    }
+
+                    {
+                        canView && (
+                            isDisabled
+                                ? (
+                                    <span
+                                        aria-disabled="true"
+
+                                        className={`
+                                            ${SECONDARY_BUTTON_CLASS}
+                                            cursor-not-allowed opacity-50
+                                        `}
+                                    >
+                                        <Eye size={15}/>
+
+                                        Ko‘rish
+                                    </span>
+                                )
+                                : (
+                                    <Link
+                                        to={detailRoute}
+
+                                        className={
+                                            SECONDARY_BUTTON_CLASS
+                                        }
+                                    >
+                                        <Eye size={15}/>
+
+                                        Ko‘rish
+
+                                        <ArrowUpRight size={13}/>
+                                    </Link>
+                                )
+                        )
+                    }
+
+
+                    {/* LIFECYCLE ACTION */}
+
+                    {
+                        actionConfig &&
+                        ActionIcon && (
+                            <button
+                                type="button"
+
+                                disabled={
+                                    isDisabled ||
+                                    typeof onAction !== "function"
+                                }
+
+                                onClick={() =>
+                                    onAction?.(
+                                        assignment,
+                                        action
+                                    )
+                                }
+
+                                className={`
+                                    ${BUTTON_CLASS}
+                                    ${actionConfig.className}
+                                `}
+                            >
+
+                                {
+                                    isBusy
+                                        ? (
+                                            <Loader2
+                                                size={15}
+
+                                                className="
+                                                    animate-spin
+                                                    motion-reduce:animate-none
+                                                "
+                                            />
+                                        )
+                                        : (
+                                            <ActionIcon size={15}/>
+                                        )
+                                }
+
+                                {
+                                    isBusy
+                                        ? actionConfig.loadingLabel
+                                        : actionConfig.label
+                                }
+
+                            </button>
+                        )
+                    }
+
+
+                    {/* ARCHIVED STATUS */}
+
+                    {
+                        status === "archived" && (
+                            <span
+                                className="
+                                    inline-flex items-center gap-1.5
+
+                                    text-[10px] font-medium
+
+                                    text-violet-600
+                                    dark:text-violet-400
+                                "
+                            >
+                                <StatusIcon size={14}/>
+
+                                Tarixda saqlangan
+                            </span>
+                        )
+                    }
+
+                </div>
+
+            </article>
+        );
+    }
+);
+
+
+export default MentorAssignmentCard;
