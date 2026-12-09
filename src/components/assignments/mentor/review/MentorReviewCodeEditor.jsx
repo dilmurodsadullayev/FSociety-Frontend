@@ -1,10 +1,10 @@
-
 // src/components/assignments/mentor/review/MentorReviewCodeEditor.jsx
 
 import React, {
     memo,
     useContext,
     useEffect,
+    useMemo,
     useRef,
     useState,
 } from "react";
@@ -12,6 +12,8 @@ import React, {
 import {
     AlertCircle,
     Check,
+    ChevronDown,
+    ChevronUp,
     Copy,
     FileCode2,
     LockKeyhole,
@@ -23,9 +25,7 @@ import {
     WrapText,
 } from "lucide-react";
 
-import {
-    ThemeContext,
-} from "../../../../context/ThemeContext";
+import { ThemeContext } from "../../../../context/ThemeContext";
 
 import AssignmentService
     from "../../../../services/assignments/assignmentsApi";
@@ -38,7 +38,7 @@ import {
 } from "../../detail/AssignmentCodePreview";
 
 // =========================================================
-// FSOCIETY — MENTOR REVIEW CODE EDITOR
+// FSOCIETY — ADAPTIVE MENTOR CODE EDITOR
 // =========================================================
 
 const DEFAULT_SETTINGS = Object.freeze({
@@ -52,11 +52,19 @@ const DEFAULT_SETTINGS = Object.freeze({
 const MIN_FONT_SIZE = 11;
 const MAX_FONT_SIZE = 20;
 
+const MIN_EDITOR_HEIGHT = 112;
+const MAX_EDITOR_HEIGHT = 520;
+const EXPANDED_EDITOR_HEIGHT = 680;
+
+// =========================================================
+// SHARED STYLES
+// =========================================================
+
 const PANEL_CLASS = `
-    relative flex min-w-0 flex-col
-    overflow-hidden rounded-2xl border
-    border-slate-200 bg-white shadow-sm
-    dark:border-white/[0.08]
+    relative flex w-full min-w-0 flex-col
+    overflow-hidden rounded-xl border shadow-sm
+    border-slate-200 bg-white
+    dark:border-white/[0.09]
     dark:bg-[#0b111b]
 `;
 
@@ -64,36 +72,43 @@ const TOOLBAR_CLASS = `
     flex min-w-0 flex-wrap items-center
     justify-between gap-2
     border-b border-slate-200
-    bg-slate-50 px-3 py-2
+    bg-slate-50 px-2.5 py-2
     dark:border-white/[0.07]
     dark:bg-[#151d2b]
+    sm:px-3
 `;
 
 const BUTTON_CLASS = `
-    inline-flex h-8 min-w-8 shrink-0
+    inline-flex h-9 min-w-9 shrink-0
     items-center justify-center gap-1.5
-    rounded-lg border px-2
-    border-slate-200 bg-white
+    rounded-md border px-2
+    border-transparent
     text-xs font-medium text-slate-600
-    hover:border-violet-400
-    hover:text-violet-700
-    dark:border-white/[0.08]
-    dark:bg-white/[0.035]
+    hover:border-slate-200
+    hover:bg-white hover:text-violet-700
     dark:text-slate-400
+    dark:hover:border-white/10
+    dark:hover:bg-white/[0.05]
     dark:hover:text-violet-300
-    outline-none transition-colors
+    focus-visible:outline-none
     focus-visible:ring-2
     focus-visible:ring-violet-500
     disabled:cursor-not-allowed
     disabled:opacity-40
+    transition-colors
     motion-reduce:transition-none
 `;
 
 const ACTIVE_BUTTON_CLASS = `
-    !border-violet-400/40
+    !border-violet-400/30
     !bg-violet-500/10
     !text-violet-700
     dark:!text-violet-300
+`;
+
+const SEPARATOR_CLASS = `
+    mx-0.5 h-5 w-px shrink-0
+    bg-slate-200 dark:bg-white/10
 `;
 
 // =========================================================
@@ -129,15 +144,136 @@ const getAssignmentLanguage = (language) => {
 };
 
 // =========================================================
-// ASSIGNMENT LANGUAGE
+// ADAPTIVE EDITOR HEIGHT
 // =========================================================
-//
-// SubmissionAssignmentSerializer does not currently
-// expose the programming language.
-//
-// Use the existing assignment detail API when needed.
-// Never guess the language from submitted source code.
-//
+
+const getAdaptiveEditorHeight = ({
+    source,
+    fontSize,
+    wordWrap,
+    expanded,
+    containerWidth,
+}) => {
+    const lineHeight = Math.ceil(fontSize * 1.65);
+
+    const maxHeight = expanded
+        ? EXPANDED_EDITOR_HEIGHT
+        : MAX_EDITOR_HEIGHT;
+
+    if (expanded) {
+        return EXPANDED_EDITOR_HEIGHT;
+    }
+
+    const lines = source.split(/\r\n|\r|\n/);
+
+    let visibleLines = lines.length;
+
+    // Estimate wrapped visual lines using the available
+    // editor width. Monaco remains responsible for scrolling.
+
+    if (wordWrap && containerWidth > 0) {
+        const availableWidth = Math.max(
+            80,
+            containerWidth - 90
+        );
+
+        const charactersPerLine = Math.max(
+            10,
+            Math.floor(availableWidth / (fontSize * 0.65))
+        );
+
+        visibleLines = 0;
+
+        for (const line of lines) {
+            const estimatedLength = line
+                .replace(/\t/g, "    ")
+                .length;
+
+            visibleLines += Math.max(
+                1,
+                Math.ceil(
+                    estimatedLength / charactersPerLine
+                )
+            );
+
+            if (visibleLines * lineHeight >= maxHeight) {
+                break;
+            }
+        }
+    }
+
+    const estimatedHeight =
+        Math.max(1, visibleLines) * lineHeight + 40;
+
+    return Math.min(
+        maxHeight,
+        Math.max(
+            MIN_EDITOR_HEIGHT,
+            estimatedHeight
+        )
+    );
+};
+
+// =========================================================
+// RESPONSIVE CONTAINER WIDTH
+// =========================================================
+
+function useEditorContainerWidth(containerRef) {
+    const [width, setWidth] = useState(0);
+
+    useEffect(() => {
+        const element = containerRef.current;
+
+        if (!element) {
+            return undefined;
+        }
+
+        const updateWidth = () => {
+            const nextWidth = Math.floor(
+                element.getBoundingClientRect().width
+            );
+
+            if (nextWidth > 0) {
+                setWidth((previous) =>
+                    previous === nextWidth
+                        ? previous
+                        : nextWidth
+                );
+            }
+        };
+
+        updateWidth();
+
+        if (typeof ResizeObserver === "undefined") {
+            window.addEventListener(
+                "resize",
+                updateWidth
+            );
+
+            return () => {
+                window.removeEventListener(
+                    "resize",
+                    updateWidth
+                );
+            };
+        }
+
+        const observer = new ResizeObserver(
+            updateWidth
+        );
+
+        observer.observe(element);
+
+        return () => {
+            observer.disconnect();
+        };
+    }, [containerRef]);
+
+    return width;
+}
+
+// =========================================================
+// ASSIGNMENT LANGUAGE
 // =========================================================
 
 function useReviewLanguage(assignment) {
@@ -170,15 +306,15 @@ function useReviewLanguage(assignment) {
         }
 
         const controller = new AbortController();
-
         let active = true;
 
         const fetchLanguage = async () => {
             try {
-                const data = await AssignmentService.getAssignment(
-                    slug,
-                    { signal: controller.signal }
-                );
+                const data =
+                    await AssignmentService.getAssignment(
+                        slug,
+                        { signal: controller.signal }
+                    );
 
                 if (!active || controller.signal.aborted) {
                     return;
@@ -194,16 +330,14 @@ function useReviewLanguage(assignment) {
                     );
                 }
 
-                const language = getAssignmentLanguage(
-                    data.language
-                );
+                const language =
+                    getAssignmentLanguage(data.language);
 
                 setResult({
                     key: requestKey,
                     language: language || "plaintext",
                     unavailable: !language,
                 });
-
             } catch {
                 if (!active || controller.signal.aborted) {
                     return;
@@ -223,7 +357,6 @@ function useReviewLanguage(assignment) {
             active = false;
             controller.abort();
         };
-
     }, [
         assignmentId,
         slug,
@@ -240,7 +373,9 @@ function useReviewLanguage(assignment) {
 
     return {
         info: getPreviewLanguageInfo(language),
+
         loading: shouldFetch && !matches,
+
         unavailable:
             !directLanguage &&
             (
@@ -291,6 +426,309 @@ const ToolbarButton = memo(function ToolbarButton({
 });
 
 // =========================================================
+// FILE IDENTITY
+// =========================================================
+
+const EditorFileIdentity = memo(function EditorFileIdentity({
+    filename,
+    attemptNumber,
+}) {
+    return (
+        <div
+            className="
+                flex min-w-0 flex-1
+                items-center gap-2
+            "
+        >
+            <div
+                className="
+                    flex h-8 w-8 shrink-0
+                    items-center justify-center
+                    rounded-lg
+                    bg-violet-500/10
+                    text-violet-600
+                    dark:text-violet-400
+                "
+            >
+                <FileCode2
+                    size={17}
+                    strokeWidth={1.8}
+                    aria-hidden="true"
+                />
+            </div>
+
+            <div className="min-w-0">
+                <p
+                    title={filename}
+                    className="
+                        truncate font-mono text-xs
+                        font-semibold
+                        text-slate-800
+                        dark:text-slate-200
+                    "
+                >
+                    {filename}
+                </p>
+
+                <p
+                    className="
+                        mt-0.5 text-[10px]
+                        text-slate-500
+                        dark:text-slate-400
+                    "
+                >
+                    {attemptNumber ?? "—"}-urinish
+                </p>
+            </div>
+        </div>
+    );
+});
+
+// =========================================================
+// EDITOR TOOLBAR
+// =========================================================
+
+const EditorToolbar = memo(function EditorToolbar({
+    filename,
+    attemptNumber,
+    settings,
+    copied,
+    expanded,
+    fullscreen,
+    fullscreenSupported,
+    hasSource,
+    onChangeFontSize,
+    onToggleSetting,
+    onCopy,
+    onToggleExpanded,
+    onToggleFullscreen,
+}) {
+    return (
+        <div className={TOOLBAR_CLASS}>
+            <EditorFileIdentity
+                filename={filename}
+                attemptNumber={attemptNumber}
+            />
+
+            <div
+                role="group"
+                aria-label="Muharrir sozlamalari"
+                className="
+                    flex w-full min-w-0 flex-wrap
+                    items-center gap-0.5
+                    border-t border-slate-200/70 pt-1.5
+                    dark:border-white/[0.06]
+                    sm:w-auto sm:border-0 sm:pt-0
+                "
+            >
+                {/* FONT SIZE */}
+
+                <div
+                    className="
+                        flex items-center rounded-lg
+                        border border-slate-200/90
+                        bg-white
+                        dark:border-white/[0.07]
+                        dark:bg-black/10
+                    "
+                >
+                    <ToolbarButton
+                        icon={Minus}
+                        label="Shriftni kichraytirish"
+                        disabled={
+                            settings.fontSize <= MIN_FONT_SIZE
+                        }
+                        onClick={() => onChangeFontSize(-1)}
+                    />
+
+                    <span
+                        className="
+                            min-w-[32px] text-center
+                            font-mono text-[11px]
+                            font-medium tabular-nums
+                            text-slate-600
+                            dark:text-slate-300
+                        "
+                    >
+                        {settings.fontSize}px
+                    </span>
+
+                    <ToolbarButton
+                        icon={Plus}
+                        label="Shriftni kattalashtirish"
+                        disabled={
+                            settings.fontSize >= MAX_FONT_SIZE
+                        }
+                        onClick={() => onChangeFontSize(1)}
+                    />
+                </div>
+
+                <span
+                    aria-hidden="true"
+                    className={SEPARATOR_CLASS}
+                />
+
+                {/* EDITOR SETTINGS */}
+
+                <ToolbarButton
+                    icon={WrapText}
+                    label="Uzun qatorlarni o‘rash"
+                    active={settings.wordWrap}
+                    onClick={() => onToggleSetting("wordWrap")}
+                />
+
+                <ToolbarButton
+                    icon={Map}
+                    label="Minimap"
+                    active={settings.minimap}
+                    onClick={() => onToggleSetting("minimap")}
+                />
+
+                <span
+                    aria-hidden="true"
+                    className={SEPARATOR_CLASS}
+                />
+
+                {/* COPY */}
+
+                <ToolbarButton
+                    icon={copied ? Check : Copy}
+                    label={
+                        copied
+                            ? "Kod nusxalandi"
+                            : "Kodni nusxalash"
+                    }
+                    active={copied}
+                    disabled={!hasSource}
+                    onClick={onCopy}
+                />
+
+                {/* ADAPTIVE HEIGHT CONTROL */}
+
+                {!fullscreen && (
+                    <ToolbarButton
+                        icon={
+                            expanded
+                                ? ChevronUp
+                                : ChevronDown
+                        }
+                        label={
+                            expanded
+                                ? "Avtomatik balandlikka qaytish"
+                                : "Muharrirni kengaytirish"
+                        }
+                        active={expanded}
+                        onClick={onToggleExpanded}
+                    />
+                )}
+
+                {/* FULLSCREEN */}
+
+                {fullscreenSupported && (
+                    <ToolbarButton
+                        icon={
+                            fullscreen
+                                ? Minimize
+                                : Maximize
+                        }
+                        label={
+                            fullscreen
+                                ? "To‘liq ekrandan chiqish"
+                                : "To‘liq ekranda ochish"
+                        }
+                        active={fullscreen}
+                        onClick={onToggleFullscreen}
+                    />
+                )}
+            </div>
+        </div>
+    );
+});
+
+// =========================================================
+// EDITOR STATUS BAR
+// =========================================================
+
+const EditorStatusBar = memo(function EditorStatusBar({
+    languageInfo,
+    languageLoading,
+    lineCount,
+    characterCount,
+    cursor,
+}) {
+    return (
+        <div
+            className="
+                flex min-w-0 shrink-0 flex-wrap
+                items-center justify-between
+                gap-x-3 gap-y-1.5
+                border-t border-slate-200
+                bg-slate-50 px-3 py-2
+                text-[11px] font-medium
+                text-slate-500
+                dark:border-white/[0.07]
+                dark:bg-[#151d2b]
+                dark:text-slate-400
+            "
+        >
+            <div
+                className="
+                    flex min-w-0 flex-wrap
+                    items-center gap-x-2.5 gap-y-1
+                "
+            >
+                <span
+                    className="
+                        font-semibold
+                        text-violet-600
+                        dark:text-violet-400
+                    "
+                >
+                    {languageLoading
+                        ? "Til aniqlanmoqda..."
+                        : languageInfo?.label || "Plain text"}
+                </span>
+
+                <span className="tabular-nums">
+                    {lineCount} qator
+                </span>
+
+                <span className="tabular-nums">
+                    {characterCount} belgi
+                </span>
+            </div>
+
+            <div
+                className="
+                    flex flex-wrap items-center
+                    gap-x-3 gap-y-1
+                "
+            >
+                <span className="font-mono tabular-nums">
+                    Ln {cursor.lineNumber}, Col {cursor.column}
+                </span>
+
+                <span
+                    title="O‘zgarmas kod nusxasi. Faqat o‘qish rejimi."
+                    className="
+                        inline-flex items-center gap-1
+                        text-emerald-700
+                        dark:text-emerald-400
+                    "
+                >
+                    <LockKeyhole
+                        size={12}
+                        aria-hidden="true"
+                    />
+
+                    Read only
+                </span>
+            </div>
+        </div>
+    );
+});
+
+// =========================================================
 // EDITOR CONTENT
 // =========================================================
 
@@ -302,7 +740,6 @@ function MentorReviewEditorContent({
     onCursorChange,
 }) {
     const theme = useContext(ThemeContext);
-
     const isDarkMode = theme?.isDark ?? true;
 
     const containerRef = useRef(null);
@@ -318,23 +755,36 @@ function MentorReviewEditorContent({
         column: 1,
     });
 
+    const [expanded, setExpanded] = useState(false);
     const [fullscreen, setFullscreen] = useState(false);
     const [copied, setCopied] = useState(false);
     const [actionError, setActionError] = useState("");
+
+    // =====================================================
+    // SOURCE CODE METADATA
+    // =====================================================
 
     const sourceCode =
         typeof attempt?.source_code === "string"
             ? attempt.source_code
             : "";
 
-    const lineCount = getValidCount(
-        attempt?.line_count,
-        getSourceLineCount(sourceCode)
+    const lineCount = useMemo(
+        () =>
+            getValidCount(
+                attempt?.line_count,
+                getSourceLineCount(sourceCode)
+            ),
+        [attempt?.line_count, sourceCode]
     );
 
-    const characterCount = getValidCount(
-        attempt?.character_count,
-        getCharacterCount(sourceCode)
+    const characterCount = useMemo(
+        () =>
+            getValidCount(
+                attempt?.character_count,
+                getCharacterCount(sourceCode)
+            ),
+        [attempt?.character_count, sourceCode]
     );
 
     const filename =
@@ -343,6 +793,32 @@ function MentorReviewEditorContent({
     const fullscreenSupported =
         typeof document !== "undefined" &&
         document.fullscreenEnabled === true;
+
+    // =====================================================
+    // ADAPTIVE SIZE
+    // =====================================================
+
+    const containerWidth = useEditorContainerWidth(
+        containerRef
+    );
+
+    const editorHeight = useMemo(
+        () =>
+            getAdaptiveEditorHeight({
+                source: sourceCode,
+                fontSize: settings.fontSize,
+                wordWrap: settings.wordWrap,
+                expanded,
+                containerWidth,
+            }),
+        [
+            sourceCode,
+            settings.fontSize,
+            settings.wordWrap,
+            expanded,
+            containerWidth,
+        ]
+    );
 
     // =====================================================
     // LIFECYCLE
@@ -404,10 +880,18 @@ function MentorReviewEditorContent({
     };
 
     const toggleSetting = (name) => {
+        if (!["wordWrap", "minimap"].includes(name)) {
+            return;
+        }
+
         setSettings((previous) => ({
             ...previous,
             [name]: !previous[name],
         }));
+    };
+
+    const toggleExpanded = () => {
+        setExpanded((previous) => !previous);
     };
 
     // =====================================================
@@ -439,7 +923,6 @@ function MentorReviewEditorContent({
             copyTimerRef.current = setTimeout(() => {
                 setCopied(false);
             }, 1800);
-
         } catch {
             if (mountedRef.current) {
                 setActionError(
@@ -471,7 +954,6 @@ function MentorReviewEditorContent({
             }
 
             await containerRef.current.requestFullscreen();
-
         } catch {
             if (mountedRef.current) {
                 setActionError(
@@ -527,181 +1009,21 @@ function MentorReviewEditorContent({
                     : ""}
             `}
         >
-
-            {/* EDITOR TOOLBAR */}
-
-            <div className={TOOLBAR_CLASS}>
-                <div className="flex min-w-0 items-center gap-2">
-
-                    <div
-                        className="
-                            flex h-9 w-9 shrink-0
-                            items-center justify-center
-                            rounded-xl bg-violet-500/10
-                            text-violet-600
-                            dark:text-violet-400
-                        "
-                    >
-                        <FileCode2 size={19} />
-                    </div>
-
-                    <div className="min-w-0">
-                        <p
-                            title={filename}
-                            className="
-                                truncate font-mono text-xs
-                                font-semibold text-slate-800
-                                dark:text-slate-200
-                            "
-                        >
-                            {filename}
-                        </p>
-
-                        <p
-                            className="
-                                mt-0.5 text-[10px]
-                                text-slate-500
-                                dark:text-slate-400
-                            "
-                        >
-                            {attempt.attempt_number ?? "—"}-urinish
-                        </p>
-                    </div>
-                </div>
-
-                {/* EDITOR ACTIONS */}
-
-                <div
-                    role="group"
-                    aria-label="Muharrir sozlamalari"
-                    className="flex flex-wrap items-center gap-1.5"
-                >
-                    {/* FONT SIZE */}
-
-                    <ToolbarButton
-                        icon={Minus}
-                        label="Shriftni kichraytirish"
-                        disabled={
-                            settings.fontSize <= MIN_FONT_SIZE
-                        }
-                        onClick={() => changeFontSize(-1)}
-                    />
-
-                    <span
-                        className="
-                            min-w-[30px] text-center
-                            font-mono text-[11px]
-                            text-slate-600 dark:text-slate-300
-                        "
-                    >
-                        {settings.fontSize}px
-                    </span>
-
-                    <ToolbarButton
-                        icon={Plus}
-                        label="Shriftni kattalashtirish"
-                        disabled={
-                            settings.fontSize >= MAX_FONT_SIZE
-                        }
-                        onClick={() => changeFontSize(1)}
-                    />
-
-                    <span
-                        aria-hidden="true"
-                        className="
-                            mx-1 h-5 w-px
-                            bg-slate-200 dark:bg-white/10
-                        "
-                    />
-
-                    {/* WORD WRAP */}
-
-                    <ToolbarButton
-                        icon={WrapText}
-                        label="Uzun qatorlarni o‘rash"
-                        active={settings.wordWrap}
-                        onClick={() => toggleSetting("wordWrap")}
-                    />
-
-                    {/* MINIMAP */}
-
-                    <ToolbarButton
-                        icon={Map}
-                        label="Minimap"
-                        active={settings.minimap}
-                        onClick={() => toggleSetting("minimap")}
-                    />
-
-                    {/* COPY */}
-
-                    <ToolbarButton
-                        icon={copied ? Check : Copy}
-                        label={
-                            copied
-                                ? "Kod nusxalandi"
-                                : "Kodni nusxalash"
-                        }
-                        active={copied}
-                        disabled={!sourceCode}
-                        onClick={handleCopy}
-                    />
-
-                    {/* FULLSCREEN */}
-
-                    {fullscreenSupported && (
-                        <ToolbarButton
-                            icon={
-                                fullscreen
-                                    ? Minimize
-                                    : Maximize
-                            }
-                            label={
-                                fullscreen
-                                    ? "To‘liq ekrandan chiqish"
-                                    : "To‘liq ekranda ochish"
-                            }
-                            onClick={handleFullscreen}
-                        />
-                    )}
-                </div>
-            </div>
-
-            {/* READ-ONLY NOTICE */}
-
-            <div
-                className="
-                    flex flex-wrap items-center
-                    justify-between gap-2
-                    border-b border-slate-200
-                    bg-violet-500/[0.035]
-                    px-3 py-2
-                    dark:border-white/[0.06]
-                "
-            >
-                <span
-                    className="
-                        inline-flex items-center gap-1.5
-                        text-[11px] font-medium
-                        text-violet-700 dark:text-violet-300
-                    "
-                >
-                    <LockKeyhole
-                        size={13}
-                        aria-hidden="true"
-                    />
-
-                    O‘zgarmas kod nusxasi
-                </span>
-
-                <span
-                    className="
-                        text-[10px] text-slate-500
-                        dark:text-slate-400
-                    "
-                >
-                    Faqat o‘qish rejimi
-                </span>
-            </div>
+            <EditorToolbar
+                filename={filename}
+                attemptNumber={attempt.attempt_number}
+                settings={settings}
+                copied={copied}
+                expanded={expanded}
+                fullscreen={fullscreen}
+                fullscreenSupported={fullscreenSupported}
+                hasSource={Boolean(sourceCode)}
+                onChangeFontSize={changeFontSize}
+                onToggleSetting={toggleSetting}
+                onCopy={handleCopy}
+                onToggleExpanded={toggleExpanded}
+                onToggleFullscreen={handleFullscreen}
+            />
 
             {/* ACTION FEEDBACK */}
 
@@ -719,9 +1041,12 @@ function MentorReviewEditorContent({
                     <AlertCircle
                         size={15}
                         className="shrink-0"
+                        aria-hidden="true"
                     />
 
-                    {actionError}
+                    <span className="min-w-0 break-words">
+                        {actionError}
+                    </span>
                 </div>
             )}
 
@@ -735,29 +1060,47 @@ function MentorReviewEditorContent({
             {/* LANGUAGE FALLBACK */}
 
             {languageUnavailable && (
-                <p
+                <div
                     className="
+                        flex items-start gap-2
                         border-b border-amber-500/10
                         bg-amber-500/[0.05]
                         px-3 py-2 text-[11px]
                         text-amber-700 dark:text-amber-400
                     "
                 >
-                    Dasturlash tili aniqlanmadi.
-                    Kod oddiy matn rejimida ko‘rsatilmoqda.
-                </p>
+                    <AlertCircle
+                        size={14}
+                        className="mt-0.5 shrink-0"
+                        aria-hidden="true"
+                    />
+
+                    <p>
+                        Dasturlash tili aniqlanmadi.
+                        Kod oddiy matn rejimida ko‘rsatilmoqda.
+                    </p>
+                </div>
             )}
 
-            {/* MONACO CODE EDITOR */}
+            {/* MONACO EDITOR */}
 
             <div
                 className={`
-                    flex min-w-0 flex-col
-                    overflow-hidden
+                    flex min-w-0 flex-col overflow-hidden
                     ${fullscreen
                         ? "min-h-0 flex-1"
-                        : "h-[460px] lg:h-[560px]"}
+                        : "min-h-0"}
                 `}
+                style={
+                    fullscreen
+                        ? undefined
+                        : {
+                            height: editorHeight,
+                            maxHeight: expanded
+                                ? "75vh"
+                                : "62vh",
+                        }
+                }
             >
                 <AssignmentCodeEditor
                     value={sourceCode}
@@ -770,56 +1113,21 @@ function MentorReviewEditorContent({
                 />
             </div>
 
-            {/* STATUS BAR */}
+            {/* COMPACT STATUS BAR */}
 
-            <div
-                className="
-                    flex min-w-0 flex-wrap
-                    items-center justify-between gap-2
-                    border-t border-slate-200
-                    bg-slate-50 px-3 py-2.5
-                    text-[10px] font-medium
-                    text-slate-500
-                    dark:border-white/[0.07]
-                    dark:bg-[#151d2b]
-                    dark:text-slate-400
-                "
-            >
-                <div className="flex flex-wrap items-center gap-3">
-                    <span
-                        className="
-                            font-semibold text-violet-600
-                            dark:text-violet-400
-                        "
-                    >
-                        {languageLoading
-                            ? "Til aniqlanmoqda..."
-                            : languageInfo?.label || "Plain text"}
-                    </span>
-
-                    <span>{lineCount} qator</span>
-
-                    <span>{characterCount} belgi</span>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3">
-                    <span className="font-mono tabular-nums">
-                        Ln {cursor.lineNumber},
-                        Col {cursor.column}
-                    </span>
-
-                    <span className="inline-flex items-center gap-1">
-                        <LockKeyhole size={12} />
-                        Read only
-                    </span>
-                </div>
-            </div>
+            <EditorStatusBar
+                languageInfo={languageInfo}
+                languageLoading={languageLoading}
+                lineCount={lineCount}
+                characterCount={characterCount}
+                cursor={cursor}
+            />
         </section>
     );
 }
 
 // =========================================================
-// MAIN REVIEW EDITOR
+// MAIN REVIEW CODE EDITOR
 // =========================================================
 
 function MentorReviewCodeEditor({
@@ -843,13 +1151,18 @@ function MentorReviewCodeEditor({
                 className={`
                     ${PANEL_CLASS}
                     items-center justify-center
-                    gap-3 p-8 text-center
+                    gap-2 px-4 py-6 text-center
                 `}
             >
-                <AlertCircle
-                    size={28}
-                    className="text-rose-500"
-                />
+                <div
+                    className="
+                        flex h-10 w-10 items-center
+                        justify-center rounded-xl
+                        bg-rose-500/10 text-rose-500
+                    "
+                >
+                    <AlertCircle size={21} />
+                </div>
 
                 <h3
                     className="

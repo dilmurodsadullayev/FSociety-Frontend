@@ -1,4 +1,3 @@
-
 // src/pages/assignments/mentor/MentorSubmissionReviewPage.jsx
 
 import React, {
@@ -8,20 +7,16 @@ import React, {
     useState,
 } from "react";
 
-import {
-    Link,
-    useParams,
-} from "react-router-dom";
-
-import {
-    useDispatch,
-    useSelector,
-} from "react-redux";
+import { Link, useParams } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
 
 import {
     AlertCircle,
     ArrowLeft,
     CheckCircle2,
+    Code2,
+    GraduationCap,
+    History,
     Inbox,
     Loader2,
     MessageSquare,
@@ -36,40 +31,33 @@ import {
 
 import {
     MENTOR_REQUEST_STATUS,
-
     fetchMentorSubmissionDetail,
     fetchMentorSubmissionAttempts,
     fetchMentorSubmissionAttempt,
-
     selectAssignmentMentorState,
     selectMentorSubmissionDetailState,
     selectMentorSubmissionAttemptsState,
     selectMentorSubmissionAttemptState,
     selectMentorMutationState,
-
     clearMentorWorkspace,
     clearMentorSubmissionDetail,
     clearMentorSubmissionReviews,
 } from "../../../features/assignments/assignmentMentorSlice";
 
 // =========================================================
-// API
+// API AND UTILITIES
 // =========================================================
 
 import {
     normalizeAssignmentResourceId,
 } from "../../../services/assignments/assignmentsApi";
 
-// =========================================================
-// UTILITIES
-// =========================================================
-
 import {
     EMPTY_REVIEW_DRAFT,
 } from "../../../utils/assignments/mentorReviewUtils";
 
 // =========================================================
-// MENTOR COMPONENTS
+// REVIEW COMPONENTS
 // =========================================================
 
 import MentorReviewHeader
@@ -100,17 +88,15 @@ import {
 } from "./MentorAssignmentCreatePage";
 
 // =========================================================
-// FSOCIETY — MENTOR SUBMISSION REVIEW PAGE
+// FSOCIETY — BALANCED MENTOR REVIEW WORKSPACE
 // =========================================================
 
 const QUEUE_ROUTE = "/assignments/mentor/submissions";
-
 const ASSIGNMENTS_ROUTE = "/assignments";
 
 const PAGE_SIZE = 10;
 
 const EMPTY_NOTES = Object.freeze([]);
-
 const EMPTY_ATTEMPTS = Object.freeze([]);
 
 const {
@@ -121,32 +107,72 @@ const {
 } = MENTOR_REQUEST_STATUS;
 
 // =========================================================
+// WORKSPACE VIEWS
+// =========================================================
+
+const WORKSPACE_VIEW = Object.freeze({
+    HISTORY: "history",
+    CODE: "code",
+    GRADING: "grading",
+});
+
+const WORKSPACE_TABS = Object.freeze([
+    {
+        value: WORKSPACE_VIEW.HISTORY,
+        label: "Urinishlar",
+        icon: History,
+        panelId: "mentor-review-history-panel",
+    },
+    {
+        value: WORKSPACE_VIEW.CODE,
+        label: "Kod va izohlar",
+        icon: Code2,
+        panelId: "mentor-review-code-panel",
+    },
+    {
+        value: WORKSPACE_VIEW.GRADING,
+        label: "Baholash",
+        icon: GraduationCap,
+        panelId: "mentor-review-grading-panel",
+    },
+]);
+
+// =========================================================
 // SHARED STYLES
 // =========================================================
 
 const PAGE_CLASS = `
     relative z-10 mx-auto
-    w-full min-w-0 max-w-[1600px]
-    space-y-4
+    w-full min-w-0 max-w-[1480px]
+    space-y-3
     px-3 pb-8 pt-3
-    sm:px-5 sm:pt-5
-    lg:px-6
+
+    sm:px-4
+    lg:px-5
+    xl:space-y-4
+    2xl:px-6
 `;
 
 const PANEL_CLASS = `
-    min-w-0 rounded-2xl border
-    border-slate-200/90 bg-white/95 shadow-sm
-    dark:border-white/[0.08]
-    dark:bg-[#141b28]/95
+    w-full min-w-0
+    rounded-xl border shadow-sm
+
+    border-slate-200/90
+    bg-white
+
+    dark:border-white/[0.09]
+    dark:bg-[#141b28]
 `;
 
 const BUTTON_CLASS = `
-    inline-flex min-h-[36px]
-    items-center justify-center gap-2
-    rounded-xl border px-3 py-2
+    inline-flex min-h-[40px] min-w-0
+    items-center justify-center gap-1.5
+    rounded-lg border px-3 py-2
 
-    border-slate-200 bg-white
-    text-xs font-semibold text-slate-600
+    border-slate-200
+    bg-white
+    text-center text-xs font-semibold
+    text-slate-600
 
     hover:border-violet-400
     hover:text-violet-600
@@ -156,15 +182,38 @@ const BUTTON_CLASS = `
     dark:text-slate-300
     dark:hover:text-violet-300
 
-    outline-none transition-colors
-
+    focus-visible:outline-none
     focus-visible:ring-2
     focus-visible:ring-violet-500
 
     disabled:cursor-not-allowed
     disabled:opacity-50
 
+    transition-colors
     motion-reduce:transition-none
+`;
+
+// =========================================================
+// BALANCED WORKSPACE GRID
+// =========================================================
+
+const WORKSPACE_GRID_CLASS = `
+    grid w-full min-w-0
+    grid-cols-1 items-start gap-3
+
+    md:grid-cols-[minmax(0,220px)_minmax(0,1fr)]
+
+    xl:grid-cols-[minmax(0,240px)_minmax(0,1fr)_minmax(0,340px)]
+
+    2xl:grid-cols-[minmax(0,250px)_minmax(0,1fr)_minmax(0,360px)]
+
+    xl:gap-4
+`;
+
+const WORKSPACE_COLUMN_CLASS = `
+    w-full min-w-0
+    self-start space-y-3
+    xl:space-y-4
 `;
 
 // =========================================================
@@ -186,7 +235,6 @@ const getValidId = (value) => {
         }
 
         return id;
-
     } catch {
         return null;
     }
@@ -208,10 +256,7 @@ const getErrorMessage = (
         return error.message;
     }
 
-    if (
-        typeof error === "string" &&
-        error.trim()
-    ) {
+    if (typeof error === "string" && error.trim()) {
         return error;
     }
 
@@ -220,11 +265,6 @@ const getErrorMessage = (
 
 // =========================================================
 // SCOPED REQUEST STATE
-// =========================================================
-//
-// Only display data belonging to the current submission
-// and selected immutable attempt.
-//
 // =========================================================
 
 const getScopedRequest = (request, matches) => {
@@ -247,8 +287,7 @@ const getScopedRequest = (request, matches) => {
 
         error:
             request.status === FAILED
-                ? request.error ||
-                    "So‘rovni bajarib bo‘lmadi."
+                ? request.error || "So‘rovni bajarib bo‘lmadi."
                 : null,
 
         data:
@@ -259,13 +298,10 @@ const getScopedRequest = (request, matches) => {
 };
 
 // =========================================================
-// PAGINATED ATTEMPT RESPONSE VALIDATION
+// ATTEMPT VALIDATION
 // =========================================================
 
-const isValidAttemptHistory = (
-    data,
-    submissionId
-) => {
+const isValidAttemptHistory = (data, submissionId) => {
     if (
         !isValidObject(data) ||
         !Array.isArray(data.results) ||
@@ -285,10 +321,6 @@ const isValidAttemptHistory = (
     );
 };
 
-// =========================================================
-// SOURCE CODE RESPONSE VALIDATION
-// =========================================================
-
 const isValidAttemptDetail = (
     attempt,
     submissionId,
@@ -301,7 +333,89 @@ const isValidAttemptDetail = (
 );
 
 // =========================================================
-// PAGE STATE COMPONENT
+// RESPONSIVE PANEL VISIBILITY
+// =========================================================
+
+// Keep components mounted when switching mobile views.
+
+const getPanelVisibility = (activeView, panelView) =>
+    activeView === panelView
+        ? "block"
+        : "hidden md:block";
+
+// =========================================================
+// WORKSPACE COLUMN PLACEMENT
+// =========================================================
+
+const getHistoryColumnClass = (
+    activeView,
+    workspaceReady
+) => `
+    ${WORKSPACE_COLUMN_CLASS}
+
+    md:col-start-1
+    md:col-end-2
+    md:row-start-1
+
+    ${workspaceReady
+        ? "md:row-end-3 xl:row-end-2"
+        : "md:row-end-2"}
+
+    lg:sticky lg:top-24
+
+    ${getPanelVisibility(
+        activeView,
+        WORKSPACE_VIEW.HISTORY
+    )}
+`;
+
+const getCodeColumnClass = (
+    activeView,
+    workspaceReady
+) => `
+    ${WORKSPACE_COLUMN_CLASS}
+
+    md:col-start-2
+    md:col-end-3
+    md:row-start-1
+    md:row-end-2
+
+    ${workspaceReady
+        ? "xl:col-end-3"
+        : "xl:col-end-4"}
+
+    ${getPanelVisibility(
+        activeView,
+        WORKSPACE_VIEW.CODE
+    )}
+`;
+
+const getGradingColumnClass = (
+    activeView,
+    workspaceReady
+) => `
+    ${WORKSPACE_COLUMN_CLASS}
+
+    md:col-start-2
+    md:col-end-3
+    md:row-start-2
+    md:row-end-3
+
+    xl:col-start-3
+    xl:col-end-4
+    xl:row-start-1
+    xl:row-end-2
+
+    ${workspaceReady
+        ? getPanelVisibility(
+            activeView,
+            WORKSPACE_VIEW.GRADING
+        )
+        : "hidden"}
+`;
+
+// =========================================================
+// PAGE STATE
 // =========================================================
 
 const ReviewPageState = memo(function ReviewPageState({
@@ -316,28 +430,25 @@ const ReviewPageState = memo(function ReviewPageState({
             role={loading ? "status" : undefined}
             aria-busy={loading || undefined}
             className={`
-                flex min-h-[260px] flex-col
-                items-center justify-center
-                px-4 py-8 text-center
-
                 ${PANEL_CLASS}
+                flex min-h-[160px] flex-col
+                items-center justify-center
+                px-4 py-5 text-center
             `}
         >
             <div
                 className="
-                    mb-4 flex h-16 w-16
+                    mb-3 flex h-11 w-11 shrink-0
                     items-center justify-center
-                    rounded-2xl
+                    rounded-xl bg-violet-500/10
 
-                    bg-violet-500/10
                     text-violet-600
-
                     dark:text-violet-400
                 "
             >
                 <Icon
-                    size={29}
-                    strokeWidth={1.7}
+                    size={23}
+                    strokeWidth={1.8}
                     aria-hidden="true"
                     className={
                         loading
@@ -349,9 +460,9 @@ const ReviewPageState = memo(function ReviewPageState({
 
             <h2
                 className="
-                    text-sm font-bold
-                    text-slate-900 dark:text-slate-100
-                    sm:text-base
+                    break-words text-sm font-bold
+                    text-slate-900
+                    dark:text-slate-100
                 "
             >
                 {title}
@@ -360,13 +471,10 @@ const ReviewPageState = memo(function ReviewPageState({
             {description && (
                 <p
                     className="
-                        mt-2 max-w-md break-words
+                        mt-1.5 max-w-md break-words
                         text-xs leading-relaxed
-
                         text-slate-500
                         dark:text-slate-400
-
-                        sm:text-sm
                     "
                 >
                     {description}
@@ -376,7 +484,7 @@ const ReviewPageState = memo(function ReviewPageState({
             {children && (
                 <div
                     className="
-                        mt-5 flex flex-wrap
+                        mt-3 flex min-w-0 flex-wrap
                         justify-center gap-2
                     "
                 >
@@ -388,7 +496,7 @@ const ReviewPageState = memo(function ReviewPageState({
 });
 
 // =========================================================
-// BACK TO QUEUE
+// BACK NAVIGATION
 // =========================================================
 
 const BackToQueue = memo(function BackToQueue() {
@@ -399,10 +507,13 @@ const BackToQueue = memo(function BackToQueue() {
         >
             <ArrowLeft
                 size={15}
+                className="shrink-0"
                 aria-hidden="true"
             />
 
-            Yechimlar markaziga qaytish
+            <span className="break-words">
+                Yechimlar markaziga qaytish
+            </span>
         </Link>
     );
 });
@@ -424,14 +535,177 @@ const RetryButton = memo(function RetryButton({
             className={BUTTON_CLASS}
         >
             <RefreshCw
-                size={15}
+                size={14}
+                className="shrink-0"
                 aria-hidden="true"
             />
 
-            {label}
+            <span className="break-words">
+                {label}
+            </span>
         </button>
     );
 });
+
+// =========================================================
+// MOBILE WORKSPACE NAVIGATION
+// =========================================================
+
+const MobileWorkspaceNavigation = memo(
+    function MobileWorkspaceNavigation({
+        activeView,
+        hasActiveAttempt,
+        noteCount,
+        disabled,
+        onChange,
+    }) {
+        return (
+            <nav
+                aria-label="Tekshiruv bo‘limlari"
+                className={`
+                    ${PANEL_CLASS}
+                    p-1 md:hidden
+                `}
+            >
+                <div className="grid min-w-0 grid-cols-3 gap-1">
+                    {WORKSPACE_TABS.map((tab) => {
+                        const Icon = tab.icon;
+
+                        const active =
+                            activeView === tab.value;
+
+                        const unavailable =
+                            tab.value === WORKSPACE_VIEW.GRADING &&
+                            !hasActiveAttempt;
+
+                        const showNoteCount =
+                            tab.value === WORKSPACE_VIEW.CODE &&
+                            noteCount > 0;
+
+                        return (
+                            <button
+                                key={tab.value}
+                                type="button"
+                                aria-pressed={active}
+                                aria-controls={tab.panelId}
+                                disabled={disabled || unavailable}
+                                onClick={() => onChange(tab.value)}
+                                className={`
+                                    flex min-h-[48px] min-w-0
+                                    flex-col items-center
+                                    justify-center gap-1
+
+                                    rounded-lg px-1 py-2
+                                    text-center text-[10px]
+                                    font-semibold
+
+                                    focus-visible:outline-none
+                                    focus-visible:ring-2
+                                    focus-visible:ring-violet-500
+
+                                    disabled:cursor-not-allowed
+                                    disabled:opacity-50
+
+                                    transition-colors
+                                    motion-reduce:transition-none
+
+                                    ${active
+                                        ? `
+                                            bg-violet-500/10
+                                            text-violet-700
+                                            dark:text-violet-300
+                                        `
+                                        : `
+                                            text-slate-500
+                                            hover:bg-slate-100
+                                            dark:text-slate-400
+                                            dark:hover:bg-white/[0.05]
+                                        `}
+                                `}
+                            >
+                                <span className="relative">
+                                    <Icon
+                                        size={17}
+                                        strokeWidth={1.8}
+                                        aria-hidden="true"
+                                    />
+
+                                    {showNoteCount && (
+                                        <span
+                                            className="
+                                                absolute
+                                                -right-3 -top-1.5
+                                                flex min-h-[14px]
+                                                min-w-[14px]
+                                                items-center justify-center
+
+                                                rounded-full
+                                                bg-violet-600 px-1
+                                                text-[8px]
+                                                font-bold text-white
+                                            "
+                                        >
+                                            {noteCount}
+                                        </span>
+                                    )}
+                                </span>
+
+                                <span className="min-w-0 break-words">
+                                    {tab.label}
+                                </span>
+                            </button>
+                        );
+                    })}
+                </div>
+            </nav>
+        );
+    }
+);
+
+// =========================================================
+// MOBILE QUICK NAVIGATION BUTTON
+// =========================================================
+
+const MobileNavigationButton = memo(
+    function MobileNavigationButton({
+        icon: Icon,
+        label,
+        disabled,
+        primary = false,
+        onClick,
+    }) {
+        return (
+            <button
+                type="button"
+                disabled={disabled}
+                onClick={onClick}
+                className={`
+                    ${BUTTON_CLASS}
+                    min-h-[44px] w-full md:hidden
+
+                    ${primary
+                        ? `
+                            !border-violet-500/20
+                            !bg-violet-500/10
+                            !text-violet-700
+                            dark:!text-violet-300
+                        `
+                        : ""}
+                `}
+            >
+                <Icon
+                    size={16}
+                    className="shrink-0"
+                    aria-hidden="true"
+                />
+
+                <span className="min-w-0 break-words">
+                    {label}
+                </span>
+            </button>
+        );
+    }
+);
 
 // =========================================================
 // STUDENT NOTE
@@ -450,25 +724,33 @@ const StudentNote = memo(function StudentNote({
     return (
         <section
             aria-label="O‘quvchi izohi"
-            className={`${PANEL_CLASS} p-4`}
+            className={`${PANEL_CLASS} overflow-hidden`}
         >
-            <div className="flex items-center gap-2.5">
+            <header
+                className="
+                    flex min-w-0 items-center gap-2.5
+                    border-b border-slate-200/80
+                    px-3 py-3
+                    dark:border-white/[0.07]
+                "
+            >
                 <div
                     className="
-                        flex h-9 w-9 shrink-0
+                        flex h-8 w-8 shrink-0
                         items-center justify-center
-                        rounded-xl
-
-                        bg-violet-500/10
+                        rounded-lg bg-violet-500/10
                         text-violet-600
-
                         dark:text-violet-400
                     "
                 >
-                    <MessageSquare size={18} />
+                    <MessageSquare
+                        size={16}
+                        strokeWidth={1.8}
+                        aria-hidden="true"
+                    />
                 </div>
 
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                     <h2
                         className="
                             text-xs font-bold
@@ -489,33 +771,33 @@ const StudentNote = memo(function StudentNote({
                         {attempt.attempt_number}-urinish
                     </p>
                 </div>
-            </div>
+            </header>
 
             <div
+                tabIndex={note ? 0 : undefined}
                 className="
-                    mt-3 rounded-xl border p-3
+                    max-h-48 min-w-0
+                    overflow-y-auto overscroll-contain
+                    p-3
 
-                    border-slate-200/80
-                    bg-slate-50/70
-
-                    dark:border-white/[0.06]
-                    dark:bg-white/[0.025]
+                    focus-visible:outline-none
+                    focus-visible:ring-2
+                    focus-visible:ring-inset
+                    focus-visible:ring-violet-500/40
                 "
             >
                 <p
-                    className="
-                        max-h-60 overflow-y-auto
+                    className={`
                         whitespace-pre-wrap break-words
-
+                        [overflow-wrap:anywhere]
                         text-xs leading-relaxed
-                        text-slate-600
-                        dark:text-slate-400
 
-                        sm:text-sm
-                    "
+                        ${note
+                            ? "text-slate-700 dark:text-slate-300"
+                            : "italic text-slate-500 dark:text-slate-400"}
+                    `}
                 >
-                    {note ||
-                        "O‘quvchi izoh qoldirmagan."}
+                    {note || "O‘quvchi izoh qoldirmagan."}
                 </p>
             </div>
         </section>
@@ -534,7 +816,6 @@ const ReviewResultNotice = memo(
         if (!notice) return null;
 
         const success = notice.kind === "success";
-
         const Icon = success
             ? CheckCircle2
             : AlertCircle;
@@ -543,26 +824,28 @@ const ReviewResultNotice = memo(
             <section
                 role={success ? "status" : "alert"}
                 className={`
-                    flex min-w-0 items-start gap-3
-                    rounded-2xl border p-3.5 sm:p-4
+                    flex min-w-0 items-start gap-2.5
+                    rounded-xl border p-3
 
                     ${success
                         ? `
                             border-emerald-500/20
-                            bg-emerald-500/[0.06]
+                            bg-emerald-50
                             text-emerald-700
+                            dark:bg-[#122820]
                             dark:text-emerald-400
                         `
                         : `
                             border-amber-500/20
-                            bg-amber-500/[0.06]
+                            bg-amber-50
                             text-amber-700
+                            dark:bg-[#292419]
                             dark:text-amber-400
                         `}
                 `}
             >
                 <Icon
-                    size={21}
+                    size={19}
                     className="mt-0.5 shrink-0"
                     aria-hidden="true"
                 />
@@ -578,12 +861,7 @@ const ReviewResultNotice = memo(
                     </p>
 
                     {notice.attemptId && (
-                        <p
-                            className="
-                                mt-1 text-[10px]
-                                opacity-80
-                            "
-                        >
+                        <p className="mt-1 text-[10px] opacity-80">
                             Urinish ID: #{notice.attemptId}
                         </p>
                     )}
@@ -600,7 +878,10 @@ const ReviewResultNotice = memo(
                                     (message, index) => (
                                         <li
                                             key={index}
-                                            className="break-words"
+                                            className="
+                                                break-words
+                                                [overflow-wrap:anywhere]
+                                            "
                                         >
                                             {message}
                                         </li>
@@ -616,7 +897,7 @@ const ReviewResultNotice = memo(
                     aria-label="Xabarni yopish"
                     title="Xabarni yopish"
                     className="
-                        flex h-7 w-7 shrink-0
+                        flex h-8 w-8 shrink-0
                         items-center justify-center
                         rounded-lg
 
@@ -628,7 +909,7 @@ const ReviewResultNotice = memo(
                         focus-visible:ring-violet-500
                     "
                 >
-                    <X size={16} />
+                    <X size={16} aria-hidden="true" />
                 </button>
             </section>
         );
@@ -636,7 +917,53 @@ const ReviewResultNotice = memo(
 );
 
 // =========================================================
-// AUTHENTICATED MENTOR REVIEW WORKSPACE
+// ACTIVE MUTATION NOTICE
+// =========================================================
+
+const ReviewMutationNotice = memo(
+    function ReviewMutationNotice() {
+        return (
+            <div
+                role="status"
+                className="
+                    flex min-w-0 items-center gap-2.5
+                    rounded-xl border px-3 py-2.5
+
+                    border-violet-500/20
+                    bg-violet-50 text-violet-700
+
+                    dark:bg-[#211a35]
+                    dark:text-violet-300
+                "
+            >
+                <Loader2
+                    size={18}
+                    className="shrink-0 motion-safe:animate-spin"
+                    aria-hidden="true"
+                />
+
+                <div className="min-w-0 flex-1">
+                    <p className="text-xs font-semibold">
+                        Tekshiruv amali bajarilmoqda
+                    </p>
+
+                    <p
+                        className="
+                            mt-0.5 text-[11px]
+                            leading-relaxed opacity-80
+                        "
+                    >
+                        Server javobi kelguncha tahrirlash
+                        vaqtincha bloklangan.
+                    </p>
+                </div>
+            </div>
+        );
+    }
+);
+
+// =========================================================
+// AUTHENTICATED MENTOR WORKSPACE
 // =========================================================
 
 function MentorReviewWorkspace({
@@ -645,7 +972,7 @@ function MentorReviewWorkspace({
     const dispatch = useDispatch();
 
     // =====================================================
-    // REDUX STATES
+    // REDUX STATE
     // =====================================================
 
     const detailState = useSelector(
@@ -665,7 +992,7 @@ function MentorReviewWorkspace({
     );
 
     const reviewMutationBusy =
-        reviewMutationState.status === LOADING;
+        reviewMutationState?.status === LOADING;
 
     // =====================================================
     // WORKSPACE STATE
@@ -673,43 +1000,46 @@ function MentorReviewWorkspace({
 
     const workspaceMountedRef = useRef(false);
 
-    const [attemptPage, setAttemptPage] = useState(1);
+    const [mobileView, setMobileView] = useState(
+        WORKSPACE_VIEW.CODE
+    );
 
-    const [
-        preferredAttemptId,
-        setPreferredAttemptId,
-    ] = useState(null);
+    const [attemptPage, setAttemptPage] =
+        useState(1);
 
-    // Review notes are isolated by attempt ID.
+    const [preferredAttemptId, setPreferredAttemptId] =
+        useState(null);
 
-    const [reviewDrafts, setReviewDrafts] = useState({});
+    // Drafts are isolated by attempt ID.
 
-    // Score, decision and feedback are isolated by attempt ID.
+    const [reviewDrafts, setReviewDrafts] =
+        useState({});
 
-    const [gradingDrafts, setGradingDrafts] = useState({});
+    const [gradingDrafts, setGradingDrafts] =
+        useState({});
 
-    const [reviewCursor, setReviewCursor] = useState(null);
+    const [reviewCursor, setReviewCursor] =
+        useState(null);
 
-    const [reviewNotice, setReviewNotice] = useState(null);
+    const [reviewNotice, setReviewNotice] =
+        useState(null);
 
-    // Independent refresh versions.
+    // Independent request refresh versions.
 
-    const [detailRefresh, setDetailRefresh] = useState(0);
+    const [detailRefresh, setDetailRefresh] =
+        useState(0);
 
-    const [historyRefresh, setHistoryRefresh] = useState(0);
+    const [historyRefresh, setHistoryRefresh] =
+        useState(0);
 
-    const [sourceRefresh, setSourceRefresh] = useState(0);
+    const [sourceRefresh, setSourceRefresh] =
+        useState(0);
 
-    const [reviewRefresh, setReviewRefresh] = useState(0);
+    const [reviewRefresh, setReviewRefresh] =
+        useState(0);
 
     // =====================================================
     // WORKSPACE LIFECYCLE
-    // =====================================================
-    //
-    // Clear private workspace data when leaving.
-    //
-    // clearMentorWorkspace preserves active mutation locks.
-    //
     // =====================================================
 
     useEffect(() => {
@@ -719,24 +1049,12 @@ function MentorReviewWorkspace({
 
         return () => {
             workspaceMountedRef.current = false;
-
             dispatch(clearMentorWorkspace());
         };
-    }, [
-        dispatch,
-        submissionId,
-    ]);
+    }, [dispatch, submissionId]);
 
     // =====================================================
     // FETCH SUBMISSION DETAIL
-    // =====================================================
-    //
-    // Do not refresh mutable submission data while
-    // a review mutation is active.
-    //
-    // When the mutation finishes, reload the server state.
-    // This also handles navigation during active requests.
-    //
     // =====================================================
 
     useEffect(() => {
@@ -745,9 +1063,7 @@ function MentorReviewWorkspace({
         }
 
         const request = dispatch(
-            fetchMentorSubmissionDetail(
-                submissionId
-            )
+            fetchMentorSubmissionDetail(submissionId)
         );
 
         return () => {
@@ -765,8 +1081,7 @@ function MentorReviewWorkspace({
     // =====================================================
 
     const detailMatches =
-        detailState.params?.submissionId ===
-        submissionId;
+        detailState?.params?.submissionId === submissionId;
 
     const detailRequest = getScopedRequest(
         detailState,
@@ -796,7 +1111,6 @@ function MentorReviewWorkspace({
         const request = dispatch(
             fetchMentorSubmissionAttempts({
                 submissionId,
-
                 params: {
                     page: attemptPage,
                     page_size: PAGE_SIZE,
@@ -820,9 +1134,9 @@ function MentorReviewWorkspace({
     // =====================================================
 
     const historyMatches =
-        attemptsState.params?.submissionId === submissionId &&
-        attemptsState.params?.page === attemptPage &&
-        attemptsState.params?.page_size === PAGE_SIZE;
+        attemptsState?.params?.submissionId === submissionId &&
+        attemptsState?.params?.page === attemptPage &&
+        attemptsState?.params?.page_size === PAGE_SIZE;
 
     const historyRequest = getScopedRequest(
         attemptsState,
@@ -851,18 +1165,12 @@ function MentorReviewWorkspace({
         );
 
     // =====================================================
-    // SELECT ACTIVE ATTEMPT
-    // =====================================================
-    //
-    // The first attempt on page one is the latest attempt
-    // according to the backend ordering.
-    //
+    // ACTIVE ATTEMPT
     // =====================================================
 
     const preferredAttempt = attempts.find(
         (attempt) =>
-            getValidId(attempt.id) ===
-            preferredAttemptId
+            getValidId(attempt.id) === preferredAttemptId
     );
 
     const selectedAttempt =
@@ -875,7 +1183,7 @@ function MentorReviewWorkspace({
         : null;
 
     // =====================================================
-    // FETCH IMMUTABLE SOURCE CODE
+    // FETCH SOURCE CODE
     // =====================================================
 
     useEffect(() => {
@@ -907,13 +1215,13 @@ function MentorReviewWorkspace({
     ]);
 
     // =====================================================
-    // SCOPED SOURCE CODE RESPONSE
+    // SCOPED SOURCE RESPONSE
     // =====================================================
 
     const sourceMatches =
         selectedAttemptId !== null &&
-        attemptState.params?.submissionId === submissionId &&
-        attemptState.params?.attemptId === selectedAttemptId;
+        attemptState?.params?.submissionId === submissionId &&
+        attemptState?.params?.attemptId === selectedAttemptId;
 
     const sourceRequest = getScopedRequest(
         attemptState,
@@ -943,20 +1251,26 @@ function MentorReviewWorkspace({
         );
 
     // =====================================================
+    // WORKSPACE AVAILABILITY
+    // =====================================================
+
+    const workspaceReady =
+        historyValid &&
+        Boolean(selectedAttemptId) &&
+        sourceValid &&
+        Boolean(activeAttempt);
+
+    // =====================================================
     // CURRENT ATTEMPT DRAFTS
     // =====================================================
 
-    const currentDraftNotes =
-        selectedAttemptId
-            ? reviewDrafts[selectedAttemptId] ||
-                EMPTY_NOTES
-            : EMPTY_NOTES;
+    const currentDraftNotes = selectedAttemptId
+        ? reviewDrafts[selectedAttemptId] || EMPTY_NOTES
+        : EMPTY_NOTES;
 
-    const currentGradingDraft =
-        selectedAttemptId
-            ? gradingDrafts[selectedAttemptId] ||
-                EMPTY_REVIEW_DRAFT
-            : EMPTY_REVIEW_DRAFT;
+    const currentGradingDraft = selectedAttemptId
+        ? gradingDrafts[selectedAttemptId] || EMPTY_REVIEW_DRAFT
+        : EMPTY_REVIEW_DRAFT;
 
     const currentCursor =
         reviewCursor?.attemptId === selectedAttemptId
@@ -964,43 +1278,53 @@ function MentorReviewWorkspace({
             : null;
 
     // =====================================================
-    // REFRESH WORKSPACE DATA
+    // MOBILE VIEW
+    // =====================================================
+
+    const activeMobileView =
+        mobileView === WORKSPACE_VIEW.GRADING &&
+        !activeAttempt
+            ? WORKSPACE_VIEW.CODE
+            : mobileView;
+
+    const handleMobileViewChange = (view) => {
+        if (
+            reviewMutationBusy ||
+            !Object.values(WORKSPACE_VIEW).includes(view)
+        ) {
+            return;
+        }
+
+        if (
+            view === WORKSPACE_VIEW.GRADING &&
+            !activeAttempt
+        ) {
+            return;
+        }
+
+        setMobileView(view);
+    };
+
+    // =====================================================
+    // REFRESH WORKSPACE
     // =====================================================
 
     const reloadWorkspace = () => {
         dispatch(clearMentorSubmissionDetail());
-
         dispatch(clearMentorSubmissionReviews());
 
         setPreferredAttemptId(null);
         setAttemptPage(1);
         setReviewCursor(null);
 
-        setDetailRefresh(
-            (previous) => previous + 1
-        );
-
-        setHistoryRefresh(
-            (previous) => previous + 1
-        );
-
-        setSourceRefresh(
-            (previous) => previous + 1
-        );
-
-        setReviewRefresh(
-            (previous) => previous + 1
-        );
+        setDetailRefresh((previous) => previous + 1);
+        setHistoryRefresh((previous) => previous + 1);
+        setSourceRefresh((previous) => previous + 1);
+        setReviewRefresh((previous) => previous + 1);
     };
 
-    // =====================================================
-    // MANUAL REFRESH
-    // =====================================================
-
     const handleRefresh = () => {
-        if (reviewMutationBusy) {
-            return;
-        }
+        if (reviewMutationBusy) return;
 
         // Preserve unsaved review and grading drafts.
 
@@ -1008,55 +1332,40 @@ function MentorReviewWorkspace({
     };
 
     const handleHistoryRetry = () => {
-        if (reviewMutationBusy) {
-            return;
-        }
+        if (reviewMutationBusy) return;
 
-        setHistoryRefresh(
-            (previous) => previous + 1
-        );
+        setHistoryRefresh((previous) => previous + 1);
     };
 
     const handleSourceRetry = () => {
-        if (reviewMutationBusy) {
-            return;
-        }
+        if (reviewMutationBusy) return;
 
-        setSourceRefresh(
-            (previous) => previous + 1
-        );
+        setSourceRefresh((previous) => previous + 1);
     };
 
     // =====================================================
-    // SELECT ANOTHER ATTEMPT
+    // ATTEMPT SELECTION
     // =====================================================
 
     const handleSelectAttempt = (attemptId) => {
-        if (reviewMutationBusy) {
-            return;
-        }
+        if (reviewMutationBusy) return;
 
         const validId = getValidId(attemptId);
 
-        if (!validId) {
-            return;
-        }
+        if (!validId) return;
 
         const exists = attempts.some(
             (attempt) =>
                 getValidId(attempt.id) === validId
         );
 
-        if (!exists) {
-            return;
-        }
+        if (!exists) return;
 
-        if (selectedAttemptId === validId) {
-            return;
-        }
+        setMobileView(WORKSPACE_VIEW.CODE);
+
+        if (selectedAttemptId === validId) return;
 
         setPreferredAttemptId(validId);
-
         setReviewCursor(null);
     };
 
@@ -1065,9 +1374,7 @@ function MentorReviewWorkspace({
     // =====================================================
 
     const handlePageChange = (page) => {
-        if (reviewMutationBusy) {
-            return;
-        }
+        if (reviewMutationBusy) return;
 
         if (
             !Number.isSafeInteger(page) ||
@@ -1092,14 +1399,12 @@ function MentorReviewWorkspace({
         }
 
         setPreferredAttemptId(null);
-
         setReviewCursor(null);
-
         setAttemptPage(page);
     };
 
     // =====================================================
-    // MONACO CURSOR CHANGE
+    // MONACO CURSOR TRACKING
     // =====================================================
 
     const handleCursorChange = (position) => {
@@ -1133,7 +1438,7 @@ function MentorReviewWorkspace({
     };
 
     // =====================================================
-    // REVIEW NOTE DRAFT HANDLER
+    // REVIEW NOTE DRAFT
     // =====================================================
 
     const handleChangeNotes = (update) => {
@@ -1149,8 +1454,7 @@ function MentorReviewWorkspace({
 
         setReviewDrafts((previous) => {
             const current =
-                previous[attemptId] ||
-                EMPTY_NOTES;
+                previous[attemptId] || EMPTY_NOTES;
 
             const next = update(current);
 
@@ -1169,7 +1473,7 @@ function MentorReviewWorkspace({
     };
 
     // =====================================================
-    // GRADING DRAFT HANDLER
+    // GRADING DRAFT
     // =====================================================
 
     const handleChangeDraft = (update) => {
@@ -1185,8 +1489,7 @@ function MentorReviewWorkspace({
 
         setGradingDrafts((previous) => {
             const current =
-                previous[attemptId] ||
-                EMPTY_REVIEW_DRAFT;
+                previous[attemptId] || EMPTY_REVIEW_DRAFT;
 
             const next = update(current);
 
@@ -1199,7 +1502,6 @@ function MentorReviewWorkspace({
 
             return {
                 ...previous,
-
                 [attemptId]: {
                     score: next.score,
                     decision: next.decision,
@@ -1210,15 +1512,13 @@ function MentorReviewWorkspace({
     };
 
     // =====================================================
-    // REMOVE COMPLETED ATTEMPT DRAFTS
+    // CLEAR COMPLETED ATTEMPT DRAFTS
     // =====================================================
 
     const clearAttemptDrafts = (attemptId) => {
         const validId = getValidId(attemptId);
 
-        if (!validId) {
-            return;
-        }
+        if (!validId) return;
 
         setReviewDrafts((previous) => {
             if (
@@ -1256,16 +1556,12 @@ function MentorReviewWorkspace({
     };
 
     // =====================================================
-    // HANDLE REVIEW MUTATION RESULT
+    // REVIEW MUTATION RESULT
     // =====================================================
-    //
+
     // Successful finalization clears only its own draft.
-    //
-    // Failed or uncertain requests preserve draft data.
-    //
-    // Never automatically repeat a write request.
-    //
-    // =====================================================
+    // Failed or uncertain operations preserve draft data.
+    // Write requests are never automatically repeated.
 
     const handleReviewResult = (result) => {
         if (
@@ -1279,9 +1575,8 @@ function MentorReviewWorkspace({
         setReviewNotice(result);
 
         if (result.finalized === true) {
-            clearAttemptDrafts(
-                result.attemptId
-            );
+            clearAttemptDrafts(result.attemptId);
+            setMobileView(WORKSPACE_VIEW.GRADING);
         }
 
         if (result.refresh === true) {
@@ -1290,7 +1585,7 @@ function MentorReviewWorkspace({
     };
 
     // =====================================================
-    // HEADER LOADING STATE
+    // REFRESH STATUS
     // =====================================================
 
     const workspaceRefreshing =
@@ -1302,7 +1597,7 @@ function MentorReviewWorkspace({
         );
 
     // =====================================================
-    // SUBMISSION LOADING STATE
+    // SUBMISSION LOADING
     // =====================================================
 
     if (detailRequest.loading) {
@@ -1334,7 +1629,7 @@ function MentorReviewWorkspace({
     }
 
     // =====================================================
-    // SUBMISSION ERROR STATE
+    // SUBMISSION ERROR
     // =====================================================
 
     if (
@@ -1363,20 +1658,16 @@ function MentorReviewWorkspace({
                             ? ShieldAlert
                             : AlertCircle
                     }
-
                     title={
                         accessDenied
                             ? "Yechim mavjud emas yoki kirish cheklangan"
                             : "Yechimni yuklab bo‘lmadi"
                     }
-
                     description={
                         accessDenied
                             ? "Ushbu yechimni ko‘rish huquqingizni tekshiring."
                             : detailRequest.error
-                                ? getErrorMessage(
-                                    detailRequest.error
-                                )
+                                ? getErrorMessage(detailRequest.error)
                                 : "Server javobi kutilgan formatga mos emas."
                     }
                 >
@@ -1394,15 +1685,13 @@ function MentorReviewWorkspace({
     }
 
     // =====================================================
-    // MAIN REVIEW WORKSPACE
+    // MAIN BALANCED WORKSPACE
     // =====================================================
 
     return (
         <main className={PAGE_CLASS}>
 
-            {/* =============================================
-                MENTOR REVIEW HEADER
-            ============================================= */}
+            {/* REVIEW HEADER */}
 
             <MentorReviewHeader
                 submission={submission}
@@ -1410,149 +1699,102 @@ function MentorReviewWorkspace({
                 onRefresh={handleRefresh}
             />
 
-            {/* =============================================
-                REVIEW RESULT NOTIFICATION
-            ============================================= */}
+            {/* SERVER RESULT */}
 
             <ReviewResultNotice
                 notice={reviewNotice}
                 onClose={() => setReviewNotice(null)}
             />
 
-            {/* =============================================
-                ACTIVE MUTATION NOTICE
-            ============================================= */}
+            {/* ACTIVE MUTATION */}
 
             {reviewMutationBusy && (
-                <div
-                    role="status"
-                    className="
-                        flex items-start gap-3
-                        rounded-xl border p-3.5
-
-                        border-violet-500/20
-                        bg-violet-500/[0.05]
-
-                        text-violet-700
-                        dark:text-violet-300
-                    "
-                >
-                    <Loader2
-                        size={18}
-                        className="
-                            mt-0.5 shrink-0
-                            motion-safe:animate-spin
-                        "
-                    />
-
-                    <div className="min-w-0">
-                        <p className="text-xs font-semibold">
-                            Tekshiruv amali bajarilmoqda
-                        </p>
-
-                        <p
-                            className="
-                                mt-1 text-[11px]
-                                leading-relaxed opacity-80
-                            "
-                        >
-                            Server javobi kelguncha baholar,
-                            izohlar va urinishlar boshqaruvi
-                            vaqtincha bloklangan.
-                        </p>
-                    </div>
-                </div>
+                <ReviewMutationNotice />
             )}
 
+            {/* MOBILE NAVIGATION */}
+
+            <MobileWorkspaceNavigation
+                activeView={activeMobileView}
+                hasActiveAttempt={workspaceReady}
+                noteCount={currentDraftNotes.length}
+                disabled={reviewMutationBusy}
+                onChange={handleMobileViewChange}
+            />
+
             {/* =============================================
-                WORKSPACE LAYOUT
+                BALANCED WORKSPACE GRID
+
+                Desktop:
+                History | Code & Notes | Grading
+
+                Tablet:
+                History | Code & Notes
+                        | Grading
+
+                Mobile:
+                Selected panel only.
             ============================================= */}
 
-            <div
-                className="
-                    grid min-w-0 grid-cols-1
-                    items-start gap-4
-
-                    lg:grid-cols-[280px_minmax(0,1fr)]
-                    xl:grid-cols-[320px_minmax(0,1fr)]
-                "
-            >
+            <div className={WORKSPACE_GRID_CLASS}>
 
                 {/* =========================================
                     LEFT SIDEBAR
                 ========================================= */}
 
                 <aside
-                    className="
-                        min-w-0 space-y-4
-                        lg:sticky lg:top-24
-                    "
+                    id="mentor-review-history-panel"
+                    aria-label="Urinishlar va o‘quvchi izohi"
+                    className={getHistoryColumnClass(
+                        activeMobileView,
+                        workspaceReady
+                    )}
                 >
-
-                    {/* ATTEMPT HISTORY */}
-
-                    <div
-                        aria-busy={reviewMutationBusy}
-                        className={
-                            reviewMutationBusy
-                                ? "opacity-70"
-                                : ""
+                    <MentorReviewAttemptHistory
+                        attempts={attempts}
+                        count={
+                            historyValid
+                                ? historyData.count
+                                : 0
                         }
-                    >
-                        <MentorReviewAttemptHistory
-                            attempts={attempts}
-
-                            count={
-                                historyValid
-                                    ? historyData.count
-                                    : 0
-                            }
-
-                            selectedAttemptId={
-                                selectedAttemptId
-                            }
-
-                            page={attemptPage}
-
-                            pageSize={PAGE_SIZE}
-
-                            hasNext={
-                                historyValid &&
-                                Boolean(historyData.next)
-                            }
-
-                            hasPrevious={
-                                historyValid &&
-                                Boolean(historyData.previous)
-                            }
-
-                            loading={historyRequest.loading}
-
-                            error={historyError}
-
-                            onSelect={handleSelectAttempt}
-
-                            onPageChange={handlePageChange}
-
-                            onRetry={handleHistoryRetry}
-                        />
-                    </div>
-
-                    {/* STUDENT NOTE */}
+                        selectedAttemptId={selectedAttemptId}
+                        page={attemptPage}
+                        pageSize={PAGE_SIZE}
+                        hasNext={
+                            historyValid &&
+                            Boolean(historyData.next)
+                        }
+                        hasPrevious={
+                            historyValid &&
+                            Boolean(historyData.previous)
+                        }
+                        loading={historyRequest.loading}
+                        error={historyError}
+                        disabled={reviewMutationBusy}
+                        onSelect={handleSelectAttempt}
+                        onPageChange={handlePageChange}
+                        onRetry={handleHistoryRetry}
+                    />
 
                     {activeAttempt && (
                         <StudentNote
                             attempt={activeAttempt}
                         />
                     )}
-
                 </aside>
 
                 {/* =========================================
-                    RIGHT REVIEW WORKSPACE
+                    CENTER CODE WORKSPACE
                 ========================================= */}
 
-                <div className="min-w-0 space-y-4">
+                <section
+                    id="mentor-review-code-panel"
+                    aria-label="Kod va tekshiruv izohlari"
+                    className={getCodeColumnClass(
+                        activeMobileView,
+                        workspaceReady
+                    )}
+                >
 
                     {/* ATTEMPT HISTORY LOADING */}
 
@@ -1571,9 +1813,9 @@ function MentorReviewWorkspace({
                         <ReviewPageState
                             icon={AlertCircle}
                             title="Urinishlarni yuklab bo‘lmadi"
-                            description={
-                                getErrorMessage(historyError)
-                            }
+                            description={getErrorMessage(
+                                historyError
+                            )}
                         >
                             <RetryButton
                                 onClick={handleHistoryRetry}
@@ -1609,9 +1851,9 @@ function MentorReviewWorkspace({
                         <ReviewPageState
                             icon={AlertCircle}
                             title="Kodni yuklab bo‘lmadi"
-                            description={
-                                getErrorMessage(sourceError)
-                            }
+                            description={getErrorMessage(
+                                sourceError
+                            )}
                         >
                             <RetryButton
                                 onClick={handleSourceRetry}
@@ -1621,128 +1863,98 @@ function MentorReviewWorkspace({
 
                     ) : (
 
-                        /* =================================
-                            ACTIVE CODE REVIEW WORKSPACE
-                        ================================= */
+                        /* ACTIVE CODE WORKSPACE */
 
                         <>
-
-                            {/* =============================
-                                01. MONACO CODE EDITOR
-                            ============================= */}
-
                             <MentorReviewCodeEditor
-                                key={
-                                    `editor-${selectedAttemptId}`
-                                }
-
+                                key={`editor-${selectedAttemptId}`}
                                 attempt={activeAttempt}
-
-                                assignment={
-                                    submission.assignment
-                                }
-
-                                onCursorChange={
-                                    handleCursorChange
-                                }
+                                assignment={submission.assignment}
+                                onCursorChange={handleCursorChange}
                             />
-
-                            {/* =============================
-                                02. CODE REVIEW NOTES
-                            ============================= */}
 
                             <MentorReviewNotesPanel
-                                key={
-                                    `notes-${selectedAttemptId}`
-                                }
-
+                                key={`notes-${selectedAttemptId}`}
                                 submission={submission}
-
                                 attempt={activeAttempt}
-
                                 cursor={currentCursor}
-
-                                draftNotes={
-                                    currentDraftNotes
-                                }
-
-                                disabled={
-                                    reviewMutationBusy
-                                }
-
-                                refreshVersion={
-                                    reviewRefresh
-                                }
-
-                                onChangeNotes={
-                                    handleChangeNotes
-                                }
+                                draftNotes={currentDraftNotes}
+                                disabled={reviewMutationBusy}
+                                refreshVersion={reviewRefresh}
+                                onChangeNotes={handleChangeNotes}
                             />
 
-                            {/* =============================
-                                03. REVIEW GRADING
-                            ============================= */}
-
-                            <MentorReviewGradingPanel
-                                key={
-                                    `grading-${selectedAttemptId}`
-                                }
-
-                                submission={submission}
-
-                                attempt={activeAttempt}
-
-                                draft={
-                                    currentGradingDraft
-                                }
-
-                                notes={
-                                    currentDraftNotes
-                                }
-
-                                disabled={
-                                    reviewMutationBusy
-                                }
-
-                                onChangeDraft={
-                                    handleChangeDraft
+                            <MobileNavigationButton
+                                icon={GraduationCap}
+                                label="Baholash bo‘limiga o‘tish"
+                                disabled={reviewMutationBusy}
+                                primary
+                                onClick={() =>
+                                    handleMobileViewChange(
+                                        WORKSPACE_VIEW.GRADING
+                                    )
                                 }
                             />
-
-                            {/* =============================
-                                04. FINAL REVIEW ACTIONS
-                            ============================= */}
-
-                            <MentorReviewActions
-                                key={
-                                    `actions-${selectedAttemptId}`
-                                }
-
-                                submission={submission}
-
-                                attempt={activeAttempt}
-
-                                draft={
-                                    currentGradingDraft
-                                }
-
-                                notes={
-                                    currentDraftNotes
-                                }
-
-                                disabled={
-                                    reviewMutationBusy
-                                }
-
-                                onResult={
-                                    handleReviewResult
-                                }
-                            />
-
                         </>
                     )}
+                </section>
 
-                </div>
+                {/* =========================================
+                    RIGHT GRADING WORKSPACE
+
+                    Components stay mounted when mobile
+                    navigation changes.
+                ========================================= */}
+
+                <aside
+                    id="mentor-review-grading-panel"
+                    aria-label="Baholash va yakuniy qaror"
+                    className={getGradingColumnClass(
+                        activeMobileView,
+                        workspaceReady
+                    )}
+                >
+                    {workspaceReady && (
+                        <>
+                            {/* GRADING PANEL */}
+
+                            <MentorReviewGradingPanel
+                                key={`grading-${selectedAttemptId}`}
+                                submission={submission}
+                                attempt={activeAttempt}
+                                draft={currentGradingDraft}
+                                notes={currentDraftNotes}
+                                disabled={reviewMutationBusy}
+                                onChangeDraft={handleChangeDraft}
+                            />
+
+                            {/* FINAL REVIEW ACTIONS */}
+
+                            <MentorReviewActions
+                                key={`actions-${selectedAttemptId}`}
+                                submission={submission}
+                                attempt={activeAttempt}
+                                draft={currentGradingDraft}
+                                notes={currentDraftNotes}
+                                disabled={reviewMutationBusy}
+                                onResult={handleReviewResult}
+                            />
+
+                            {/* MOBILE NAVIGATION */}
+
+                            <MobileNavigationButton
+                                icon={Code2}
+                                label="Kod va izohlarga qaytish"
+                                disabled={reviewMutationBusy}
+                                onClick={() =>
+                                    handleMobileViewChange(
+                                        WORKSPACE_VIEW.CODE
+                                    )
+                                }
+                            />
+                        </>
+                    )}
+                </aside>
             </div>
         </main>
     );
@@ -1754,9 +1966,7 @@ function MentorReviewWorkspace({
 
 export default function MentorSubmissionReviewPage() {
 
-    // =====================================================
     // ROUTE PARAMETER
-    // =====================================================
 
     const {
         submissionId: routeSubmissionId,
@@ -1766,9 +1976,7 @@ export default function MentorSubmissionReviewPage() {
         routeSubmissionId
     );
 
-    // =====================================================
     // AUTHENTICATION
-    // =====================================================
 
     const auth = useSelector(
         (state) => state.auth
@@ -1779,7 +1987,6 @@ export default function MentorSubmissionReviewPage() {
     );
 
     const user = auth?.user;
-
     const userId = getMentorUserId(user);
 
     // =====================================================
@@ -1822,6 +2029,7 @@ export default function MentorSubmissionReviewPage() {
                     >
                         <ArrowLeft
                             size={15}
+                            className="shrink-0"
                             aria-hidden="true"
                         />
 
@@ -1835,13 +2043,8 @@ export default function MentorSubmissionReviewPage() {
     // =====================================================
     // REDUX ACCOUNT ISOLATION
     // =====================================================
-    //
-    // Private review data must belong to
-    // the authenticated account.
-    //
-    // =====================================================
 
-    if (mentorState.ownerId !== userId) {
+    if (mentorState?.ownerId !== userId) {
         return (
             <main className={PAGE_CLASS}>
                 <ReviewPageState
@@ -1882,11 +2085,6 @@ export default function MentorSubmissionReviewPage() {
 
     // =====================================================
     // AUTHENTICATED WORKSPACE
-    // =====================================================
-    //
-    // Recreate workspace when the account or
-    // submission changes.
-    //
     // =====================================================
 
     return (

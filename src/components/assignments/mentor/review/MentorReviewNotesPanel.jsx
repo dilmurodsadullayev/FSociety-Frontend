@@ -1,4 +1,3 @@
-
 // src/components/assignments/mentor/review/MentorReviewNotesPanel.jsx
 
 import React, {
@@ -15,13 +14,14 @@ import {
 import {
     AlertCircle,
     CheckCircle2,
+    ChevronUp,
     FileCode2,
     Info,
     ListFilter,
-    Loader2,
     LockKeyhole,
     MessageSquare,
     MessageSquareText,
+    Plus,
     RefreshCw,
     Trash2,
 } from "lucide-react";
@@ -57,7 +57,7 @@ import MentorReviewNoteComposer, {
 } from "./MentorReviewNoteComposer";
 
 // =========================================================
-// FSOCIETY — REVIEW NOTES PANEL
+// FSOCIETY — COMPACT REVIEW NOTES PANEL
 // =========================================================
 
 const EMPTY_NOTES = Object.freeze([]);
@@ -68,16 +68,17 @@ const REVIEWABLE_STATUSES = new Set([
 ]);
 
 const PANEL_CLASS = `
-    min-w-0 overflow-hidden rounded-2xl border
-    border-slate-200/90 bg-white/95 shadow-sm
-    dark:border-white/[0.08]
-    dark:bg-[#141b28]/95
+    w-full min-w-0 overflow-hidden
+    rounded-xl border shadow-sm
+    border-slate-200/90 bg-white
+    dark:border-white/[0.09]
+    dark:bg-[#141b28]
 `;
 
 const BUTTON_CLASS = `
-    inline-flex min-h-[36px]
-    items-center justify-center gap-2
-    rounded-xl border px-3 py-2
+    inline-flex min-h-[38px] min-w-0
+    items-center justify-center gap-1.5
+    rounded-lg border px-3 py-2
     border-slate-200 bg-white
     text-xs font-semibold text-slate-600
     hover:border-violet-400
@@ -86,11 +87,32 @@ const BUTTON_CLASS = `
     dark:bg-white/[0.035]
     dark:text-slate-300
     dark:hover:text-violet-300
-    outline-none transition-colors
+    focus-visible:outline-none
     focus-visible:ring-2
     focus-visible:ring-violet-500
     disabled:cursor-not-allowed
     disabled:opacity-50
+    transition-colors
+    motion-reduce:transition-none
+`;
+
+const PRIMARY_BUTTON_CLASS = `
+    inline-flex min-h-[38px] min-w-0
+    items-center justify-center gap-1.5
+    rounded-lg border px-3 py-2
+    border-violet-500/20
+    bg-violet-500/10
+    text-xs font-semibold
+    text-violet-700
+    hover:bg-violet-500/[0.15]
+    dark:text-violet-300
+    focus-visible:outline-none
+    focus-visible:ring-2
+    focus-visible:ring-violet-500
+    disabled:cursor-not-allowed
+    disabled:opacity-50
+    transition-colors
+    motion-reduce:transition-none
 `;
 
 const DEFAULT_SEVERITY = {
@@ -199,6 +221,34 @@ const isReviewResponseValid = (
 );
 
 // =========================================================
+// SEVERITY ACCENT
+// =========================================================
+
+const getSeverityAccent = (severity) => {
+    const config = getSeverityConfig(severity);
+
+    const label = config.label.toLowerCase();
+
+    if (label.includes("xato")) {
+        return "border-l-rose-500";
+    }
+
+    if (label.includes("ogohlantirish")) {
+        return "border-l-amber-500";
+    }
+
+    if (label.includes("maqtov")) {
+        return "border-l-emerald-500";
+    }
+
+    if (label.includes("taklif")) {
+        return "border-l-violet-500";
+    }
+
+    return "border-l-blue-500";
+};
+
+// =========================================================
 // SEVERITY BADGE
 // =========================================================
 
@@ -211,11 +261,10 @@ const SeverityBadge = memo(function SeverityBadge({
     return (
         <span
             className={`
-                inline-flex max-w-full
+                inline-flex min-w-0 max-w-full
                 items-center gap-1.5
-                rounded-full px-2.5 py-1
+                rounded-md px-2 py-1
                 text-[10px] font-semibold
-
                 ${config.className}
             `}
         >
@@ -225,8 +274,161 @@ const SeverityBadge = memo(function SeverityBadge({
                 aria-hidden="true"
             />
 
-            {config.label}
+            <span className="break-words">
+                {config.label}
+            </span>
         </span>
+    );
+});
+
+// =========================================================
+// NOTES PANEL HEADER
+// =========================================================
+
+const NotesPanelHeader = memo(function NotesPanelHeader({
+    attemptNumber,
+    noteCount,
+    loading,
+    hasError,
+    finalized,
+    canWriteNotes,
+    composerOpen,
+    composerId,
+    disabled,
+    onToggleComposer,
+}) {
+    return (
+        <header
+            className="
+                flex min-w-0 flex-wrap
+                items-center justify-between gap-2.5
+                border-b border-slate-200/80
+                px-3 py-3
+                dark:border-white/[0.07]
+            "
+        >
+            <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                <div
+                    className="
+                        flex h-9 w-9 shrink-0
+                        items-center justify-center
+                        rounded-lg
+                        bg-violet-500/10
+                        text-violet-600
+                        dark:text-violet-400
+                    "
+                >
+                    <MessageSquareText
+                        size={18}
+                        strokeWidth={1.8}
+                        aria-hidden="true"
+                    />
+                </div>
+
+                <div className="min-w-0">
+                    <h2
+                        className="
+                            break-words text-xs font-bold
+                            text-slate-900 dark:text-slate-100
+                            sm:text-sm
+                        "
+                    >
+                        Code Review izohlari
+                    </h2>
+
+                    <p
+                        className="
+                            mt-0.5 text-[11px]
+                            text-slate-500 dark:text-slate-400
+                        "
+                    >
+                        {attemptNumber}-urinish
+                        {" · "}
+                        {loading
+                            ? "Yuklanmoqda..."
+                            : hasError
+                                ? "Yuklashda xatolik"
+                                : `${noteCount} ta izoh`}
+                    </p>
+                </div>
+            </div>
+
+            <div
+                className="
+                    flex min-w-0 flex-wrap
+                    items-center gap-2
+                "
+            >
+                {finalized ? (
+                    <span
+                        className="
+                            inline-flex items-center gap-1.5
+                            rounded-md bg-emerald-500/10
+                            px-2 py-1.5 text-[10px]
+                            font-semibold
+                            text-emerald-700
+                            dark:text-emerald-400
+                        "
+                    >
+                        <CheckCircle2
+                            size={12}
+                            aria-hidden="true"
+                        />
+
+                        Yakunlangan
+                    </span>
+                ) : canWriteNotes ? (
+                    <span
+                        className="
+                            rounded-md bg-amber-500/10
+                            px-2 py-1.5 text-[10px]
+                            font-semibold
+                            text-amber-700
+                            dark:text-amber-400
+                        "
+                    >
+                        Qoralama
+                    </span>
+                ) : null}
+
+                {canWriteNotes && (
+                    <button
+                        type="button"
+                        aria-expanded={composerOpen}
+                        aria-controls={composerId}
+                        disabled={
+                            disabled ||
+                            (
+                                !composerOpen &&
+                                noteCount >= MAX_REVIEW_NOTES
+                            )
+                        }
+                        onClick={onToggleComposer}
+                        className={
+                            composerOpen
+                                ? BUTTON_CLASS
+                                : PRIMARY_BUTTON_CLASS
+                        }
+                    >
+                        {composerOpen ? (
+                            <ChevronUp
+                                size={15}
+                                aria-hidden="true"
+                            />
+                        ) : (
+                            <Plus
+                                size={15}
+                                aria-hidden="true"
+                            />
+                        )}
+
+                        {composerOpen
+                            ? "Yig‘ish"
+                            : "Yangi izoh"}
+                    </button>
+                )}
+            </div>
+        </header>
     );
 });
 
@@ -245,63 +447,59 @@ const ReviewNoteCard = memo(function ReviewNoteCard({
     const isLineNote =
         note.note_type === REVIEW_NOTE_TYPE.LINE;
 
+    const Icon = isLineNote
+        ? FileCode2
+        : MessageSquareText;
+
     return (
         <article
-            className="
-                min-w-0 rounded-xl border p-3.5
-                border-slate-200/90 bg-slate-50/80
-                dark:border-white/[0.07]
+            className={`
+                min-w-0 rounded-lg
+                border border-l-[3px]
+                border-slate-200/90
+                bg-slate-50/80 p-3
+                dark:border-t-white/[0.07]
+                dark:border-r-white/[0.07]
+                dark:border-b-white/[0.07]
                 dark:bg-white/[0.025]
-            "
+                ${getSeverityAccent(note.severity)}
+            `}
         >
-            {/* NOTE HEADER */}
-
             <div
                 className="
                     flex min-w-0 flex-wrap
                     items-center justify-between gap-2
                 "
             >
-                <div className="flex min-w-0 items-center gap-2">
-                    <div
+                <div className="flex min-w-0 items-center gap-1.5">
+                    <Icon
+                        size={15}
+                        strokeWidth={1.8}
                         className="
-                            flex h-8 w-8 shrink-0
-                            items-center justify-center
-                            rounded-lg bg-violet-500/10
-                            text-violet-600
+                            shrink-0 text-violet-600
                             dark:text-violet-400
                         "
+                        aria-hidden="true"
+                    />
+
+                    <h4
+                        className="
+                            min-w-0 break-words
+                            text-xs font-bold
+                            text-slate-800
+                            dark:text-slate-200
+                        "
                     >
-                        {isLineNote
-                            ? <FileCode2 size={16} />
-                            : <MessageSquareText size={16} />}
-                    </div>
-
-                    <div className="min-w-0">
-                        <h4
-                            className="
-                                break-words text-xs font-bold
-                                text-slate-800
-                                dark:text-slate-200
-                            "
-                        >
-                            {getNoteTitle(note)}
-                        </h4>
-
-                        <p
-                            className="
-                                mt-0.5 text-[10px]
-                                text-slate-400 dark:text-slate-500
-                            "
-                        >
-                            {draft
-                                ? "Qoralama izoh"
-                                : "Mentor izohi"}
-                        </p>
-                    </div>
+                        {getNoteTitle(note)}
+                    </h4>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div
+                    className="
+                        flex min-w-0 flex-wrap
+                        items-center gap-1.5
+                    "
+                >
                     <SeverityBadge severity={note.severity} />
 
                     {draft && removable && (
@@ -310,35 +508,40 @@ const ReviewNoteCard = memo(function ReviewNoteCard({
                             aria-label={`${index + 1}-izohni o‘chirish`}
                             title="Izohni o‘chirish"
                             disabled={disabled}
-                            onClick={() => onRemove(index)}
+                            onClick={() => onRemove?.(index)}
                             className="
                                 flex h-8 w-8 shrink-0
                                 items-center justify-center
-                                rounded-lg border
-                                border-rose-500/10
-                                bg-rose-500/[0.06]
-                                text-rose-500
-                                hover:bg-rose-500/15
-                                outline-none transition-colors
+                                rounded-md
+                                text-slate-400
+                                hover:bg-rose-500/10
+                                hover:text-rose-500
+                                dark:text-slate-500
+                                dark:hover:text-rose-400
+                                focus-visible:outline-none
                                 focus-visible:ring-2
                                 focus-visible:ring-rose-500
                                 disabled:cursor-not-allowed
                                 disabled:opacity-50
+                                transition-colors
+                                motion-reduce:transition-none
                             "
                         >
-                            <Trash2 size={15} />
+                            <Trash2
+                                size={14}
+                                aria-hidden="true"
+                            />
                         </button>
                     )}
                 </div>
             </div>
 
-            {/* NOTE MESSAGE */}
-
             <p
                 className="
-                    mt-3 whitespace-pre-wrap break-words
-                    text-xs leading-relaxed text-slate-700
-                    dark:text-slate-300 sm:text-sm
+                    mt-2 min-w-0 whitespace-pre-wrap
+                    break-words text-xs leading-relaxed
+                    text-slate-700 dark:text-slate-300
+                    sm:text-sm
                 "
             >
                 {note.message}
@@ -357,13 +560,17 @@ const ReviewNotesSkeleton = memo(
             <div
                 role="status"
                 aria-label="Mentor izohlari yuklanmoqda"
-                className="space-y-3 motion-safe:animate-pulse"
+                className="
+                    space-y-2
+                    motion-safe:animate-pulse
+                "
             >
                 {Array.from({ length: 2 }, (_, index) => (
                     <div
                         key={`note-skeleton-${index}`}
+                        aria-hidden="true"
                         className="
-                            space-y-3 rounded-xl border p-3
+                            space-y-2 rounded-lg border p-3
                             border-slate-200/80
                             dark:border-white/[0.06]
                         "
@@ -371,9 +578,9 @@ const ReviewNotesSkeleton = memo(
                         <div className="flex items-center gap-2">
                             <div
                                 className="
-                                    h-8 w-8 shrink-0 rounded-lg
+                                    h-4 w-4 shrink-0 rounded
                                     bg-slate-200
-                                    dark:bg-white/[0.07]
+                                    dark:bg-white/10
                                 "
                             />
 
@@ -389,7 +596,7 @@ const ReviewNotesSkeleton = memo(
 
                             <div
                                 className="
-                                    h-5 w-20 rounded-full
+                                    h-5 w-16 rounded-md
                                     bg-slate-200
                                     dark:bg-white/[0.07]
                                 "
@@ -399,15 +606,15 @@ const ReviewNotesSkeleton = memo(
                         <div
                             className="
                                 h-3 w-full rounded
-                                bg-slate-200
+                                bg-slate-100
                                 dark:bg-white/[0.07]
                             "
                         />
 
                         <div
                             className="
-                                h-3 w-3/4 rounded
-                                bg-slate-200
+                                h-3 w-2/3 rounded
+                                bg-slate-100
                                 dark:bg-white/[0.07]
                             "
                         />
@@ -419,47 +626,64 @@ const ReviewNotesSkeleton = memo(
 );
 
 // =========================================================
-// EMPTY NOTES
+// COMPACT EMPTY STATE
 // =========================================================
 
 const EmptyNotes = memo(function EmptyNotes({
     filtered = false,
+    canWriteNotes = false,
 }) {
     return (
-        <div className="px-4 py-8 text-center">
+        <div
+            className="
+                flex min-w-0 items-center gap-3
+                rounded-lg border border-dashed
+                border-slate-200
+                bg-slate-50/60 px-3 py-4
+                dark:border-white/[0.08]
+                dark:bg-white/[0.015]
+            "
+        >
             <div
                 className="
-                    mx-auto flex h-12 w-12
+                    flex h-9 w-9 shrink-0
                     items-center justify-center
-                    rounded-2xl bg-slate-100
+                    rounded-lg bg-slate-100
                     text-slate-400
                     dark:bg-white/[0.05]
                 "
             >
-                <MessageSquare size={23} />
+                <MessageSquare
+                    size={17}
+                    aria-hidden="true"
+                />
             </div>
 
-            <p
-                className="
-                    mt-3 text-xs font-semibold
-                    text-slate-700 dark:text-slate-300
-                "
-            >
-                {filtered
-                    ? "Mos izohlar topilmadi"
-                    : "Hozircha izohlar mavjud emas"}
-            </p>
+            <div className="min-w-0">
+                <p
+                    className="
+                        text-xs font-semibold
+                        text-slate-700 dark:text-slate-300
+                    "
+                >
+                    {filtered
+                        ? "Mos izohlar topilmadi"
+                        : "Hozircha izohlar mavjud emas"}
+                </p>
 
-            <p
-                className="
-                    mt-1.5 text-[11px] leading-relaxed
-                    text-slate-500 dark:text-slate-400
-                "
-            >
-                {filtered
-                    ? "Boshqa izoh darajasini tanlang."
-                    : "Mentor izohlari shu yerda ko‘rinadi."}
-            </p>
+                <p
+                    className="
+                        mt-1 text-[11px] leading-relaxed
+                        text-slate-500 dark:text-slate-400
+                    "
+                >
+                    {filtered
+                        ? "Boshqa izoh darajasini tanlang."
+                        : canWriteNotes
+                            ? "Yangi izoh tugmasi orqali fikringizni yozing."
+                            : "Mentor izohlari shu yerda ko‘rinadi."}
+                </p>
+            </div>
         </div>
     );
 });
@@ -485,26 +709,29 @@ const ReadOnlyNotice = memo(function ReadOnlyNotice({
     return (
         <div
             className="
-                flex items-start gap-2.5
-                rounded-xl border border-slate-200
-                bg-slate-50 p-3
+                flex min-w-0 items-start gap-2
+                rounded-lg border
+                border-slate-200/80 bg-slate-50
+                px-3 py-2.5
                 dark:border-white/[0.06]
                 dark:bg-white/[0.025]
             "
         >
             <Icon
-                size={17}
+                size={15}
                 className={`
                     mt-0.5 shrink-0
                     ${finalized
                         ? "text-emerald-500"
                         : "text-slate-400"}
                 `}
+                aria-hidden="true"
             />
 
             <p
                 className="
-                    text-xs leading-relaxed
+                    min-w-0 break-words
+                    text-[11px] leading-relaxed
                     text-slate-600 dark:text-slate-400
                 "
             >
@@ -531,9 +758,10 @@ const FinalizedFeedback = memo(
         return (
             <div
                 className="
-                    rounded-xl border p-3.5
-                    border-emerald-500/20
+                    min-w-0 rounded-lg border
+                    border-emerald-500/15
                     bg-emerald-500/[0.04]
+                    p-3
                 "
             >
                 <div
@@ -544,15 +772,18 @@ const FinalizedFeedback = memo(
                         dark:text-emerald-400
                     "
                 >
-                    <CheckCircle2 size={16} />
+                    <CheckCircle2
+                        size={15}
+                        aria-hidden="true"
+                    />
 
                     Mentorning yakuniy fikri
                 </div>
 
                 <p
                     className="
-                        mt-3 whitespace-pre-wrap break-words
-                        text-xs leading-relaxed
+                        mt-2 whitespace-pre-wrap
+                        break-words text-xs leading-relaxed
                         text-slate-700 dark:text-slate-300
                         sm:text-sm
                     "
@@ -565,7 +796,226 @@ const FinalizedFeedback = memo(
 );
 
 // =========================================================
-// MAIN NOTES PANEL
+// NOTES FILTER
+// =========================================================
+
+const NotesFilter = memo(function NotesFilter({
+    count,
+    finalized,
+    value,
+    onChange,
+}) {
+    return (
+        <div
+            className="
+                flex min-w-0 flex-wrap
+                items-center justify-between gap-2
+            "
+        >
+            <h3
+                className="
+                    min-w-0 break-words
+                    text-xs font-bold
+                    text-slate-800
+                    dark:text-slate-200
+                "
+            >
+                {finalized
+                    ? "Saqlangan izohlar"
+                    : "Qo‘shilgan izohlar"}
+
+                <span
+                    className="
+                        ml-1.5 font-mono
+                        text-[11px] font-semibold
+                        text-violet-600
+                        dark:text-violet-400
+                    "
+                >
+                    ({count})
+                </span>
+            </h3>
+
+            {count > 0 && (
+                <div className="relative min-w-0 max-w-full">
+                    <ListFilter
+                        size={13}
+                        aria-hidden="true"
+                        className="
+                            pointer-events-none absolute
+                            left-2.5 top-1/2 -translate-y-1/2
+                            text-slate-400
+                        "
+                    />
+
+                    <select
+                        value={value}
+                        aria-label="Izohlarni filterlash"
+                        onChange={(event) =>
+                            onChange(event.target.value)
+                        }
+                        className="
+                            h-9 max-w-full
+                            rounded-lg border
+                            border-slate-200
+                            bg-white pl-8 pr-2
+                            text-xs text-slate-600
+                            dark:border-white/10
+                            dark:bg-[#111925]
+                            dark:text-slate-300
+                            focus-visible:outline-none
+                            focus-visible:ring-2
+                            focus-visible:ring-violet-500
+                        "
+                    >
+                        <option value="all">
+                            Barcha izohlar
+                        </option>
+
+                        {Object.values(
+                            REVIEW_NOTE_SEVERITY
+                        ).map((severity) => (
+                            <option
+                                key={severity}
+                                value={severity}
+                            >
+                                {getSeverityConfig(severity).label}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+            )}
+        </div>
+    );
+});
+
+// =========================================================
+// DRAFT FOOTER
+// =========================================================
+
+const DraftNotice = memo(function DraftNotice({
+    count,
+}) {
+    const limitReached = count >= MAX_REVIEW_NOTES;
+
+    return (
+        <div
+            className="
+                flex min-w-0 flex-wrap
+                items-start justify-between
+                gap-2 border-t border-slate-200/80
+                pt-2.5
+                dark:border-white/[0.06]
+            "
+        >
+            <div
+                className="
+                    flex min-w-0 flex-1
+                    items-start gap-1.5
+                    text-[11px] leading-relaxed
+                    text-slate-500 dark:text-slate-400
+                "
+            >
+                <Info
+                    size={13}
+                    className="
+                        mt-0.5 shrink-0
+                        text-violet-500
+                    "
+                    aria-hidden="true"
+                />
+
+                <p>
+                    Izohlar tekshiruv yakunlanganda saqlanadi.
+                    Sahifa yangilansa yoki yopilsa,
+                    saqlanmagan qoralamalar yo‘qoladi.
+                </p>
+            </div>
+
+            <span
+                className={`
+                    shrink-0 rounded-md px-2 py-1
+                    font-mono text-[10px]
+                    font-semibold tabular-nums
+                    ${limitReached
+                        ? `
+                            bg-amber-500/10
+                            text-amber-700
+                            dark:text-amber-400
+                        `
+                        : `
+                            bg-slate-100
+                            text-slate-500
+                            dark:bg-white/[0.05]
+                            dark:text-slate-400
+                        `}
+                `}
+            >
+                {count}/{MAX_REVIEW_NOTES}
+            </span>
+        </div>
+    );
+});
+
+// =========================================================
+// REQUEST ERROR
+// =========================================================
+
+const NotesRequestError = memo(function NotesRequestError({
+    invalidResponse,
+    error,
+    disabled,
+    onRetry,
+}) {
+    return (
+        <div
+            role="alert"
+            className="
+                space-y-2.5 rounded-lg border
+                border-rose-500/15
+                bg-rose-500/[0.04]
+                p-3
+            "
+        >
+            <div
+                className="
+                    flex min-w-0 items-start gap-2
+                    text-xs text-rose-700
+                    dark:text-rose-400
+                "
+            >
+                <AlertCircle
+                    size={16}
+                    className="shrink-0"
+                    aria-hidden="true"
+                />
+
+                <p className="min-w-0 break-words">
+                    {invalidResponse
+                        ? "Server javobi kutilgan formatga mos emas."
+                        : getErrorMessage(error)}
+                </p>
+            </div>
+
+            <button
+                type="button"
+                disabled={disabled}
+                onClick={onRetry}
+                className={BUTTON_CLASS}
+            >
+                <RefreshCw
+                    size={14}
+                    aria-hidden="true"
+                />
+
+                Qayta urinish
+            </button>
+        </div>
+    );
+});
+
+// =========================================================
+// MAIN REVIEW NOTES PANEL
 // =========================================================
 
 function MentorReviewNotesPanel({
@@ -588,6 +1038,9 @@ function MentorReviewNotesPanel({
 
     const [retryVersion, setRetryVersion] =
         useState(0);
+
+    const [composerOpen, setComposerOpen] =
+        useState(false);
 
     // =====================================================
     // RESOURCE VALIDATION
@@ -617,13 +1070,11 @@ function MentorReviewNotesPanel({
         ? draftNotes
         : EMPTY_NOTES;
 
+    const composerId =
+        `mentor-note-composer-${submissionId}-${attemptId}`;
+
     // =====================================================
     // LOAD FINALIZED REVIEW
-    // =====================================================
-    //
-    // The backend returns 404 when no finalized review
-    // exists for an otherwise accessible attempt.
-    //
     // =====================================================
 
     useEffect(() => {
@@ -641,7 +1092,6 @@ function MentorReviewNotesPanel({
         return () => {
             request.abort();
         };
-
     }, [
         dispatch,
         validTarget,
@@ -649,6 +1099,18 @@ function MentorReviewNotesPanel({
         attemptId,
         retryVersion,
         refreshVersion,
+    ]);
+
+    // =====================================================
+    // RESET PRESENTATION STATE ON ATTEMPT CHANGE
+    // =====================================================
+
+    useEffect(() => {
+        setSeverityFilter("all");
+        setComposerOpen(false);
+    }, [
+        submissionId,
+        attemptId,
     ]);
 
     // =====================================================
@@ -730,6 +1192,19 @@ function MentorReviewNotesPanel({
         : safeDraftNotes;
 
     // =====================================================
+    // CLOSE COMPOSER WHEN EDITING IS NO LONGER AVAILABLE
+    // =====================================================
+
+    useEffect(() => {
+        if (!canWriteNotes && !loading) {
+            setComposerOpen(false);
+        }
+    }, [
+        canWriteNotes,
+        loading,
+    ]);
+
+    // =====================================================
     // FILTER NOTES
     // =====================================================
 
@@ -744,7 +1219,26 @@ function MentorReviewNotesPanel({
         );
 
     // =====================================================
-    // DRAFT NOTE HANDLERS
+    // COMPOSER CONTROL
+    // =====================================================
+
+    const handleToggleComposer = () => {
+        if (!canWriteNotes || disabled) {
+            return;
+        }
+
+        if (
+            !composerOpen &&
+            safeDraftNotes.length >= MAX_REVIEW_NOTES
+        ) {
+            return;
+        }
+
+        setComposerOpen((previous) => !previous);
+    };
+
+    // =====================================================
+    // ADD DRAFT NOTE
     // =====================================================
 
     const handleAddNote = (payload) => {
@@ -760,7 +1254,7 @@ function MentorReviewNotesPanel({
             return false;
         }
 
-        // Only backend-supported writable fields.
+        // Preserve backend-supported writable fields only.
 
         const note = {
             note_type: payload.note_type,
@@ -783,6 +1277,10 @@ function MentorReviewNotesPanel({
         return true;
     };
 
+    // =====================================================
+    // REMOVE DRAFT NOTE
+    // =====================================================
+
     const handleRemoveNote = (index) => {
         if (
             !canWriteNotes ||
@@ -802,6 +1300,20 @@ function MentorReviewNotesPanel({
     };
 
     // =====================================================
+    // RETRY
+    // =====================================================
+
+    const handleRetry = () => {
+        if (disabled) {
+            return;
+        }
+
+        setRetryVersion(
+            (previous) => previous + 1
+        );
+    };
+
+    // =====================================================
     // INVALID RESOURCE
     // =====================================================
 
@@ -816,138 +1328,44 @@ function MentorReviewNotesPanel({
     return (
         <section
             aria-label="Mentor tekshiruv izohlari"
+            aria-busy={loading}
             className={PANEL_CLASS}
         >
+            <NotesPanelHeader
+                attemptNumber={attempt.attempt_number}
+                noteCount={notes.length}
+                loading={loading}
+                hasError={hasError}
+                finalized={Boolean(finalizedReview)}
+                canWriteNotes={canWriteNotes}
+                composerOpen={composerOpen}
+                composerId={composerId}
+                disabled={disabled}
+                onToggleComposer={handleToggleComposer}
+            />
 
-            {/* PANEL HEADER */}
-
-            <header
-                className="
-                    flex min-w-0 flex-wrap items-center
-                    justify-between gap-3
-                    border-b border-slate-200/80 p-4
-                    dark:border-white/[0.06]
-                "
-            >
-                <div className="flex min-w-0 items-center gap-3">
-                    <div
-                        className="
-                            flex h-11 w-11 shrink-0
-                            items-center justify-center
-                            rounded-xl bg-violet-500/10
-                            text-violet-600 dark:text-violet-400
-                        "
-                    >
-                        <MessageSquareText size={22} />
-                    </div>
-
-                    <div className="min-w-0">
-                        <h2
-                            className="
-                                text-sm font-bold
-                                text-slate-900 dark:text-slate-100
-                                sm:text-base
-                            "
-                        >
-                            Code Review izohlari
-                        </h2>
-
-                        <p
-                            className="
-                                mt-1 text-[11px]
-                                text-slate-500 dark:text-slate-400
-                            "
-                        >
-                            {attempt.attempt_number}-urinish
-                            {" · "}
-                            {loading
-                                ? "Yuklanmoqda..."
-                                : hasError
-                                    ? "Yuklashda xatolik"
-                                    : `${notes.length} ta izoh`}
-                        </p>
-                    </div>
-                </div>
-
-                {finalizedReview ? (
-                    <span
-                        className="
-                            inline-flex items-center gap-1.5
-                            rounded-full bg-emerald-500/10
-                            px-3 py-1.5 text-[10px]
-                            font-semibold text-emerald-700
-                            dark:text-emerald-400
-                        "
-                    >
-                        <CheckCircle2 size={13} />
-                        Yakunlangan
-                    </span>
-                ) : canWriteNotes ? (
-                    <span
-                        className="
-                            rounded-full bg-amber-500/10
-                            px-3 py-1.5 text-[10px]
-                            font-semibold text-amber-700
-                            dark:text-amber-400
-                        "
-                    >
-                        Qoralama
-                    </span>
-                ) : null}
-            </header>
-
-            <div className="space-y-4 p-3 sm:p-4">
+            <div className="min-w-0 space-y-3 p-3">
 
                 {/* LOADING */}
 
-                {loading && <ReviewNotesSkeleton />}
+                {loading && (
+                    <ReviewNotesSkeleton />
+                )}
 
                 {/* REQUEST ERROR */}
 
                 {!loading && hasError && (
-                    <div
-                        role="alert"
-                        className="
-                            space-y-3 rounded-xl border p-4
-                            border-rose-500/15
-                            bg-rose-500/[0.04]
-                        "
-                    >
-                        <div
-                            className="
-                                flex items-start gap-2
-                                text-xs text-rose-700
-                                dark:text-rose-400
-                            "
-                        >
-                            <AlertCircle
-                                size={17}
-                                className="shrink-0"
-                            />
-
-                            {invalidResponse
-                                ? "Server javobi kutilgan formatga mos emas."
-                                : getErrorMessage(reviewError)}
-                        </div>
-
-                        <button
-                            type="button"
-                            className={BUTTON_CLASS}
-                            onClick={() =>
-                                setRetryVersion(
-                                    (previous) => previous + 1
-                                )
-                            }
-                        >
-                            <RefreshCw size={14} />
-                            Qayta urinish
-                        </button>
-                    </div>
+                    <NotesRequestError
+                        invalidResponse={invalidResponse}
+                        error={reviewError}
+                        disabled={disabled}
+                        onRetry={handleRetry}
+                    />
                 )}
 
                 {!loading && !hasError && (
                     <>
-                        {/* EXISTING FINALIZED FEEDBACK */}
+                        {/* FINALIZED REVIEW */}
 
                         {finalizedReview && (
                             <FinalizedFeedback
@@ -958,7 +1376,10 @@ function MentorReviewNotesPanel({
                         {/* NOTE COMPOSER */}
 
                         {canWriteNotes ? (
-                            <>
+                            <div
+                                id={composerId}
+                                hidden={!composerOpen}
+                            >
                                 <MentorReviewNoteComposer
                                     key={attemptId}
                                     lineCount={lineCount}
@@ -967,31 +1388,7 @@ function MentorReviewNotesPanel({
                                     disabled={disabled}
                                     onAddNote={handleAddNote}
                                 />
-
-                                <div
-                                    className="
-                                        flex items-start gap-2
-                                        text-[11px] leading-relaxed
-                                        text-slate-500
-                                        dark:text-slate-400
-                                    "
-                                >
-                                    <Info
-                                        size={14}
-                                        className="
-                                            mt-0.5 shrink-0
-                                            text-violet-500
-                                        "
-                                    />
-
-                                    <p>
-                                        Izohlar vaqtincha qoralamada
-                                        saqlanadi. Sahifa yangilansa
-                                        yoki yopilsa, saqlanmagan
-                                        izohlar yo‘qoladi.
-                                    </p>
-                                </div>
-                            </>
+                            </div>
                         ) : (
                             <ReadOnlyNotice
                                 finalized={Boolean(finalizedReview)}
@@ -1001,83 +1398,23 @@ function MentorReviewNotesPanel({
 
                         {/* NOTES FILTER */}
 
-                        <div
-                            className="
-                                flex flex-wrap items-center
-                                justify-between gap-3
-                                border-t border-slate-200/80 pt-4
-                                dark:border-white/[0.06]
-                            "
-                        >
-                            <h3
-                                className="
-                                    text-xs font-bold
-                                    text-slate-800
-                                    dark:text-slate-200
-                                "
-                            >
-                                {finalizedReview
-                                    ? "Saqlangan izohlar"
-                                    : "Qo‘shilgan izohlar"}
-                                {" "}
-                                ({notes.length})
-                            </h3>
-
-                            <div className="relative">
-                                <ListFilter
-                                    size={14}
-                                    aria-hidden="true"
-                                    className="
-                                        pointer-events-none
-                                        absolute left-2.5 top-1/2
-                                        -translate-y-1/2
-                                        text-slate-400
-                                    "
-                                />
-
-                                <select
-                                    value={severityFilter}
-                                    aria-label="Izohlarni filterlash"
-                                    onChange={(event) =>
-                                        setSeverityFilter(
-                                            event.target.value
-                                        )
-                                    }
-                                    className="
-                                        h-9 rounded-xl border
-                                        border-slate-200
-                                        bg-white pl-8 pr-3
-                                        text-xs text-slate-600
-                                        dark:border-white/10
-                                        dark:bg-[#111925]
-                                        dark:text-slate-300
-                                        outline-none
-                                        focus:ring-2
-                                        focus:ring-violet-500/30
-                                    "
-                                >
-                                    <option value="all">
-                                        Barcha izohlar
-                                    </option>
-
-                                    {Object.values(
-                                        REVIEW_NOTE_SEVERITY
-                                    ).map((value) => (
-                                        <option
-                                            key={value}
-                                            value={value}
-                                        >
-                                            {getSeverityConfig(value).label}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
-                        </div>
+                        {notes.length > 0 && (
+                            <NotesFilter
+                                count={notes.length}
+                                finalized={Boolean(finalizedReview)}
+                                value={severityFilter}
+                                onChange={setSeverityFilter}
+                            />
+                        )}
 
                         {/* NOTES LIST */}
 
                         {visibleNotes.length > 0 ? (
-                            <div className="space-y-2.5">
+                            <div
+                                className="
+                                    min-w-0 space-y-2
+                                "
+                            >
                                 {visibleNotes.map(
                                     ({ note, index }) => (
                                         <ReviewNoteCard
@@ -1102,6 +1439,15 @@ function MentorReviewNotesPanel({
                                     severityFilter !== "all" &&
                                     notes.length > 0
                                 }
+                                canWriteNotes={canWriteNotes}
+                            />
+                        )}
+
+                        {/* DRAFT NOTICE */}
+
+                        {canWriteNotes && (
+                            <DraftNotice
+                                count={safeDraftNotes.length}
                             />
                         )}
                     </>

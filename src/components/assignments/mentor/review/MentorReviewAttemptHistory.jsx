@@ -1,4 +1,3 @@
-
 // src/components/assignments/mentor/review/MentorReviewAttemptHistory.jsx
 
 import React, { memo } from "react";
@@ -9,61 +8,61 @@ import {
     CheckCircle2,
     ChevronLeft,
     ChevronRight,
+    Code2,
     FileCode2,
     History,
-    Inbox,
     LockKeyhole,
     RefreshCw,
 } from "lucide-react";
 
 import {
-    normalizeAssignmentResourceId,
-} from "../../../../services/assignments/assignmentsApi";
+    formatAssignmentDeadline,
+    formatAssignmentNumber,
+} from "../../../../utils/assignments/assignmentFormatters";
 
 // =========================================================
 // FSOCIETY — MENTOR REVIEW ATTEMPT HISTORY
 // =========================================================
 
-const DEFAULT_PAGE_SIZE = 10;
-
-const MONTHS = [
-    "yanvar", "fevral", "mart", "aprel",
-    "may", "iyun", "iyul", "avgust",
-    "sentabr", "oktabr", "noyabr", "dekabr",
-];
-
-const dateFormatter = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Tashkent",
-    day: "numeric",
-    month: "numeric",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-});
+const EMPTY_ATTEMPTS = Object.freeze([]);
 
 const PANEL_CLASS = `
-    min-w-0 overflow-hidden rounded-2xl border
-    border-slate-200/90 bg-white/95 shadow-sm
-    dark:border-white/[0.08]
-    dark:bg-[#141b28]/95
+    w-full min-w-0 overflow-hidden
+    rounded-xl border shadow-sm
+
+    border-slate-200/90
+    bg-white
+
+    dark:border-white/[0.09]
+    dark:bg-[#141b28]
 `;
 
-const BUTTON_CLASS = `
-    inline-flex min-h-[34px]
-    items-center justify-center gap-1.5
-    rounded-lg border px-3 py-1.5
-    border-slate-200 bg-white
-    text-xs font-medium text-slate-600
+const CONTROL_CLASS = `
+    inline-flex h-10 w-10 shrink-0
+    items-center justify-center
+    rounded-lg border
+
+    border-slate-200
+    bg-white
+    text-slate-600
+
     hover:border-violet-400
-    hover:text-violet-700
+    hover:bg-violet-500/5
+    hover:text-violet-600
+
     dark:border-white/[0.08]
     dark:bg-white/[0.035]
-    dark:text-slate-300
+    dark:text-slate-400
     dark:hover:text-violet-300
-    outline-none transition-colors
-    focus-visible:ring-2 focus-visible:ring-violet-500
-    disabled:cursor-not-allowed disabled:opacity-40
+
+    focus-visible:outline-none
+    focus-visible:ring-2
+    focus-visible:ring-violet-500
+
+    disabled:cursor-not-allowed
+    disabled:opacity-40
+
+    transition-colors
     motion-reduce:transition-none
 `;
 
@@ -71,167 +70,298 @@ const BUTTON_CLASS = `
 // HELPERS
 // =========================================================
 
-const getValidId = (value) => {
-    try {
-        const id = normalizeAssignmentResourceId(value);
+const formatNumber = (value) =>
+    formatAssignmentNumber(value) ?? "—";
 
-        if (
-            id.length > 19 ||
-            (
-                id.length === 19 &&
-                id > "9223372036854775807"
-            )
-        ) {
-            return null;
-        }
-
-        return id;
-
-    } catch {
-        return null;
-    }
-};
-
-const getNumberLabel = (value) =>
-    Number.isSafeInteger(value) && value >= 0
-        ? String(value)
-        : "—";
-
-const getAttemptNumber = (value) =>
-    Number.isSafeInteger(value) && value > 0
-        ? String(value).padStart(2, "0")
-        : "—";
-
-const getErrorMessage = (error) => {
-    if (typeof error?.message === "string") {
-        return error.message;
-    }
-
-    if (typeof error === "string") {
-        return error;
-    }
-
-    return "Urinishlarni yuklab bo‘lmadi.";
-};
-
-const formatDate = (value) => {
-    if (!value) return "—";
-
-    const date = new Date(value);
-
-    if (!Number.isFinite(date.getTime())) {
+const formatAttemptNumber = (value) => {
+    if (!Number.isSafeInteger(value) || value < 1) {
         return "—";
     }
 
-    const parts = Object.fromEntries(
-        dateFormatter.formatToParts(date).map(
-            ({ type, value }) => [type, value]
-        )
-    );
+    return String(value).padStart(2, "0");
+};
 
-    const month = MONTHS[Number(parts.month) - 1];
+const formatDate = (value) =>
+    formatAssignmentDeadline(value);
 
-    if (!month) return "—";
+const sameId = (left, right) => {
+    if (
+        left === null ||
+        left === undefined ||
+        right === null ||
+        right === undefined
+    ) {
+        return false;
+    }
 
-    return `${Number(parts.day)}-${month}, ` +
-        `${parts.year}-yil, ${parts.hour}:${parts.minute}`;
+    return String(left) === String(right);
+};
+
+const getErrorMessage = (error) => {
+    if (typeof error === "string" && error.trim()) {
+        return error;
+    }
+
+    if (
+        typeof error?.message === "string" &&
+        error.message.trim()
+    ) {
+        return error.message;
+    }
+
+    return "Urinishlar tarixini yuklab bo‘lmadi.";
 };
 
 // =========================================================
-// ATTEMPT HISTORY CARD
+// HISTORY HEADER
 // =========================================================
 
-const ReviewAttemptCard = memo(function ReviewAttemptCard({
-    attempt,
-    active = false,
-    latest = false,
-    last = false,
-    onSelect,
+const HistoryHeader = memo(function HistoryHeader({
+    count,
+    loading,
 }) {
-    const attemptId = getValidId(attempt?.id);
+    return (
+        <div
+            className="
+                flex min-w-0 items-center gap-2.5
+                border-b px-3 py-3
 
-    if (!attemptId) {
-        return null;
-    }
+                border-slate-200/80
+                dark:border-white/[0.07]
+            "
+        >
+            <div
+                className="
+                    flex h-9 w-9 shrink-0
+                    items-center justify-center
+                    rounded-lg
 
-    const date = formatDate(attempt.submitted_at);
+                    bg-violet-500/10
+                    text-violet-600
+                    dark:text-violet-400
+                "
+            >
+                <History
+                    size={18}
+                    strokeWidth={1.8}
+                    aria-hidden="true"
+                />
+            </div>
+
+            <div className="min-w-0 flex-1">
+                <h2
+                    className="
+                        break-words text-xs font-bold
+                        text-slate-900 dark:text-slate-100
+                    "
+                >
+                    Urinishlar tarixi
+                </h2>
+
+                <p
+                    className="
+                        mt-0.5 text-[11px]
+                        text-slate-500 dark:text-slate-400
+                    "
+                >
+                    Kod versiyalari
+                </p>
+            </div>
+
+            <span
+                aria-label={`Jami ${formatNumber(count)} ta urinish`}
+                className="
+                    shrink-0 rounded-md
+                    bg-violet-500/10 px-2 py-1
+
+                    font-mono text-[11px] font-bold
+                    tabular-nums
+
+                    text-violet-700
+                    dark:text-violet-300
+                "
+            >
+                {loading ? "…" : formatNumber(count)}
+            </span>
+        </div>
+    );
+});
+
+// =========================================================
+// ATTEMPT METADATA
+// =========================================================
+
+const AttemptMetadata = memo(function AttemptMetadata({
+    attempt,
+}) {
+    const submittedAt = formatDate(attempt.submitted_at);
 
     return (
-        <div className="flex min-w-0 items-stretch gap-2">
+        <div className="mt-1.5 min-w-0 space-y-1.5">
+            <div
+                title={submittedAt?.full}
+                className="
+                    flex min-w-0 items-center gap-1.5
+                    text-[11px] leading-snug
 
-            {/* TIMELINE */}
+                    text-slate-500 dark:text-slate-400
+                "
+            >
+                <CalendarClock
+                    size={12}
+                    className="shrink-0"
+                    aria-hidden="true"
+                />
+
+                {submittedAt ? (
+                    <time dateTime={attempt.submitted_at}>
+                        {submittedAt.short}
+                    </time>
+                ) : (
+                    <span>Sana mavjud emas</span>
+                )}
+            </div>
+
+            <div
+                className="
+                    flex min-w-0 flex-wrap
+                    items-center gap-x-3 gap-y-1
+
+                    text-[11px]
+                    text-slate-500 dark:text-slate-400
+                "
+            >
+                <span className="inline-flex items-center gap-1">
+                    <Code2
+                        size={12}
+                        className="shrink-0"
+                        aria-hidden="true"
+                    />
+
+                    {formatNumber(attempt.line_count)} qator
+                </span>
+
+                <span className="inline-flex items-center gap-1">
+                    <FileCode2
+                        size={12}
+                        className="shrink-0"
+                        aria-hidden="true"
+                    />
+
+                    {formatNumber(attempt.character_count)} belgi
+                </span>
+            </div>
+        </div>
+    );
+});
+
+// =========================================================
+// ATTEMPT TIMELINE ITEM
+// =========================================================
+
+const AttemptItem = memo(function AttemptItem({
+    attempt,
+    selected = false,
+    latest = false,
+    last = false,
+    disabled = false,
+    onSelect,
+}) {
+    return (
+        <li className="relative flex min-w-0 gap-2.5">
+            {/* Timeline */}
 
             <div
                 aria-hidden="true"
                 className="
-                    flex w-4 shrink-0
-                    flex-col items-center
+                    relative flex w-3 shrink-0
+                    justify-center
                 "
             >
-                <span
-                    className={`
-                        mt-4 h-2.5 w-2.5
-                        shrink-0 rounded-full border-2
-
-                        ${active
-                            ? `
-                                border-violet-300
-                                bg-violet-600
-                                dark:border-violet-400
-                            `
-                            : `
-                                border-slate-300
-                                bg-slate-200
-                                dark:border-slate-500
-                                dark:bg-slate-700
-                            `}
-                    `}
-                />
-
                 {!last && (
                     <span
                         className="
-                            mt-1 w-px flex-1
+                            absolute bottom-[-6px] top-4
+                            w-px
+
                             bg-slate-200
-                            dark:bg-white/[0.08]
+                            dark:bg-white/10
                         "
                     />
                 )}
+
+                <span
+                    className={`
+                        relative z-10 mt-[17px]
+                        h-2.5 w-2.5 shrink-0
+                        rounded-full border-2
+
+                        ${selected
+                            ? `
+                                border-violet-500
+                                bg-violet-500
+                                ring-4 ring-violet-500/15
+                            `
+                            : `
+                                border-slate-300
+                                bg-white
+
+                                dark:border-slate-600
+                                dark:bg-[#141b28]
+                            `
+                        }
+                    `}
+                />
             </div>
 
-            {/* ATTEMPT CARD */}
+            {/* Attempt button */}
 
             <button
                 type="button"
-                aria-pressed={active}
-                onClick={() => onSelect?.(attemptId)}
+                disabled={disabled}
+                aria-pressed={selected}
+                aria-label={
+                    `${formatAttemptNumber(
+                        attempt.attempt_number
+                    )}-urinish${latest ? ", eng so‘nggi" : ""}`
+                }
+                onClick={() => onSelect?.(attempt.id)}
                 className={`
-                    group min-w-0 flex-1
-                    rounded-xl border p-3 text-left
-                    outline-none transition-all duration-200
-                    focus-visible:ring-2
-                    focus-visible:ring-violet-500
+                    group relative w-full min-w-0
+                    rounded-lg border px-3 py-2.5
+                    text-left
+
+                    transition-colors duration-150
                     motion-reduce:transition-none
 
-                    ${active
+                    focus-visible:outline-none
+                    focus-visible:ring-2
+                    focus-visible:ring-violet-500
+
+                    disabled:cursor-not-allowed
+                    disabled:opacity-60
+
+                    ${selected
                         ? `
-                            border-violet-400/50
+                            border-violet-400/40
                             bg-violet-500/[0.07]
-                            dark:border-violet-500/40
-                            dark:bg-violet-500/10
+
+                            dark:border-violet-400/30
+                            dark:bg-violet-500/[0.11]
                         `
                         : `
-                            border-slate-200/80
-                            bg-slate-50/80
-                            hover:border-violet-400/40
-                            dark:border-white/[0.06]
-                            dark:bg-white/[0.025]
-                        `}
+                            border-transparent
+                            bg-transparent
+
+                            hover:border-slate-200
+                            hover:bg-slate-50
+
+                            dark:hover:border-white/[0.07]
+                            dark:hover:bg-white/[0.035]
+                        `
+                    }
                 `}
             >
-
-                {/* ATTEMPT NUMBER */}
-
                 <div
                     className="
                         flex min-w-0 items-center
@@ -240,23 +370,31 @@ const ReviewAttemptCard = memo(function ReviewAttemptCard({
                 >
                     <span
                         className={`
+                            min-w-0 break-words
                             text-xs font-bold
 
-                            ${active
-                                ? "text-violet-700 dark:text-violet-300"
-                                : "text-slate-800 dark:text-slate-200"}
+                            ${selected
+                                ? `
+                                    text-violet-700
+                                    dark:text-violet-300
+                                `
+                                : `
+                                    text-slate-700
+                                    dark:text-slate-200
+                                `
+                            }
                         `}
                     >
-                        {getAttemptNumber(
+                        {formatAttemptNumber(
                             attempt.attempt_number
                         )}-urinish
                     </span>
 
-                    {active && (
+                    {selected && (
                         <CheckCircle2
-                            size={16}
+                            size={14}
                             className="
-                                shrink-0 text-violet-600
+                                shrink-0 text-violet-500
                                 dark:text-violet-400
                             "
                             aria-hidden="true"
@@ -264,67 +402,16 @@ const ReviewAttemptCard = memo(function ReviewAttemptCard({
                     )}
                 </div>
 
-                {/* SUBMISSION DATE */}
-
-                <div
-                    className="
-                        mt-2 flex min-w-0
-                        items-start gap-1.5
-                        text-[11px] text-slate-500
-                        dark:text-slate-400
-                    "
-                >
-                    <CalendarClock
-                        size={13}
-                        className="mt-0.5 shrink-0"
-                        aria-hidden="true"
-                    />
-
-                    <span className="min-w-0 break-words">
-                        {date}
-                    </span>
-                </div>
-
-                {/* SOURCE INFORMATION */}
-
-                <div
-                    className="
-                        mt-2 flex flex-wrap
-                        items-center gap-x-3 gap-y-1
-                        text-[10px] text-slate-500
-                        dark:text-slate-400
-                    "
-                >
-                    <span
-                        className="
-                            inline-flex items-center gap-1
-                        "
-                    >
-                        <FileCode2 size={12} />
-
-                        {getNumberLabel(
-                            attempt.line_count
-                        )} qator
-                    </span>
-
-                    <span>
-                        {getNumberLabel(
-                            attempt.character_count
-                        )} belgi
-                    </span>
-                </div>
-
-                {/* LATEST ATTEMPT */}
+                <AttemptMetadata attempt={attempt} />
 
                 {latest && (
-                    <span
+                    <div
                         className="
-                            mt-2.5 inline-flex
+                            mt-2 inline-flex max-w-full
                             items-center gap-1.5
-                            rounded-full
-                            bg-emerald-500/10
-                            px-2 py-1 text-[10px]
-                            font-semibold
+
+                            text-[10px] font-semibold
+
                             text-emerald-700
                             dark:text-emerald-400
                         "
@@ -332,33 +419,22 @@ const ReviewAttemptCard = memo(function ReviewAttemptCard({
                         <span
                             aria-hidden="true"
                             className="
-                                h-1.5 w-1.5 rounded-full
-                                bg-emerald-500
+                                h-1.5 w-1.5 shrink-0
+                                rounded-full bg-emerald-500
                             "
                         />
 
                         Eng so‘nggi urinish
-                    </span>
+                    </div>
                 )}
             </button>
-        </div>
+        </li>
     );
 });
 
 // =========================================================
-// SKELETON
+// LOADING SKELETON
 // =========================================================
-
-const SkeletonBlock = ({ className = "" }) => (
-    <div
-        aria-hidden="true"
-        className={`
-            rounded-md bg-slate-200/90
-            dark:bg-white/[0.07]
-            ${className}
-        `}
-    />
-);
 
 const AttemptHistorySkeleton = memo(
     function AttemptHistorySkeleton() {
@@ -366,63 +442,65 @@ const AttemptHistorySkeleton = memo(
             <div
                 role="status"
                 aria-label="Urinishlar yuklanmoqda"
-                aria-busy="true"
-                className="space-y-3 p-3 motion-safe:animate-pulse"
+                className="
+                    space-y-2 p-3
+                    motion-safe:animate-pulse
+                "
             >
-                {Array.from({ length: 3 }, (_, index) => (
+                {[0, 1, 2].map((item) => (
                     <div
-                        key={`review-attempt-skeleton-${index}`}
-                        className="flex items-stretch gap-2"
+                        key={item}
+                        aria-hidden="true"
+                        className="flex gap-2.5"
                     >
-                        <div className="flex w-4 shrink-0 flex-col items-center">
-                            <SkeletonBlock
-                                className="mt-4 h-2.5 w-2.5 !rounded-full"
-                            />
+                        <div
+                            className="
+                                mt-4 h-2.5 w-2.5 shrink-0
+                                rounded-full
 
-                            {index !== 2 && (
-                                <SkeletonBlock
-                                    className="mt-1 w-px flex-1"
-                                />
-                            )}
-                        </div>
+                                bg-slate-200
+                                dark:bg-white/10
+                            "
+                        />
 
                         <div
                             className="
-                                min-w-0 flex-1 space-y-3
-                                rounded-xl border p-3
-                                border-slate-200/80
+                                min-w-0 flex-1 space-y-2
+                                rounded-lg border p-3
+
+                                border-slate-200/70
                                 dark:border-white/[0.06]
                             "
                         >
-                            <div className="flex items-center justify-between">
-                                <SkeletonBlock
-                                    className="h-3 w-24"
-                                />
+                            <div
+                                className="
+                                    h-3 w-24 max-w-full rounded
+                                    bg-slate-200 dark:bg-white/10
+                                "
+                            />
 
-                                <SkeletonBlock
-                                    className="h-4 w-4 !rounded-full"
-                                />
-                            </div>
-
-                            <SkeletonBlock
-                                className="h-2.5 w-36 max-w-full"
+                            <div
+                                className="
+                                    h-2.5 w-32 max-w-full rounded
+                                    bg-slate-100 dark:bg-white/[0.06]
+                                "
                             />
 
                             <div className="flex gap-3">
-                                <SkeletonBlock
-                                    className="h-2.5 w-14"
+                                <div
+                                    className="
+                                        h-2 w-12 rounded
+                                        bg-slate-100 dark:bg-white/[0.06]
+                                    "
                                 />
 
-                                <SkeletonBlock
-                                    className="h-2.5 w-16"
+                                <div
+                                    className="
+                                        h-2 w-14 rounded
+                                        bg-slate-100 dark:bg-white/[0.06]
+                                    "
                                 />
                             </div>
-
-                            {index === 0 && (
-                                <SkeletonBlock
-                                    className="h-5 w-28 !rounded-full"
-                                />
-                            )}
                         </div>
                     </div>
                 ))}
@@ -432,378 +510,409 @@ const AttemptHistorySkeleton = memo(
 );
 
 // =========================================================
-// EMPTY STATE
-// =========================================================
-
-const AttemptHistoryEmpty = memo(
-    function AttemptHistoryEmpty() {
-        return (
-            <div className="px-4 py-8 text-center">
-                <div
-                    className="
-                        mx-auto flex h-12 w-12
-                        items-center justify-center
-                        rounded-2xl
-                        bg-slate-100 text-slate-400
-                        dark:bg-white/[0.05]
-                    "
-                >
-                    <Inbox size={25} />
-                </div>
-
-                <p
-                    className="
-                        mt-3 text-xs font-semibold
-                        text-slate-700 dark:text-slate-300
-                    "
-                >
-                    Urinishlar mavjud emas
-                </p>
-
-                <p
-                    className="
-                        mt-1.5 text-[11px] leading-relaxed
-                        text-slate-500 dark:text-slate-400
-                    "
-                >
-                    O‘quvchi yuborgan kod nusxalari
-                    shu yerda ko‘rinadi.
-                </p>
-            </div>
-        );
-    }
-);
-
-// =========================================================
-// ERROR STATE
+// HISTORY ERROR
 // =========================================================
 
 const AttemptHistoryError = memo(
     function AttemptHistoryError({
         error,
-        page,
+        disabled,
         onRetry,
-        onPageChange,
     }) {
         return (
             <div
                 role="alert"
-                className="space-y-3 px-4 py-6 text-center"
+                className="px-3 py-5 text-center"
             >
-                <AlertCircle
-                    size={26}
-                    className="mx-auto text-rose-500"
-                />
+                <div
+                    className="
+                        mx-auto flex h-10 w-10
+                        items-center justify-center
+                        rounded-xl
+
+                        bg-rose-500/10
+                        text-rose-600 dark:text-rose-400
+                    "
+                >
+                    <AlertCircle size={20} />
+                </div>
 
                 <p
                     className="
-                        break-words text-xs leading-relaxed
+                        mt-3 break-words text-xs font-bold
+                        text-slate-800 dark:text-slate-200
+                    "
+                >
+                    Urinishlarni yuklab bo‘lmadi
+                </p>
+
+                <p
+                    className="
+                        mt-1.5 break-words text-[11px]
+                        leading-relaxed
+
                         text-slate-500 dark:text-slate-400
                     "
                 >
                     {getErrorMessage(error)}
                 </p>
 
-                <div className="flex flex-wrap justify-center gap-2">
+                {typeof onRetry === "function" && (
                     <button
                         type="button"
+                        disabled={disabled}
                         onClick={onRetry}
-                        disabled={
-                            typeof onRetry !== "function"
-                        }
-                        className={BUTTON_CLASS}
+                        className="
+                            mt-3 inline-flex min-h-[40px]
+                            items-center justify-center
+                            gap-2 rounded-lg border px-3
+
+                            border-violet-500/20
+                            bg-violet-500/10
+
+                            text-xs font-semibold
+                            text-violet-700
+                            dark:text-violet-300
+
+                            hover:bg-violet-500/15
+
+                            focus-visible:outline-none
+                            focus-visible:ring-2
+                            focus-visible:ring-violet-500
+
+                            disabled:cursor-not-allowed
+                            disabled:opacity-50
+
+                            transition-colors
+                        "
                     >
                         <RefreshCw size={13} />
                         Qayta urinish
                     </button>
-
-                    {page > 1 && (
-                        <button
-                            type="button"
-                            onClick={() => onPageChange?.(1)}
-                            className={BUTTON_CLASS}
-                        >
-                            Birinchi sahifa
-                        </button>
-                    )}
-                </div>
+                )}
             </div>
         );
     }
 );
 
 // =========================================================
-// HISTORY PAGINATION
+// EMPTY HISTORY
 // =========================================================
 
-const AttemptHistoryPagination = memo(
-    function AttemptHistoryPagination({
-        page,
-        count,
-        pageSize,
-        hasNext,
-        hasPrevious,
-        onPageChange,
-    }) {
-        const totalPages = Math.max(
-            1,
-            Math.ceil(count / pageSize)
-        );
-
-        if (!hasNext && !hasPrevious) {
-            return null;
-        }
-
-        return (
-            <nav
-                aria-label="Urinishlar sahifalari"
+const EmptyHistory = memo(function EmptyHistory() {
+    return (
+        <div className="px-3 py-6 text-center">
+            <div
                 className="
-                    flex items-center justify-between gap-2
-                    border-t border-slate-200/80 p-3
-                    dark:border-white/[0.06]
+                    mx-auto flex h-10 w-10
+                    items-center justify-center
+                    rounded-xl
+
+                    bg-slate-100
+                    text-slate-500
+
+                    dark:bg-white/[0.04]
+                    dark:text-slate-400
                 "
             >
-                <button
-                    type="button"
-                    aria-label="Oldingi sahifa"
-                    disabled={!hasPrevious || page <= 1}
-                    onClick={() => onPageChange?.(page - 1)}
-                    className={BUTTON_CLASS}
-                >
-                    <ChevronLeft size={16} />
-                </button>
+                <FileCode2 size={20} />
+            </div>
 
+            <p
+                className="
+                    mt-3 text-xs font-bold
+                    text-slate-700 dark:text-slate-200
+                "
+            >
+                Urinishlar mavjud emas
+            </p>
+
+            <p
+                className="
+                    mt-1 text-[11px] leading-relaxed
+                    text-slate-500 dark:text-slate-400
+                "
+            >
+                O‘quvchi yuborgan kod versiyalari
+                shu yerda ko‘rinadi.
+            </p>
+        </div>
+    );
+});
+
+// =========================================================
+// COMPACT PAGINATION
+// =========================================================
+
+const HistoryPagination = memo(function HistoryPagination({
+    page,
+    pageSize,
+    count,
+    hasNext,
+    hasPrevious,
+    disabled,
+    onPageChange,
+}) {
+    const validCount =
+        Number.isSafeInteger(count) && count >= 0
+            ? count
+            : 0;
+
+    const totalPages = Math.max(
+        1,
+        Math.ceil(validCount / pageSize)
+    );
+
+    if (totalPages <= 1 && !hasNext && !hasPrevious) {
+        return null;
+    }
+
+    return (
+        <nav
+            aria-label="Urinishlar sahifalari"
+            className="
+                flex min-w-0 items-center justify-between
+                gap-2 border-t px-3 py-2
+
+                border-slate-200/80
+                dark:border-white/[0.07]
+            "
+        >
+            <button
+                type="button"
+                disabled={
+                    disabled ||
+                    !hasPrevious ||
+                    page <= 1 ||
+                    typeof onPageChange !== "function"
+                }
+                onClick={() => onPageChange?.(page - 1)}
+                className={CONTROL_CLASS}
+                aria-label="Oldingi sahifa"
+                title="Oldingi sahifa"
+            >
+                <ChevronLeft size={17} />
+            </button>
+
+            <div
+                aria-live="polite"
+                className="
+                    min-w-0 text-center
+                    text-xs font-medium tabular-nums
+
+                    text-slate-500 dark:text-slate-400
+                "
+            >
                 <span
                     className="
-                        text-[11px] font-medium tabular-nums
-                        text-slate-500 dark:text-slate-400
+                        font-bold text-slate-800
+                        dark:text-slate-200
                     "
                 >
-                    {page} / {totalPages}
+                    {page}
                 </span>
 
-                <button
-                    type="button"
-                    aria-label="Keyingi sahifa"
-                    disabled={!hasNext}
-                    onClick={() => onPageChange?.(page + 1)}
-                    className={BUTTON_CLASS}
-                >
-                    <ChevronRight size={16} />
-                </button>
-            </nav>
-        );
-    }
-);
+                {" / "}
+
+                {totalPages}
+
+                <p className="mt-0.5 text-[10px]">
+                    Sahifa
+                </p>
+            </div>
+
+            <button
+                type="button"
+                disabled={
+                    disabled ||
+                    !hasNext ||
+                    typeof onPageChange !== "function"
+                }
+                onClick={() => onPageChange?.(page + 1)}
+                className={CONTROL_CLASS}
+                aria-label="Keyingi sahifa"
+                title="Keyingi sahifa"
+            >
+                <ChevronRight size={17} />
+            </button>
+        </nav>
+    );
+});
+
+// =========================================================
+// IMMUTABLE CODE NOTICE
+// =========================================================
+
+const HistoryFooter = memo(function HistoryFooter() {
+    return (
+        <div
+            className="
+                flex min-w-0 items-start gap-2
+                border-t px-3 py-2.5
+
+                border-slate-200/80
+                bg-slate-50/80
+
+                dark:border-white/[0.07]
+                dark:bg-[#111824]
+            "
+        >
+            <LockKeyhole
+                size={13}
+                className="
+                    mt-0.5 shrink-0
+                    text-emerald-600 dark:text-emerald-400
+                "
+                aria-hidden="true"
+            />
+
+            <p
+                className="
+                    min-w-0 break-words text-[11px]
+                    leading-relaxed
+
+                    text-slate-500 dark:text-slate-400
+                "
+            >
+                Har bir kod versiyasi o‘zgarmas
+                holda alohida saqlanadi.
+            </p>
+        </div>
+    );
+});
 
 // =========================================================
 // MAIN ATTEMPT HISTORY
 // =========================================================
 
 function MentorReviewAttemptHistory({
-    attempts = [],
+    attempts = EMPTY_ATTEMPTS,
     count = 0,
     selectedAttemptId = null,
+
     page = 1,
-    pageSize = DEFAULT_PAGE_SIZE,
+    pageSize = 10,
+
     hasNext = false,
     hasPrevious = false,
+
     loading = false,
     error = null,
+    disabled = false,
+
     onSelect,
     onPageChange,
     onRetry,
 }) {
-    const safeAttempts = Array.isArray(attempts)
+    const validAttempts = Array.isArray(attempts)
         ? attempts.filter(
             (attempt) =>
                 attempt &&
                 typeof attempt === "object" &&
-                getValidId(attempt.id) !== null
+                attempt.id !== null &&
+                attempt.id !== undefined
         )
-        : [];
+        : EMPTY_ATTEMPTS;
 
-    const safeCount =
-        Number.isSafeInteger(count) && count >= 0
-            ? count
-            : safeAttempts.length;
-
-    const safePage =
+    const currentPage =
         Number.isSafeInteger(page) && page > 0
             ? page
             : 1;
 
-    const safePageSize =
+    const currentPageSize =
         Number.isSafeInteger(pageSize) && pageSize > 0
             ? pageSize
-            : DEFAULT_PAGE_SIZE;
+            : 10;
 
-    const activeAttemptId =
-        getValidId(selectedAttemptId);
+    const controlsDisabled = disabled || loading;
+
+    // Backend returns newest attempts first.
+    // Only the first item on page one is the latest.
+
+    const latestAttemptId =
+        currentPage === 1 && validAttempts.length > 0
+            ? validAttempts[0].id
+            : null;
 
     return (
-        <aside
-            aria-label="Yuborilgan urinishlar tarixi"
+        <section
+            aria-label="Urinishlar tarixi"
+            aria-busy={loading}
             className={PANEL_CLASS}
         >
+            <HistoryHeader
+                count={count}
+                loading={loading}
+            />
 
-            {/* HEADER */}
+            {/* HISTORY CONTENT */}
 
-            <div
-                className="
-                    flex items-center
-                    justify-between gap-2
-                    border-b border-slate-200/80 p-3.5
-                    dark:border-white/[0.06]
-                "
-            >
-                <div className="flex min-w-0 items-center gap-2">
-                    <div
-                        className="
-                            flex h-9 w-9 shrink-0
-                            items-center justify-center
-                            rounded-xl bg-violet-500/10
-                            text-violet-600 dark:text-violet-400
-                        "
-                    >
-                        <History size={19} />
-                    </div>
-
-                    <div className="min-w-0">
-                        <h2
-                            className="
-                                text-xs font-bold
-                                text-slate-800
-                                dark:text-slate-100
-                            "
-                        >
-                            Urinishlar tarixi
-                        </h2>
-
-                        <p
-                            className="
-                                mt-1 text-[10px]
-                                text-slate-500
-                                dark:text-slate-400
-                            "
-                        >
-                            Yuborilgan kod versiyalari
-                        </p>
-                    </div>
-                </div>
-
-                {!loading && !error && (
-                    <span
-                        className="
-                            shrink-0 rounded-lg
-                            bg-violet-500/10 px-2 py-1
-                            text-[10px] font-semibold
-                            text-violet-700
-                            dark:text-violet-400
-                        "
-                    >
-                        {safeCount} ta
-                    </span>
-                )}
-            </div>
-
-            {/* LOADING */}
-
-            {loading && (
+            {loading ? (
                 <AttemptHistorySkeleton />
-            )}
-
-            {/* ERROR */}
-
-            {!loading && error && (
+            ) : error ? (
                 <AttemptHistoryError
                     error={error}
-                    page={safePage}
+                    disabled={controlsDisabled}
                     onRetry={onRetry}
-                    onPageChange={onPageChange}
                 />
-            )}
+            ) : validAttempts.length === 0 ? (
+                <EmptyHistory />
+            ) : (
+                <div
+                    className="
+                        max-h-[280px] min-w-0
+                        overflow-y-auto overscroll-contain
 
-            {/* EMPTY */}
+                        sm:max-h-[340px]
 
-            {!loading &&
-                !error &&
-                safeAttempts.length === 0 && (
-                    <AttemptHistoryEmpty />
-                )}
-
-            {/* TIMELINE */}
-
-            {!loading &&
-                !error &&
-                safeAttempts.length > 0 && (
-                    <div className="max-h-[520px] overflow-y-auto space-y-2.5 p-3">
-
-                        {safeAttempts.map((attempt, index) => (
-                            <ReviewAttemptCard
+                        lg:max-h-[clamp(240px,42vh,420px)]
+                    "
+                >
+                    <ol className="space-y-1.5 p-2.5">
+                        {validAttempts.map((attempt, index) => (
+                            <AttemptItem
                                 key={String(attempt.id)}
                                 attempt={attempt}
-                                active={
-                                    getValidId(attempt.id) ===
-                                    activeAttemptId
-                                }
-                                latest={
-                                    safePage === 1 && index === 0
-                                }
+                                selected={sameId(
+                                    attempt.id,
+                                    selectedAttemptId
+                                )}
+                                latest={sameId(
+                                    attempt.id,
+                                    latestAttemptId
+                                )}
                                 last={
-                                    index === safeAttempts.length - 1
+                                    index === validAttempts.length - 1
+                                }
+                                disabled={
+                                    controlsDisabled ||
+                                    typeof onSelect !== "function"
                                 }
                                 onSelect={onSelect}
                             />
                         ))}
-                    </div>
-                )}
+                    </ol>
+                </div>
+            )}
 
             {/* PAGINATION */}
 
-            {!loading && !error && (
-                <AttemptHistoryPagination
-                    page={safePage}
-                    count={safeCount}
-                    pageSize={safePageSize}
+            {!error && (
+                <HistoryPagination
+                    page={currentPage}
+                    pageSize={currentPageSize}
+                    count={count}
                     hasNext={hasNext}
                     hasPrevious={hasPrevious}
+                    disabled={controlsDisabled}
                     onPageChange={onPageChange}
                 />
             )}
 
             {/* FOOTER */}
 
-            <div
-                className="
-                    flex items-start gap-2
-                    border-t border-slate-200/80
-                    bg-slate-50/70 px-3 py-3
-                    dark:border-white/[0.06]
-                    dark:bg-white/[0.02]
-                "
-            >
-                <LockKeyhole
-                    size={14}
-                    className="
-                        mt-0.5 shrink-0
-                        text-emerald-600
-                        dark:text-emerald-400
-                    "
-                />
-
-                <p
-                    className="
-                        text-[10px] leading-relaxed
-                        text-slate-500 dark:text-slate-400
-                    "
-                >
-                    Yuborilgan kod nusxalari
-                    o‘zgartirilmaydi. Har bir urinish
-                    alohida saqlanadi.
-                </p>
-            </div>
-        </aside>
+            <HistoryFooter />
+        </section>
     );
 }
 
