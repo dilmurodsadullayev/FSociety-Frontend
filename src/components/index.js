@@ -89,9 +89,7 @@ export {
     default as FCoin,
 } from "./FCoin";
 
-export {
-    default as FCoinHistory,
-} from "./FCoinHistory";
+
 
 
 // =========================================================

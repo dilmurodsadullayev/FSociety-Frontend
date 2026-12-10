@@ -1,649 +1,931 @@
+// src/services/auth.js
+
+import axios from "./api";
 
 // =========================================================
 // FSOCIETY — AUTH SERVICE
 // =========================================================
 //
-// Location: src/services/auth.js
-//
 // Features:
-// - Login
-// - Register
-// - Google / GitHub OAuth
-// - Logout
-// - JWT cookie refresh
-// - Current user
-// - User profile
-// - Normalized HTTP errors
-// - Preserved DRF field validation errors
 //
-// Axios instance is imported from ./api.
-// Existing cookie/auth configuration is preserved.
+// - Username / Password Login
+// - User Registration
+// - Google OAuth
+// - GitHub OAuth
+// - Logout
+// - JWT Cookie Refresh
+// - Current Authenticated User
+// - User Profile
+// - AbortController Support
+// - Normalized HTTP Errors
+// - DRF Field Validation Errors
+// - Safe Legacy Auth Storage Cleanup
+//
+// Redux authentication is managed separately by:
+//
+// src/features/auth/Auth.js
+//
 // =========================================================
 
-import axios from "./api";
 
 // =========================================================
 // CONSTANTS
 // =========================================================
 
 const DEFAULT_ERROR =
-  "Kutilmagan xatolik yuz berdi.";
+    "Kutilmagan xatolik yuz berdi.";
 
 const NETWORK_ERROR =
-  "Server bilan bog‘lanib bo‘lmadi. " +
-  "Internet aloqangizni tekshiring.";
+    "Server bilan bog‘lanib bo‘lmadi. " +
+    "Internet aloqangizni tekshiring.";
 
 const TIMEOUT_ERROR =
-  "Server javobi kechikmoqda. " +
-  "Birozdan keyin qayta urinib ko‘ring.";
+    "Server javobi kechikmoqda. " +
+    "Birozdan keyin qayta urinib ko‘ring.";
 
 const AUTH_STORAGE_KEYS = [
-  "user",
-  "isLoggedIn",
-  "access",
-  "refresh",
-  "access_token",
-  "refresh_token",
-  "token",
+    "user",
+    "isLoggedIn",
+    "access",
+    "refresh",
+    "access_token",
+    "refresh_token",
+    "token",
 ];
 
+
 // =========================================================
-// HELPERS
+// GENERAL HELPERS
 // =========================================================
 
 const isObject = (value) =>
-  value !== null &&
-  typeof value === "object" &&
-  !Array.isArray(value);
+    value !== null &&
+    typeof value === "object" &&
+    !Array.isArray(value);
 
 const isFilledString = (value) =>
-  typeof value === "string" &&
-  value.trim().length > 0;
+    typeof value === "string" &&
+    value.trim().length > 0;
+
 
 // =========================================================
-// EXTRACT ERROR TEXT
+// EXTRACT ERROR MESSAGE
 // =========================================================
 
 const extractMessage = (
-  value,
-  depth = 0
+    value,
+    depth = 0
 ) => {
-  if (depth > 5 || value == null) {
-    return "";
-  }
+    if (
+        depth > 5 ||
+        value == null
+    ) {
+        return "";
+    }
 
-  if (typeof value === "string") {
-    return value.trim();
-  }
+    // =====================================================
+    // STRING ERROR
+    // =====================================================
 
-  if (Array.isArray(value)) {
-    for (const item of value) {
-      const result = extractMessage(
-        item,
-        depth + 1
-      );
+    if (typeof value === "string") {
+        return value.trim();
+    }
 
-      if (result) {
-        return result;
-      }
+    // =====================================================
+    // ARRAY ERRORS
+    // =====================================================
+
+    if (Array.isArray(value)) {
+        for (const item of value) {
+            const result = extractMessage(
+                item,
+                depth + 1
+            );
+
+            if (result) {
+                return result;
+            }
+        }
+
+        return "";
+    }
+
+    // =====================================================
+    // OBJECT VALIDATION
+    // =====================================================
+
+    if (!isObject(value)) {
+        return "";
+    }
+
+    // =====================================================
+    // COMMON DJANGO / DRF ERRORS
+    // =====================================================
+
+    for (const key of [
+        "detail",
+        "message",
+        "msg",
+        "error",
+        "non_field_errors",
+        "__all__",
+    ]) {
+        if (value[key] == null) {
+            continue;
+        }
+
+        const result = extractMessage(
+            value[key],
+            depth + 1
+        );
+
+        if (result) {
+            return result;
+        }
+    }
+
+    // =====================================================
+    // FIELD VALIDATION ERRORS
+    // =====================================================
+
+    for (const key of [
+        "errors",
+        "field_errors",
+        "validation_errors",
+        "username",
+        "email",
+        "password",
+        "password1",
+        "password2",
+        "confirm_password",
+    ]) {
+        if (value[key] == null) {
+            continue;
+        }
+
+        const result = extractMessage(
+            value[key],
+            depth + 1
+        );
+
+        if (result) {
+            return result;
+        }
     }
 
     return "";
-  }
-
-  if (!isObject(value)) {
-    return "";
-  }
-
-  // Common Django / DRF messages.
-  for (const key of [
-    "detail",
-    "message",
-    "msg",
-    "error",
-    "non_field_errors",
-    "__all__",
-  ]) {
-    if (value[key] == null) {
-      continue;
-    }
-
-    const result = extractMessage(
-      value[key],
-      depth + 1
-    );
-
-    if (result) {
-      return result;
-    }
-  }
-
-  // Prefer actual validation errors
-  // over generic JSON serialization.
-  for (const key of [
-    "errors",
-    "field_errors",
-    "validation_errors",
-    "username",
-    "email",
-    "password",
-    "password1",
-    "password2",
-  ]) {
-    if (value[key] == null) {
-      continue;
-    }
-
-    const result = extractMessage(
-      value[key],
-      depth + 1
-    );
-
-    if (result) {
-      return result;
-    }
-  }
-
-  return "";
 };
+
 
 // =========================================================
 // GET RAW SERVER DATA
 // =========================================================
 
 const getServerData = (error) =>
-  error?.serverData ??
-  error?.response?.data ??
-  error?.originalError?.response?.data ??
-  null;
+    error?.serverData ??
+    error?.response?.data ??
+    error?.originalError?.response?.data ??
+    null;
+
+
+// =========================================================
+// GET HTTP STATUS
+// =========================================================
+
+const getHttpStatus = (error) =>
+    error?.status ??
+    error?.response?.status ??
+    error?.originalError?.status ??
+    error?.originalError?.response?.status ??
+    null;
+
+
+// =========================================================
+// GET ERROR CODE
+// =========================================================
+
+const getErrorCode = (error) =>
+    error?.code ??
+    error?.originalError?.code ??
+    null;
+
+
+// =========================================================
+// CANCELED REQUEST
+// =========================================================
+
+export const isAuthRequestCanceled = (error) => (
+    getErrorCode(error) === "ERR_CANCELED" ||
+
+    error?.name === "CanceledError" ||
+
+    error?.name === "AbortError" ||
+
+    error?.originalError?.name === "CanceledError" ||
+
+    error?.originalError?.name === "AbortError"
+);
+
 
 // =========================================================
 // HTTP ERROR MESSAGE
 // =========================================================
 
 const getHttpErrorMessage = (
-  status,
-  fallback
+    status,
+    fallback
 ) => {
-  if (status === 429) {
-    return (
-      "Juda ko‘p urinish amalga oshirildi. " +
-      "Birozdan keyin qayta urinib ko‘ring."
-    );
-  }
+    // =====================================================
+    // RATE LIMIT
+    // =====================================================
 
-  if (status === 502 ||
-      status === 503 ||
-      status === 504) {
-    return (
-      "Server vaqtincha ishlamayapti. " +
-      "Keyinroq qayta urinib ko‘ring."
-    );
-  }
+    if (status === 429) {
+        return (
+            "Juda ko‘p urinish amalga oshirildi. " +
+            "Birozdan keyin qayta urinib ko‘ring."
+        );
+    }
 
-  if (
-    typeof status === "number" &&
-    status >= 500
-  ) {
-    return (
-      "Serverda ichki xatolik yuz berdi. " +
-      "Keyinroq qayta urinib ko‘ring."
-    );
-  }
+    // =====================================================
+    // TEMPORARY SERVER ERRORS
+    // =====================================================
 
-  return fallback;
+    if (
+        status === 502 ||
+        status === 503 ||
+        status === 504
+    ) {
+        return (
+            "Server vaqtincha ishlamayapti. " +
+            "Keyinroq qayta urinib ko‘ring."
+        );
+    }
+
+    // =====================================================
+    // INTERNAL SERVER ERROR
+    // =====================================================
+
+    if (
+        typeof status === "number" &&
+        status >= 500
+    ) {
+        return (
+            "Serverda ichki xatolik yuz berdi. " +
+            "Keyinroq qayta urinib ko‘ring."
+        );
+    }
+
+    return fallback;
 };
 
+
 // =========================================================
-// GET USER-FRIENDLY ERROR MESSAGE
+// USER FRIENDLY AUTH ERROR
 // =========================================================
 
 export const getAuthErrorMessage = (
-  error,
-  fallback = DEFAULT_ERROR
+    error,
+    fallback = DEFAULT_ERROR
 ) => {
-  if (!error) {
-    return fallback;
-  }
+    if (!error) {
+        return fallback;
+    }
 
-  const code =
-    error?.code ??
-    error?.originalError?.code;
+    const code = getErrorCode(error);
 
-  if (code === "ERR_CANCELED") {
-    return "So‘rov bekor qilindi.";
-  }
+    // =====================================================
+    // REQUEST CANCELED
+    // =====================================================
 
-  if (
-    code === "ERR_NETWORK" ||
-    error?.message === "Network Error"
-  ) {
-    return NETWORK_ERROR;
-  }
+    if (isAuthRequestCanceled(error)) {
+        return "So‘rov bekor qilindi.";
+    }
 
-  if (
-    code === "ECONNABORTED" ||
-    code === "ETIMEDOUT"
-  ) {
-    return TIMEOUT_ERROR;
-  }
+    // =====================================================
+    // NETWORK ERROR
+    // =====================================================
 
-  const data = getServerData(error);
+    if (
+        code === "ERR_NETWORK" ||
 
-  const status =
-    error?.status ??
-    error?.response?.status ??
-    error?.originalError?.response?.status ??
-    null;
+        error?.message === "Network Error" ||
 
-  // Server validation should not be hidden
-  // by a generic HTTP status message.
-  const serverMessage = extractMessage(data);
+        error?.originalError?.message === "Network Error"
+    ) {
+        return NETWORK_ERROR;
+    }
 
-  if (serverMessage) {
-    return serverMessage;
-  }
+    // =====================================================
+    // TIMEOUT
+    // =====================================================
 
-  const statusMessage =
-    getHttpErrorMessage(
-      status,
-      ""
+    if (
+        code === "ECONNABORTED" ||
+        code === "ETIMEDOUT"
+    ) {
+        return TIMEOUT_ERROR;
+    }
+
+    // =====================================================
+    // BACKEND RESPONSE
+    // =====================================================
+
+    const data = getServerData(error);
+
+    const status = getHttpStatus(error);
+
+    // Preserve Django / DRF validation messages.
+
+    const serverMessage = extractMessage(data);
+
+    if (serverMessage) {
+        return serverMessage;
+    }
+
+    // =====================================================
+    // HTTP STATUS MESSAGE
+    // =====================================================
+
+    const statusMessage = getHttpErrorMessage(
+        status,
+        ""
     );
 
-  if (statusMessage) {
-    return statusMessage;
-  }
+    if (statusMessage) {
+        return statusMessage;
+    }
 
-  const errorMessage =
-    error?.message;
+    // =====================================================
+    // ORIGINAL ERROR MESSAGE
+    // =====================================================
 
-  if (
-    isFilledString(errorMessage) &&
-    !/^Request failed with status code \d+$/i.test(
-      errorMessage.trim()
-    )
-  ) {
-    return errorMessage.trim();
-  }
+    const errorMessage = error?.message;
 
-  return fallback;
+    if (
+        isFilledString(errorMessage) &&
+
+        !/^Request failed with status code \d+$/i.test(
+            errorMessage.trim()
+        )
+    ) {
+        return errorMessage.trim();
+    }
+
+    return fallback;
 };
 
+
 // =========================================================
-// NORMALIZE FIELD ERRORS
-// =========================================================
+// EXTRACT DRF FIELD ERRORS
 //
 // Supports:
+//
 // {
-//   errors: {
+//     errors: {
+//         username: ["Already exists"]
+//     }
+// }
+//
+// Also supports direct DRF validation:
+//
+// {
 //     username: ["Already exists"]
-//   }
 // }
 //
-// And direct DRF format:
-// {
-//   username: ["Already exists"]
-// }
-//
-// No validation information is discarded.
 // =========================================================
 
 const extractFieldErrors = (data) => {
-  if (!isObject(data)) {
-    return {};
-  }
-
-  const nested =
-    data.errors ??
-    data.field_errors ??
-    data.validation_errors;
-
-  if (isObject(nested)) {
-    return nested;
-  }
-
-  const result = {};
-
-  for (const key of [
-    "username",
-    "email",
-    "password",
-    "password1",
-    "password2",
-    "confirm_password",
-    "non_field_errors",
-  ]) {
-    if (data[key] !== undefined) {
-      result[key] = data[key];
+    if (!isObject(data)) {
+        return {};
     }
-  }
 
-  return result;
+    // =====================================================
+    // NESTED FIELD ERRORS
+    // =====================================================
+
+    const nested =
+        data.errors ??
+        data.field_errors ??
+        data.validation_errors;
+
+    if (isObject(nested)) {
+        return nested;
+    }
+
+    // =====================================================
+    // DIRECT FIELD ERRORS
+    // =====================================================
+
+    const result = {};
+
+    for (const key of [
+        "username",
+        "email",
+        "password",
+        "password1",
+        "password2",
+        "confirm_password",
+        "non_field_errors",
+    ]) {
+        if (data[key] !== undefined) {
+            result[key] = data[key];
+        }
+    }
+
+    return result;
 };
 
+
 // =========================================================
-// CREATE SERVICE ERROR
-// =========================================================
+// CREATE NORMALIZED AUTH SERVICE ERROR
 //
-// Important: Register error parser expects:
+// Preserve compatibility with:
+//
+// - Login
+// - Register
+// - registerErrorParser
+// - SocialCallback
+// - App authentication bootstrap
+//
+// Error properties:
 //
 // error.message
 // error.status
+// error.code
 // error.serverData
 // error.fieldErrors
+// error.response
 // error.originalError
 //
-// Additional Axios-compatible properties
-// are preserved for existing components.
 // =========================================================
 
 export const createAuthServiceError = (
-  error,
-  fallback = DEFAULT_ERROR
+    error,
+    fallback = DEFAULT_ERROR
 ) => {
-  if (
-    error?.name === "AuthServiceError"
-  ) {
-    return error;
-  }
+    // =====================================================
+    // ALREADY NORMALIZED
+    // =====================================================
 
-  const serverData =
-    getServerData(error);
+    if (
+        error?.name === "AuthServiceError"
+    ) {
+        return error;
+    }
 
-  const serviceError = new Error(
-    getAuthErrorMessage(
-      error,
-      fallback
-    )
-  );
+    // =====================================================
+    // BACKEND DATA
+    // =====================================================
 
-  serviceError.name =
-    "AuthServiceError";
+    const serverData = getServerData(error);
 
-  serviceError.status =
-    error?.status ??
-    error?.response?.status ??
-    null;
+    // =====================================================
+    // CREATE ERROR
+    // =====================================================
 
-  serviceError.code =
-    error?.code ?? null;
-
-  serviceError.serverData =
-    serverData;
-
-  serviceError.fieldErrors =
-    extractFieldErrors(
-      serverData
+    const serviceError = new Error(
+        getAuthErrorMessage(
+            error,
+            fallback
+        )
     );
 
-  // Compatibility with code reading
-  // error.response?.status and .data.
-  serviceError.response =
-    error?.response ?? null;
+    serviceError.name = "AuthServiceError";
 
-  serviceError.originalError =
-    error;
+    // =====================================================
+    // HTTP STATUS
+    // =====================================================
 
-  return serviceError;
+    serviceError.status = getHttpStatus(error);
+
+    // =====================================================
+    // ERROR CODE
+    // =====================================================
+
+    serviceError.code =
+        getErrorCode(error) ??
+        (
+            isAuthRequestCanceled(error)
+                ? "ERR_CANCELED"
+                : null
+        );
+
+    // =====================================================
+    // RAW SERVER DATA
+    // =====================================================
+
+    serviceError.serverData = serverData;
+
+    // =====================================================
+    // FIELD VALIDATION
+    // =====================================================
+
+    serviceError.fieldErrors =
+        extractFieldErrors(serverData);
+
+    // =====================================================
+    // AXIOS COMPATIBILITY
+    // =====================================================
+
+    serviceError.response =
+        error?.response ??
+        error?.originalError?.response ??
+        null;
+
+    // =====================================================
+    // ORIGINAL ERROR
+    // =====================================================
+
+    serviceError.originalError = error;
+
+    return serviceError;
 };
+
 
 // =========================================================
 // CLEAR LEGACY AUTH STORAGE
-// =========================================================
 //
-// JWT cookies are managed by the backend.
-// Do not attempt to read HttpOnly cookies.
+// JWT cookies remain managed by Django.
 //
-// Only auth-related legacy keys are removed.
-// Do not clear all sessionStorage because
-// other FSociety features may use it.
+// Do not clear all browser storage.
+//
+// Preserve:
+//
+// - Theme settings
+// - Winter settings
+// - Music preferences
+// - User preferences
+//
 // =========================================================
 
 const clearLegacyAuthStorage = () => {
-  if (typeof window === "undefined") {
-    return;
-  }
-
-  const storages = [
-    window.localStorage,
-    window.sessionStorage,
-  ];
-
-  for (const storage of storages) {
-    try {
-      for (const key of AUTH_STORAGE_KEYS) {
-        storage.removeItem(key);
-      }
-    } catch {
-      // Storage may be inaccessible
-      // in restrictive browser modes.
+    if (typeof window === "undefined") {
+        return;
     }
-  }
+
+    const storageNames = [
+        "localStorage",
+        "sessionStorage",
+    ];
+
+    for (const storageName of storageNames) {
+        try {
+            const storage = window[storageName];
+
+            if (!storage) {
+                continue;
+            }
+
+            for (const key of AUTH_STORAGE_KEYS) {
+                try {
+                    storage.removeItem(key);
+
+                } catch {
+                    // Continue cleaning remaining keys.
+                }
+            }
+
+        } catch {
+            // Browser storage may be unavailable.
+            //
+            // Storage errors must not replace
+            // the original authentication error.
+        }
+    }
 };
+
 
 // =========================================================
 // AUTH SERVICE
+//
+// IMPORTANT:
+//
+// This is an API service object.
+//
+// This is NOT a Redux reducer.
+//
+// Default export must remain AuthService.
+//
 // =========================================================
 
 const AuthService = {
-  // =====================================================
-  // LOGIN
-  // =====================================================
 
-  async userLogin({
-    username,
-    password,
-  }) {
-    try {
-      const { data } = await axios.post(
-        "/users/login/",
-        {
-          username,
-          password,
+    // =====================================================
+    // USER LOGIN
+    //
+    // POST /api/users/login/
+    //
+    // Existing usage:
+    //
+    // AuthService.userLogin({
+    //     username,
+    //     password
+    // })
+    //
+    // =====================================================
+
+    async userLogin({
+        username,
+        password,
+    }) {
+        try {
+            const { data } = await axios.post(
+                "/users/login/",
+                {
+                    username,
+                    password,
+                }
+            );
+
+            return data;
+
+        } catch (error) {
+            throw createAuthServiceError(
+                error,
+                "Login qilishda xatolik yuz berdi."
+            );
         }
-      );
+    },
 
-      return data;
-    } catch (error) {
-      throw createAuthServiceError(
-        error,
-        "Login qilishda xatolik yuz berdi."
-      );
-    }
-  },
 
-  // =====================================================
-  // REGISTER
-  // =====================================================
+    // =====================================================
+    // USER REGISTER
+    //
+    // POST /api/users/register/
+    //
+    // =====================================================
 
-  async userRegister({
-    username,
-    email,
-    password,
-    password2,
-  }) {
-    try {
-      const { data } = await axios.post(
-        "/users/register/",
-        {
-          username,
-          email,
-          password,
-          password2,
+    async userRegister({
+        username,
+        email,
+        password,
+        password2,
+    }) {
+        try {
+            const { data } = await axios.post(
+                "/users/register/",
+                {
+                    username,
+                    email,
+                    password,
+                    password2,
+                }
+            );
+
+            return data;
+
+        } catch (error) {
+            // Preserve all backend validation data.
+            //
+            // Never log passwords or registration
+            // request payloads.
+
+            throw createAuthServiceError(
+                error,
+                "Ro‘yxatdan o‘tishda xatolik yuz berdi."
+            );
         }
-      );
+    },
 
-      return data;
-    } catch (error) {
-      // Never log passwords, raw request
-      // configs or full registration payloads.
-      //
-      // Preserve backend validation in the
-      // thrown error for registerErrorParser.
 
-      throw createAuthServiceError(
-        error,
-        "Ro‘yxatdan o‘tishda xatolik yuz berdi."
-      );
-    }
-  },
+    // =====================================================
+    // GOOGLE / GITHUB SOCIAL LOGIN
+    //
+    // POST /api/users/auth/google/
+    // POST /api/users/auth/github/
+    //
+    // =====================================================
 
-  // =====================================================
-  // GOOGLE / GITHUB SOCIAL LOGIN
-  // =====================================================
-
-  async socialLogin(
-    provider,
-    code
-  ) {
-    const safeProvider =
-      typeof provider === "string"
-        ? provider.trim().toLowerCase()
-        : "";
-
-    if (
-      !["google", "github"].includes(
-        safeProvider
-      )
+    async socialLogin(
+        provider,
+        code
     ) {
-      throw new Error(
-        "Noto‘g‘ri social login provider."
-      );
-    }
+        // =================================================
+        // VALIDATE PROVIDER
+        // =================================================
 
-    if (
-      !isFilledString(code)
+        const safeProvider =
+            typeof provider === "string"
+                ? provider.trim().toLowerCase()
+                : "";
+
+        if (
+            !["google", "github"].includes(
+                safeProvider
+            )
+        ) {
+            throw new Error(
+                "Noto‘g‘ri social login provider."
+            );
+        }
+
+        // =================================================
+        // VALIDATE AUTHORIZATION CODE
+        // =================================================
+
+        if (!isFilledString(code)) {
+            throw new Error(
+                "OAuth tasdiqlash kodi topilmadi."
+            );
+        }
+
+        // =================================================
+        // SOCIAL LOGIN REQUEST
+        // =================================================
+
+        try {
+            const { data } = await axios.post(
+                `/users/auth/${safeProvider}/`,
+                {
+                    code,
+                }
+            );
+
+            return data;
+
+        } catch (error) {
+            throw createAuthServiceError(
+                error,
+                `${safeProvider} orqali kirishda xatolik yuz berdi.`
+            );
+        }
+    },
+
+
+    // =====================================================
+    // USER LOGOUT
+    //
+    // POST /api/users/logout/
+    //
+    // =====================================================
+
+    async userLogout() {
+        try {
+            const { data } = await axios.post(
+                "/users/logout/",
+                {}
+            );
+
+            return data;
+
+        } catch (error) {
+            throw createAuthServiceError(
+                error,
+                "Tizimdan chiqishda xatolik yuz berdi."
+            );
+
+        } finally {
+            // Clear only legacy authentication keys.
+            //
+            // HttpOnly cookies remain managed by Django.
+            //
+            // Redux logoutUser must still be
+            // dispatched by the caller.
+
+            clearLegacyAuthStorage();
+        }
+    },
+
+
+    // =====================================================
+    // JWT TOKEN REFRESH
+    //
+    // POST /api/users/token/refresh/
+    //
+    // =====================================================
+
+    async refreshToken() {
+        try {
+            const { data } = await axios.post(
+                "/users/token/refresh/",
+                {}
+            );
+
+            return data;
+
+        } catch (error) {
+            throw createAuthServiceError(
+                error,
+                "Tokenni yangilashda xatolik yuz berdi."
+            );
+        }
+    },
+
+
+    // =====================================================
+    // GET CURRENT AUTHENTICATED USER
+    //
+    // GET /api/users/user/
+    //
+    // Returns:
+    //
+    // - User ID
+    // - Username
+    // - Profile information
+    // - FCoin balance
+    // - Existing user data
+    //
+    // Optional AbortController support:
+    //
+    // AuthService.getUser({
+    //     signal: controller.signal
+    // })
+    //
+    // Existing AuthService.getUser() calls remain valid.
+    //
+    // =====================================================
+
+    async getUser(options = {}) {
+        const signal = options?.signal;
+
+        try {
+            const { data } = await axios.get(
+                "/users/user/",
+                signal ? { signal } : undefined
+            );
+
+            return data;
+
+        } catch (error) {
+            // A 401 response can be normal for a
+            // visitor without an authenticated session.
+            //
+            // Authentication state remains managed
+            // by App.js and Redux.
+
+            throw createAuthServiceError(
+                error,
+                "Foydalanuvchi ma’lumotlarini olishda xatolik yuz berdi."
+            );
+        }
+    },
+
+
+    // =====================================================
+    // GET USER PROFILE
+    //
+    // GET /api/users/:username/profile/
+    //
+    // Without username:
+    //
+    // GET /api/users/user/
+    //
+    // =====================================================
+
+    async getProfile(
+        username = null
     ) {
-      throw new Error(
-        "OAuth tasdiqlash kodi topilmadi."
-      );
-    }
+        try {
+            // =============================================
+            // ANOTHER USER'S PROFILE
+            // =============================================
 
-    try {
-      const { data } = await axios.post(
-        `/users/auth/${safeProvider}/`,
-        { code }
-      );
+            if (
+                username !== null &&
+                username !== undefined &&
+                String(username).trim() !== ""
+            ) {
+                const safeUsername =
+                    encodeURIComponent(
+                        String(username).trim()
+                    );
 
-      return data;
-    } catch (error) {
-      throw createAuthServiceError(
-        error,
-        `${safeProvider} orqali kirishda xatolik yuz berdi.`
-      );
-    }
-  },
+                const { data } = await axios.get(
+                    `/users/${safeUsername}/profile/`
+                );
 
-  // =====================================================
-  // LOGOUT
-  // =====================================================
+                return data;
+            }
 
-  async userLogout() {
-    try {
-      const { data } = await axios.post(
-        "/users/logout/",
-        {}
-      );
+            // =============================================
+            // CURRENT USER PROFILE
+            // =============================================
 
-      return data;
-    } catch (error) {
-      throw createAuthServiceError(
-        error,
-        "Tizimdan chiqishda xatolik yuz berdi."
-      );
-    } finally {
-      // Preserve existing behavior:
-      // clear frontend auth-related storage
-      // even when logout request fails.
-      //
-      // Redux logoutUser should still be
-      // dispatched by the caller.
-      clearLegacyAuthStorage();
-    }
-  },
+            const { data } = await axios.get(
+                "/users/user/"
+            );
 
-  // =====================================================
-  // JWT TOKEN REFRESH
-  // =====================================================
+            return data;
 
-  async refreshToken() {
-    try {
-      const { data } = await axios.post(
-        "/users/token/refresh/",
-        {}
-      );
-
-      return data;
-    } catch (error) {
-      throw createAuthServiceError(
-        error,
-        "Tokenni yangilashda xatolik yuz berdi."
-      );
-    }
-  },
-
-  // =====================================================
-  // CURRENT USER
-  // =====================================================
-
-  async getUser() {
-    try {
-      const { data } = await axios.get(
-        "/users/user/"
-      );
-
-      return data;
-    } catch (error) {
-      // A 401 can be normal when checking
-      // an unauthenticated visitor.
-      // Let the caller handle checkAuthFailure.
-
-      throw createAuthServiceError(
-        error,
-        "Foydalanuvchi ma’lumotlarini olishda xatolik yuz berdi."
-      );
-    }
-  },
-
-  // =====================================================
-  // USER PROFILE
-  // =====================================================
-
-  async getProfile(
-    username = null
-  ) {
-    try {
-      if (
-        username !== null &&
-        username !== undefined &&
-        String(username).trim() !== ""
-      ) {
-        const safeUsername =
-          encodeURIComponent(
-            String(username).trim()
-          );
-
-        const { data } = await axios.get(
-          `/users/${safeUsername}/profile/`
-        );
-
-        return data;
-      }
-
-      // Existing behavior:
-      // no username -> own user data.
-      const { data } = await axios.get(
-        "/users/user/"
-      );
-
-      return data;
-    } catch (error) {
-      throw createAuthServiceError(
-        error,
-        "Profil ma’lumotlarini olishda xatolik yuz berdi."
-      );
-    }
-  },
+        } catch (error) {
+            throw createAuthServiceError(
+                error,
+                "Profil ma’lumotlarini olishda xatolik yuz berdi."
+            );
+        }
+    },
 };
+
+
+// =========================================================
+// DEFAULT EXPORT
+//
+// Login imports this object:
+//
+// import AuthService from "../../../services/auth";
+//
+// Do not replace it with authSlice.reducer.
+//
+// =========================================================
 
 export default AuthService;

@@ -247,7 +247,7 @@ export const getNotificationUrl = (notification) => {
     }
 
     if (type === "coin") {
-        return "/fcoin-history";
+        return "/fcoin";
     }
 
     if (type === "badge") {

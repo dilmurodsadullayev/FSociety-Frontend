@@ -97,7 +97,7 @@ const FOOTER_GROUPS = [
     links: [
       {
         label: "FCoin",
-        to: "/fcoin-history",
+        to: "/fcoin",
         Icon: Coins,
       },
       {

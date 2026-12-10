@@ -132,6 +132,135 @@ export const authSlice = createSlice({
   initialState,
 
   reducers: {
+
+    // ===================================================
+    // FCOIN WALLET BALANCE SYNCHRONIZATION
+    // ===================================================
+
+    syncWalletBalance: (state, action) => {
+        if (
+            !state.isLoggedIn ||
+            state.isLoading ||
+            !state.user
+        ) {
+            return;
+        }
+
+        const payload = action.payload;
+
+        if (
+            !payload ||
+            typeof payload !== "object" ||
+            Array.isArray(payload)
+        ) {
+            return;
+        }
+
+        const normalizeId = (value) => {
+            if (
+                typeof value === "number" &&
+                Number.isSafeInteger(value) &&
+                value > 0
+            ) {
+                return String(value);
+            }
+
+            if (
+                typeof value === "string" &&
+                /^[1-9]\\d*$/.test(value)
+            ) {
+                return value;
+            }
+
+            return null;
+        };
+
+        const normalizeBalance = (value) => {
+            if (typeof value === "number") {
+                return Number.isSafeInteger(value)
+                    ? value
+                    : null;
+            }
+
+            if (typeof value !== "string") {
+                return null;
+            }
+
+            const raw = value.trim();
+
+            if (!/^[+-]?\\d+$/.test(raw)) {
+                return null;
+            }
+
+            const digits = raw
+                .replace(/^[+-]/, "")
+                .replace(/^0+(?=\\d)/, "");
+
+            const normalized =
+                raw.startsWith("-") && digits !== "0"
+                    ? `-${digits}`
+                    : digits;
+
+            const number = Number(normalized);
+
+            return Number.isSafeInteger(number)
+                ? number
+                : normalized;
+        };
+
+        const currentUserId = normalizeId(state.user.id);
+
+        const requestedOwnerId = normalizeId(
+            payload.ownerId
+        );
+
+        if (
+            currentUserId === null ||
+            currentUserId !== requestedOwnerId
+        ) {
+            return;
+        }
+
+        if (
+            !Object.prototype.hasOwnProperty.call(
+                payload,
+                "expectedBalance"
+            )
+        ) {
+            return;
+        }
+
+        const currentBalance = normalizeBalance(
+            state.user.coins
+        );
+
+        const expectedBalance = normalizeBalance(
+            payload.expectedBalance
+        );
+
+        const nextBalance = normalizeBalance(
+            payload.balance
+        );
+
+        if (
+            payload.expectedBalance !== null &&
+            expectedBalance === null
+        ) {
+            return;
+        }
+
+        if (
+            nextBalance === null ||
+            currentBalance !== expectedBalance ||
+            currentBalance === nextBalance
+        ) {
+            return;
+        }
+
+        state.user.coins = nextBalance;
+    },
+
+
     // ===================================================
     // LOGIN START
     // ===================================================
@@ -334,6 +463,8 @@ export const authSlice = createSlice({
 // =========================================================
 
 export const {
+    syncWalletBalance,
+
   signUserStart,
   signUserSuccess,
   signUserFailure,

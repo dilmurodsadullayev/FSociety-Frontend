@@ -1,238 +1,382 @@
+// src/components/FCoin.jsx
 
-import React, { memo } from "react";
+import React, {
+    memo,
+    useCallback,
+    useRef,
+} from "react";
 
-import { useSelector } from "react-redux";
-
-// =========================================================
-// SHARED FSOCIETY BACKGROUND
-//
-// Global Winter Background is managed in App.jsx.
-//
-// This page does not create another PageGridBackground
-// or WinterBackground instance.
-//
-// Transparent page surface allows the global
-// Light / Dark Winter Background to remain visible.
-// =========================================================
-
+import { useReducedMotion } from "framer-motion";
 
 // =========================================================
-// FCOIN COMPONENTS
+// FCOIN WALLET
 // =========================================================
 
-import FCoinFloatingCoins from "./fcoin/FCoinFloatingCoins";
+import FCoinWalletHeader
+    from "./fcoin/wallet/FCoinWalletHeader";
 
-import FCoinHero from "./fcoin/FCoinHero";
-
-import FCoinRewardPanels from "./fcoin/FCoinRewardPanels";
-
-import FCoinFeedbackRewards from "./fcoin/FCoinFeedbackRewards";
-
-import FCoinRulesRoadmap from "./fcoin/FCoinRulesRoadmap";
-
+import FCoinWalletOverview
+    from "./fcoin/wallet/FCoinWalletOverview";
 
 // =========================================================
-// FSOCIETY — FCOIN ECONOMY PAGE
-//
-// Preserved functionality:
-//
-// - Current user FCoin balance from Redux
-// - 14 animated floating coin images
-// - Animated main FCoin logo
-// - Biggest fixed reward
-// - Bug reward
-// - All 10 earning methods
-// - All 4 spending opportunities
-// - All 4 feedback rewards
-// - All 4 platform rules
-// - All 4 roadmap entries
-// - Scroll reveal animations
-//
-// Background:
-//
-// - Global Winter Background managed in App.jsx
-// - No duplicate local background grid
-// - Floating FCoin particles remain active
-// - Transparent page surface
-// - Light / Dark Mode
-//
-// Improvements:
-//
-// - Responsive design
-// - Reduced motion support
-// - Modular component structure
-// - No page-wide CSS side effects
+// FCOIN TRANSACTIONS
 // =========================================================
 
+import FCoinTransactionPanel
+    from "./fcoin/transactions/FCoinTransactionPanel";
 
-const FCoin = () => {
+// =========================================================
+// FCOIN GUIDE
+// =========================================================
+
+import FCoinGuidePanel
+    from "./fcoin/guide/FCoinGuidePanel";
+
+import FCoinRulesPanel
+    from "./fcoin/guide/FCoinRulesPanel";
+
+// =========================================================
+// FCOIN EFFECTS
+// =========================================================
+
+import FCoinFloatingParticles
+    from "./fcoin/effects/FCoinFloatingParticles";
+
+// =========================================================
+// FCOIN CONTROLLER
+// =========================================================
+
+import useFCoinWallet
+    from "../hooks/fcoin/useFCoinWallet";
+
+// =========================================================
+// SHARED PAGE STYLES
+// =========================================================
+
+const PAGE_CLASS = `
+    relative isolate
+    w-full min-w-0
+    overflow-x-clip
+    bg-transparent
+    text-slate-900
+    dark:bg-transparent
+    dark:text-slate-100
+`;
+
+const CONTAINER_CLASS = `
+    relative z-10
+    mx-auto w-full min-w-0
+    max-w-[1440px]
+
+    px-3 pt-3 pb-6
+
+    sm:px-4 sm:pt-4 sm:pb-8
+
+    lg:px-5
+`;
+
+const CONTENT_GRID_CLASS = `
+    grid w-full min-w-0
+    grid-cols-1 items-start gap-3
+
+    lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.58fr)]
+
+    xl:grid-cols-[minmax(0,1fr)_minmax(360px,0.55fr)]
+`;
+
+// =========================================================
+// FCOIN GUIDE SIDEBAR
+//
+// No sticky positioning.
+// Expanded content remains accessible on short screens.
+// =========================================================
+
+const FCoinGuideSidebar = memo(
+    function FCoinGuideSidebar() {
+        return (
+            <aside
+                aria-label="FCoin qo‘llanmasi va qoidalari"
+                className="
+                    flex w-full min-w-0
+                    flex-col gap-3
+                "
+            >
+                <FCoinGuidePanel
+                    defaultTab="earn"
+                    initialVisibleCount={6}
+
+                    showAbout
+                    defaultAboutExpanded={false}
+
+                    showFeedback
+                    defaultFeedbackExpanded={false}
+                />
+
+                <FCoinRulesPanel
+                    showRoadmap
+                />
+            </aside>
+        );
+    }
+);
+
+// =========================================================
+// FCOIN ECONOMY CENTER
+//
+// One unified page:
+//
+// - Current wallet balance
+// - Standard rewards
+// - Quick access actions
+// - Private transaction history
+// - Server-side direction filtering
+// - Pagination
+// - Feedback rewards
+// - Economy guide
+// - Economy rules and roadmap
+// - Responsive floating FCoin particles
+//
+// Global Winter Background is managed by App.js.
+// =========================================================
+
+function FCoin() {
+    const wallet = useFCoinWallet();
+
+    const transactionSectionRef = useRef(null);
+
+    const reducedMotion = useReducedMotion();
+
+    const {
+        username,
+
+        balance,
+        balanceLoading,
+        balanceStale,
+
+        transactions,
+        count,
+
+        status,
+        error,
+
+        filter,
+        pageSize,
+        currentPage,
+        totalPages,
+
+        canGoPrevious,
+        canGoNext,
+
+        isLoading,
+        disabled,
+
+        directionFilteringEnabled,
+
+        handleFilterChange,
+        handlePageSizeChange,
+        handlePageChange,
+        handleRefresh,
+        handleReset,
+    } = wallet;
 
     // =====================================================
-    // CURRENT USER BALANCE
+    // TRANSACTION SCROLL
     //
-    // Keep the original Redux data source.
-    //
-    // No duplicate API request.
+    // Return to the history header after changing pages.
+    // Respect the user's reduced motion preference.
     // =====================================================
 
-    const currentCoins = useSelector(
-        (state) => state.auth?.user?.coins ?? 0
+    const scrollToTransactions = useCallback(() => {
+        const element = transactionSectionRef.current;
+
+        if (
+            !element ||
+            typeof element.scrollIntoView !== "function"
+        ) {
+            return;
+        }
+
+        element.scrollIntoView({
+            behavior: reducedMotion ? "auto" : "smooth",
+            block: "start",
+        });
+    }, [reducedMotion]);
+
+    // =====================================================
+    // TRANSACTION PAGE CHANGE
+    // =====================================================
+
+    const onTransactionPageChange = useCallback(
+        (nextPage) => {
+            if (
+                disabled ||
+                isLoading ||
+                !Number.isSafeInteger(nextPage) ||
+                nextPage < 1 ||
+                nextPage === currentPage
+            ) {
+                return;
+            }
+
+            // Allow page-one recovery after an invalid page.
+
+            if (
+                nextPage !== 1 &&
+                nextPage > totalPages
+            ) {
+                return;
+            }
+
+            handlePageChange(nextPage);
+
+            scrollToTransactions();
+        },
+        [
+            disabled,
+            isLoading,
+            currentPage,
+            totalPages,
+            handlePageChange,
+            scrollToTransactions,
+        ]
     );
 
-
     // =====================================================
-    // RENDER
+    // PAGE RENDER
     // =====================================================
 
     return (
         <div
             id="fcoin-economy"
-
-            className="
-                relative
-                isolate
-
-                min-h-screen
-
-                w-full
-                min-w-0
-
-                overflow-x-clip
-
-                bg-transparent
-                text-slate-900
-
-                dark:bg-transparent
-                dark:text-white
-            "
-
-            style={{
-                background: "transparent",
-                backgroundColor: "transparent",
-                backgroundImage: "none",
-            }}
+            className={PAGE_CLASS}
         >
+            {/* ==========================================
+                DECORATIVE FCOIN PARTICLES
 
-            {/* ======================================
-                GLOBAL WINTER BACKGROUND
+                Global Winter Background remains active.
+                No duplicate page background is created.
+            ========================================== */}
 
-                Winter Background is rendered globally
-                inside App.jsx.
+            <FCoinFloatingParticles />
 
-                This page must not create another
-                PageGridBackground or WinterBackground.
+            {/* ==========================================
+                MAIN ECONOMY CONTAINER
+            ========================================== */}
 
-                No opaque background color or gradient
-                should cover the global winter image.
+            <main className={CONTAINER_CLASS}>
+                <div className="flex w-full min-w-0 flex-col gap-3">
 
-                Light / Dark image switching is handled
-                by the global ThemeProvider and
-                WinterBackground component.
-            ====================================== */}
+                    {/* ==================================
+                        WALLET HEADER
 
+                        - Page identity
+                        - Refresh action
+                        - Frame shop action
+                    ================================== */}
 
-            {/* ======================================
-                FLOATING FCOIN PARTICLES
+                    <FCoinWalletHeader
+                        loading={isLoading}
+                        disabled={disabled}
+                        onRefresh={handleRefresh}
+                    />
 
-                IMPORTANT:
+                    {/* ==================================
+                        WALLET OVERVIEW
 
-                These 14 animated FCoin images
-                remain active over the global
-                Winter Background.
+                        - Current balance
+                        - Biggest standard reward
+                        - Bug reward
+                        - Quick access actions
+                    ================================== */}
 
-                They are positioned behind the
-                actual page content.
+                    <FCoinWalletOverview
+                        balance={balance}
+                        username={username}
+                        loading={balanceLoading}
+                        stale={balanceStale}
+                    />
 
-                The original FCoinFloatingCoins
-                component and its behavior are preserved.
-            ====================================== */}
+                    {/* ==================================
+                        ECONOMY CONTENT GRID
 
-            <FCoinFloatingCoins />
+                        Desktop:
+                            History | Guide
 
+                        Mobile:
+                            History
+                            Guide
+                    ================================== */}
 
-            {/* ======================================
-                PAGE CONTENT
-            ====================================== */}
+                    <div className={CONTENT_GRID_CLASS}>
 
-            <main
-                className="
-                    relative
-                    z-10
+                        {/* ==============================
+                            PRIVATE TRANSACTION HISTORY
+                        ============================== */}
 
-                    mx-auto
+                        <div
+                            id="fcoin-transactions"
+                            ref={transactionSectionRef}
+                            className="
+                                w-full min-w-0
+                                scroll-mt-24
+                            "
+                        >
+                            <FCoinTransactionPanel
+                                items={transactions}
+                                count={count}
 
-                    w-full
-                    min-w-0
-                    max-w-7xl
+                                status={status}
+                                error={error}
 
-                    px-4
-                    pb-20
-                    pt-12
+                                filter={filter}
+                                pageSize={pageSize}
 
-                    sm:px-6
-                    sm:pb-24
-                    sm:pt-16
+                                currentPage={currentPage}
+                                totalPages={totalPages}
 
-                    lg:px-8
-                "
-            >
+                                canGoPrevious={
+                                    canGoPrevious
+                                }
 
-                {/* ==================================
-                    HERO
+                                canGoNext={canGoNext}
 
-                    - Floating main FCoin
-                    - Wallet
-                    - Biggest reward
-                    - Bug reward
-                ================================== */}
+                                disabled={disabled}
 
-                <FCoinHero
-                    currentCoins={currentCoins}
-                />
+                                directionFilteringEnabled={
+                                    directionFilteringEnabled
+                                }
 
+                                showFooter
 
-                {/* ==================================
-                    EARN / SPEND
+                                onFilterChange={
+                                    handleFilterChange
+                                }
 
-                    - 10 earning methods
-                    - 4 planned spending methods
-                ================================== */}
+                                onPageSizeChange={
+                                    handlePageSizeChange
+                                }
 
-                <FCoinRewardPanels />
+                                onPageChange={
+                                    onTransactionPageChange
+                                }
 
+                                onRefresh={handleRefresh}
 
-                {/* ==================================
-                    FEEDBACK REWARDS
+                                onReset={handleReset}
+                            />
+                        </div>
 
-                    - Bug
-                    - Suggestion
-                    - Praise
-                    - Other
+                        {/* ==============================
+                            FCOIN GUIDE AND RULES
+                        ============================== */}
 
-                    Admin approval remains required.
-                ================================== */}
+                        <FCoinGuideSidebar />
 
-                <FCoinFeedbackRewards />
-
-
-                {/* ==================================
-                    RULES AND ROADMAP
-
-                    - FCoin system rules
-                    - Future development plans
-                ================================== */}
-
-                <FCoinRulesRoadmap />
-
+                    </div>
+                </div>
             </main>
-
         </div>
     );
-};
-
-
-// =========================================================
-// EXPORT
-// =========================================================
+}
 
 export default memo(FCoin);

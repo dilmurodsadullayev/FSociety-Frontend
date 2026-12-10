@@ -668,7 +668,7 @@ export const getNotificationUrl = (
     // =====================================================
 
     if (type === "coin") {
-        return "/fcoin-history";
+        return "/fcoin";
     }
 
     // =====================================================

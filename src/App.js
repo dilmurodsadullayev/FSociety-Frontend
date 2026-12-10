@@ -1,5 +1,3 @@
-import { buildAuthPageUrl, getAuthReturnPath } from "./utils/authReturnPath";
-
 // src/App.js
 
 import React, {
@@ -24,6 +22,11 @@ import {
     useSelector,
 } from "react-redux";
 
+import {
+    buildAuthPageUrl,
+    getAuthReturnPath,
+} from "./utils/authReturnPath";
+
 // =========================================================
 // APPLICATION COMPONENTS
 // =========================================================
@@ -43,7 +46,6 @@ import {
     ProblemDetail,
     ProblemCreate,
     ProblemSolutionUpdate,
-    FCoinHistory,
     NotificationsPage,
     MyProblems,
     ProjectDetail,
@@ -201,9 +203,7 @@ const MentorSubmissionReviewPage = lazy(
 // =========================================================
 
 const getAuthenticatedUser = (response) => {
-    const user =
-        response?.user ??
-        response;
+    const user = response?.user ?? response;
 
     if (
         !user ||
@@ -230,12 +230,11 @@ const getAuthenticatedUser = (response) => {
 
 const PrivateRoute = ({ children }) => {
     const location = useLocation();
+
     const {
         isLoggedIn,
         isLoading,
-    } = useSelector(
-        (state) => state.auth
-    );
+    } = useSelector((state) => state.auth);
 
     if (isLoading) {
         return <AppLoader />;
@@ -244,7 +243,10 @@ const PrivateRoute = ({ children }) => {
     if (!isLoggedIn) {
         return (
             <Navigate
-                to={buildAuthPageUrl("/login", location.pathname)}
+                to={buildAuthPageUrl(
+                    "/login",
+                    location.pathname
+                )}
                 replace
             />
         );
@@ -255,24 +257,20 @@ const PrivateRoute = ({ children }) => {
 
 // =========================================================
 // MENTOR ROUTE
-// =========================================================
 //
 // Frontend access guard.
-//
 // Django remains responsible for actual authorization,
 // assignment ownership and resource-level permissions.
-//
 // =========================================================
 
 const MentorRoute = ({ children }) => {
     const location = useLocation();
+
     const {
         user,
         isLoggedIn,
         isLoading,
-    } = useSelector(
-        (state) => state.auth
-    );
+    } = useSelector((state) => state.auth);
 
     if (isLoading) {
         return <AppLoader />;
@@ -281,7 +279,10 @@ const MentorRoute = ({ children }) => {
     if (!isLoggedIn) {
         return (
             <Navigate
-                to={buildAuthPageUrl("/login", location.pathname)}
+                to={buildAuthPageUrl(
+                    "/login",
+                    location.pathname
+                )}
                 replace
             />
         );
@@ -320,12 +321,11 @@ const MentorRoute = ({ children }) => {
 
 const PublicAuthPage = ({ children }) => {
     const location = useLocation();
+
     const {
         isLoggedIn,
         isLoading,
-    } = useSelector(
-        (state) => state.auth
-    );
+    } = useSelector((state) => state.auth);
 
     if (isLoading) {
         return <AppLoader />;
@@ -346,10 +346,14 @@ const PublicAuthPage = ({ children }) => {
                 relative z-10
                 flex min-h-screen min-h-[100dvh]
                 w-full min-w-0 flex-col
+
                 bg-transparent text-slate-900
+
                 transition-colors duration-200
+
                 dark:bg-transparent
                 dark:text-slate-100
+
                 motion-reduce:transition-none
             "
         >
@@ -379,10 +383,14 @@ const AppLayout = ({
                 relative z-10
                 flex min-h-screen min-h-[100dvh]
                 w-full min-w-0 flex-col
+
                 bg-transparent text-gray-800
+
                 transition-colors duration-300
+
                 dark:bg-transparent
                 dark:text-gray-200
+
                 motion-reduce:transition-none
             "
         >
@@ -404,10 +412,14 @@ const AppLayout = ({
             <div
                 className="
                     min-w-0 flex-grow
+
                     bg-transparent text-gray-800
+
                     transition-colors duration-300
+
                     dark:bg-transparent
                     dark:text-gray-200
+
                     motion-reduce:transition-none
                 "
             >
@@ -439,8 +451,7 @@ function AppContent() {
     const dispatch = useDispatch();
 
     const isLoggedIn = useSelector(
-        (state) =>
-            Boolean(state.auth?.isLoggedIn)
+        (state) => Boolean(state.auth?.isLoggedIn)
     );
 
     // =====================================================
@@ -451,6 +462,8 @@ function AppContent() {
 
     // =====================================================
     // FORCED LOGOUT LISTENER
+    //
+    // Invalidates pending authentication requests.
     // =====================================================
 
     useEffect(() => {
@@ -487,8 +500,7 @@ function AppContent() {
 
         const isCurrentRequest = () =>
             isMounted &&
-            currentGeneration ===
-                authGenerationRef.current;
+            currentGeneration === authGenerationRef.current;
 
         const checkUserStatus = async () => {
             dispatch(signUserStart());
@@ -506,9 +518,7 @@ function AppContent() {
 
                 if (authenticatedUser) {
                     dispatch(
-                        signUserSuccess(
-                            authenticatedUser
-                        )
+                        signUserSuccess(authenticatedUser)
                     );
 
                     return;
@@ -595,8 +605,11 @@ function AppContent() {
                             flex min-h-screen min-h-[100dvh]
                             w-full min-w-0
                             items-center justify-center
+
                             bg-transparent text-slate-900
+
                             transition-colors duration-200
+
                             dark:text-gray-100
                         "
                     >
@@ -640,9 +653,7 @@ function AppContent() {
             <Route
                 path="/events"
                 element={
-                    <AppLayout
-                        requireAuth={false}
-                    />
+                    <AppLayout requireAuth={false} />
                 }
             >
                 <Route
@@ -658,9 +669,7 @@ function AppContent() {
             <Route
                 path="/community-tree"
                 element={
-                    <AppLayout
-                        requireAuth={false}
-                    />
+                    <AppLayout requireAuth={false} />
                 }
             >
                 <Route
@@ -765,18 +774,14 @@ function AppContent() {
 
                 <Route
                     path="assignments/:slug"
-                    element={
-                        <AssignmentDetailPage />
-                    }
+                    element={<AssignmentDetailPage />}
                 />
 
                 {/* STUDENT WORKSPACE */}
 
                 <Route
                     path="assignments/:slug/workspace"
-                    element={
-                        <AssignmentWorkspacePage />
-                    }
+                    element={<AssignmentWorkspacePage />}
                 />
 
                 {/* =========================================
@@ -805,9 +810,7 @@ function AppContent() {
 
                 <Route
                     path="problem/:id/solution/:solutionId/edit"
-                    element={
-                        <ProblemSolutionUpdate />
-                    }
+                    element={<ProblemSolutionUpdate />}
                 />
 
                 <Route
@@ -825,7 +828,16 @@ function AppContent() {
                 />
 
                 {/* =========================================
-                    FCOIN
+                    FCOIN ECONOMY CENTER
+
+                    Unified FCoin page:
+                    - Wallet balance
+                    - Transaction history
+                    - Direction filters
+                    - Pagination
+                    - Rewards and spending
+                    - Feedback rewards
+                    - Rules and roadmap
                 ========================================= */}
 
                 <Route
@@ -833,9 +845,24 @@ function AppContent() {
                     element={<FCoin />}
                 />
 
+                {/* =========================================
+                    LEGACY FCOIN HISTORY REDIRECT
+
+                    Preserve old bookmarks, notification
+                    links and external navigation.
+
+                    The legacy history component is
+                    no longer rendered by the router.
+                ========================================= */}
+
                 <Route
                     path="fcoin-history"
-                    element={<FCoinHistory />}
+                    element={
+                        <Navigate
+                            to="/fcoin"
+                            replace
+                        />
+                    }
                 />
 
                 {/* =========================================
@@ -899,8 +926,11 @@ function AppContent() {
                             flex min-h-screen min-h-[100dvh]
                             w-full min-w-0
                             items-center justify-center
+
                             bg-transparent text-slate-900
+
                             transition-colors duration-200
+
                             dark:text-gray-100
                         "
                     >
@@ -921,8 +951,7 @@ const AppInner = () => {
     const { settings } = useNewYear();
 
     const isWinterBackgroundEnabled =
-        settings?.winterBackgroundEnabled ??
-        true;
+        settings?.winterBackgroundEnabled ?? true;
 
     return (
         <Router>
@@ -930,11 +959,13 @@ const AppInner = () => {
                 className="
                     relative isolate
                     min-h-screen min-h-[100dvh]
-                    w-full min-w-0 overflow-x-clip
+                    w-full min-w-0
+                    overflow-x-clip
                 "
             >
-
-                {/* GLOBAL WINTER BACKGROUND */}
+                {/* =========================================
+                    GLOBAL WINTER BACKGROUND
+                ========================================= */}
 
                 <div
                     aria-hidden="true"
@@ -945,15 +976,15 @@ const AppInner = () => {
                     "
                 >
                     <WinterBackground
-                        enabled={
-                            isWinterBackgroundEnabled
-                        }
+                        enabled={isWinterBackgroundEnabled}
                         showMonogram
                         showCubes
                     />
                 </div>
 
-                {/* APPLICATION CONTENT */}
+                {/* =========================================
+                    APPLICATION CONTENT
+                ========================================= */}
 
                 <div
                     className="
@@ -961,15 +992,22 @@ const AppInner = () => {
                         min-h-screen min-h-[100dvh]
                     "
                 >
+                    {/* GLOBAL AUTHENTICATION TOAST */}
+
                     <AuthToast />
+
+                    {/* UNIVERSAL EVENT CONTROLLER */}
 
                     <EventsController />
 
+                    {/* ROUTED APPLICATION */}
+
                     <AppContent />
+
+                    {/* GLOBAL WINTER SNOWFALL */}
 
                     <Snowfall />
                 </div>
-
             </div>
         </Router>
     );

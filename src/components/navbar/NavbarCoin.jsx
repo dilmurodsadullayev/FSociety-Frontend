@@ -1,235 +1,341 @@
+// src/components/navbar/NavbarCoin.jsx
 
 import React, { memo, useMemo } from "react";
 
-import { Link } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 
 import FCoinIcon from "../../assests/coin/fcoin.png";
 
 import {
-  formatCompactNumber,
-  formatFullNumber,
+    formatCompactNumber,
+    formatFullNumber,
 } from "../../utils/formatCompactNumber";
 
 // =========================================================
-// FSOCIETY — NAVBAR FCOIN
-// =========================================================
-//
-// Location:
-// src/components/navbar/NavbarCoin.jsx
+// FSOCIETY — NAVBAR FCOIN WALLET
 //
 // Features:
-// - Compact FCoin values
+// - Unified FCoin wallet navigation
+// - Compact FCoin balance
 // - Full balance tooltip
-// - Existing FCoin icon
-// - FCoin history navigation
+// - Existing FCoin image
+// - Active route indication
 // - Responsive design
-// - Light / Dark mode
-// - Accessible balance label
+// - Light / Dark Mode
+// - Reduced motion support
+// - Accessible balance information
 //
-// IMPORTANT:
-// Uses existing formatCompactNumber utility.
-// Backend values are never modified.
+// Backend balance values are never modified.
+// =========================================================
+
+
+// =========================================================
+// SHARED FCOIN WALLET ROUTE
+// =========================================================
+
+export const FCOIN_WALLET_PATH = "/fcoin";
+
+
+// =========================================================
+// SHARED BASE CLASSES
+// =========================================================
+
+const COIN_LINK_CLASSES = `
+    group/fcoin relative
+
+    inline-flex h-9 min-w-0 shrink-0
+    items-center justify-center
+
+    gap-1.5
+    overflow-hidden whitespace-nowrap
+
+    rounded-full border
+
+    bg-gradient-to-r
+    from-amber-50
+    to-orange-50/90
+
+    py-1 pl-1 pr-2.5
+
+    shadow-[0_3px_12px_rgba(180,83,9,0.06)]
+
+    transition-[border-color,background-color,box-shadow]
+    duration-200
+
+    hover:shadow-[0_5px_18px_rgba(180,83,9,0.10)]
+
+    focus-visible:outline-none
+    focus-visible:ring-2
+    focus-visible:ring-amber-500
+    focus-visible:ring-offset-2
+
+    dark:from-amber-400/[0.06]
+    dark:to-orange-400/[0.03]
+
+    dark:shadow-none
+    dark:focus-visible:ring-offset-[#080c12]
+
+    sm:h-10
+
+    motion-reduce:transition-none
+`;
+
+
+// =========================================================
+// ACTIVE FCOIN LINK
+// =========================================================
+
+const ACTIVE_COIN_CLASSES = `
+    border-amber-500/70
+
+    ring-1 ring-inset
+    ring-amber-500/15
+
+    from-amber-100
+    to-orange-50
+
+    dark:border-amber-400/60
+    dark:from-amber-400/[0.14]
+    dark:to-orange-400/[0.08]
+
+    dark:ring-amber-400/15
+`;
+
+
+// =========================================================
+// INACTIVE FCOIN LINK
+// =========================================================
+
+const INACTIVE_COIN_CLASSES = `
+    border-amber-400/30
+
+    hover:border-amber-400/60
+
+    dark:border-amber-400/20
+    dark:hover:border-amber-400/40
+`;
+
+
+// =========================================================
+// MAIN NAVBAR FCOIN COMPONENT
 // =========================================================
 
 function NavbarCoin({
-  coins = 0,
-  className = "",
+    coins = 0,
+    className = "",
+    onNavigate,
 }) {
-  // =====================================================
-  // BALANCE FORMATTING
-  // =====================================================
+    // =====================================================
+    // BALANCE FORMATTING
+    //
+    // Preserve the existing compact formatter.
+    //
+    // 2706553 -> 2.7M
+    //
+    // Full balance remains available through tooltip
+    // and accessible text.
+    // =====================================================
 
-  const {
-    compactBalance,
-    fullBalance,
-  } = useMemo(
-    () => ({
-      compactBalance:
-        formatCompactNumber(coins),
+    const {
+        compactBalance,
+        fullBalance,
+    } = useMemo(
+        () => ({
+            compactBalance: formatCompactNumber(coins),
+            fullBalance: formatFullNumber(coins),
+        }),
+        [coins]
+    );
 
-      fullBalance:
-        formatFullNumber(coins),
-    }),
-    [coins]
-  );
 
-  // =====================================================
-  // RENDER
-  // =====================================================
+    // =====================================================
+    // RENDER
+    // =====================================================
 
-  return (
-    <Link
-      to="/fcoin-history"
+    return (
+        <NavLink
+            to={FCOIN_WALLET_PATH}
 
-      aria-label={
-        `FCoin tarixi. Balans: ${fullBalance} FCoin`
-      }
+            end
 
-      title={`${fullBalance} FCoin`}
+            onClick={onNavigate}
 
-      className={`
-        group/fcoin
-        relative
+            aria-label={
+                `FCoin hamyoni. Balans: ${fullBalance} FCoin`
+            }
 
-        inline-flex
-        h-9
-        min-w-0
-        shrink-0
+            title={`${fullBalance} FCoin — Hamyonni ochish`}
 
-        items-center
-        justify-center
+            className={({ isActive }) => `
+                ${COIN_LINK_CLASSES}
 
-        gap-1.5
+                ${isActive
+                    ? ACTIVE_COIN_CLASSES
+                    : INACTIVE_COIN_CLASSES}
 
-        overflow-hidden
-        whitespace-nowrap
+                ${className}
+            `}
+        >
+            {({ isActive }) => (
+                <>
+                    {/* =====================================
+                        HOVER LIGHT
+                    ===================================== */}
 
-        rounded-full
+                    <span
+                        aria-hidden="true"
 
-        border
-        border-amber-400/30
+                        className={`
+                            pointer-events-none
+                            absolute inset-0
 
-        bg-gradient-to-r
-        from-amber-50
-        to-orange-50/90
+                            bg-amber-400/[0.05]
 
-        py-1
-        pl-1
-        pr-2.5
+                            transition-opacity
+                            duration-200
 
-        shadow-[0_3px_12px_rgba(180,83,9,0.06)]
+                            group-hover/fcoin:opacity-100
 
-        transition-[border-color,background-color,box-shadow]
-        duration-200
+                            motion-reduce:transition-none
 
-        hover:border-amber-400/60
-        hover:shadow-[0_5px_18px_rgba(180,83,9,0.10)]
+                            ${isActive
+                                ? "opacity-100"
+                                : "opacity-0"}
+                        `}
+                    />
 
-        focus-visible:outline-none
-        focus-visible:ring-2
-        focus-visible:ring-amber-500
-        focus-visible:ring-offset-2
 
-        dark:border-amber-400/20
-        dark:from-amber-400/[0.06]
-        dark:to-orange-400/[0.03]
+                    {/* =====================================
+                        ORIGINAL FCOIN ICON
+                    ===================================== */}
 
-        dark:shadow-none
-        dark:hover:border-amber-400/40
-        dark:focus-visible:ring-offset-[#080c12]
+                    <span
+                        aria-hidden="true"
 
-        sm:h-10
+                        className="
+                            relative z-10
 
-        ${className}
-      `}
-    >
-      {/* HOVER LIGHT */}
+                            grid h-7 w-7 shrink-0
+                            place-items-center
 
-      <span
-        aria-hidden="true"
-        className="
-          pointer-events-none
+                            rounded-full border
 
-          absolute inset-0
+                            border-amber-400/30
+                            bg-amber-400/[0.12]
 
-          bg-amber-400/[0.05]
+                            transition-transform
+                            duration-200
 
-          opacity-0
+                            group-hover/fcoin:scale-105
+                            group-hover/fcoin:rotate-[8deg]
 
-          transition-opacity
-          duration-200
+                            dark:border-amber-400/20
+                            dark:bg-amber-400/[0.07]
 
-          group-hover/fcoin:opacity-100
-        "
-      />
+                            sm:h-8 sm:w-8
 
-      {/* COIN ICON */}
+                            motion-reduce:transform-none
+                            motion-reduce:transition-none
+                        "
+                    >
+                        <img
+                            src={FCoinIcon}
+                            alt=""
 
-      <span
-        className="
-          relative z-10
+                            draggable={false}
+                            decoding="async"
 
-          grid
-          h-7 w-7
-          shrink-0
+                            width={26}
+                            height={26}
 
-          place-items-center
+                            className="
+                                h-5 w-5
+                                select-none object-contain
 
-          rounded-full
+                                sm:h-6 sm:w-6
+                            "
+                        />
+                    </span>
 
-          border border-amber-400/30
-          bg-amber-400/[0.12]
 
-          transition-transform
-          duration-200
+                    {/* =====================================
+                        COMPACT BALANCE
+                    ===================================== */}
 
-          group-hover/fcoin:scale-105
-          group-hover/fcoin:rotate-[8deg]
+                    <span
+                        aria-hidden="true"
 
-          dark:border-amber-400/20
-          dark:bg-amber-400/[0.07]
+                        className="
+                            relative z-10 min-w-0
 
-          sm:h-8 sm:w-8
+                            font-mono
+                            text-[12px]
+                            font-extrabold
 
-          motion-reduce:transform-none
-          motion-reduce:transition-none
-        "
-      >
-        <img
-          src={FCoinIcon}
-          alt=""
-          draggable={false}
-          width={26}
-          height={26}
-          className="
-            h-5 w-5
-            select-none
-            object-contain
+                            leading-none
+                            tracking-tight
+                            tabular-nums
 
-            sm:h-6 sm:w-6
-          "
-        />
-      </span>
+                            text-amber-800
 
-      {/* COMPACT BALANCE */}
+                            transition-colors
+                            duration-200
 
-      <span
-        className="
-          relative z-10
+                            group-hover/fcoin:text-amber-700
 
-          min-w-0
+                            dark:text-amber-300
+                            dark:group-hover/fcoin:text-amber-200
 
-          font-mono
-          text-[12px]
-          font-extrabold
+                            sm:text-[13px]
 
-          leading-none
-          tracking-tight
-          tabular-nums
+                            motion-reduce:transition-none
+                        "
+                    >
+                        {compactBalance}
+                    </span>
 
-          text-amber-800
 
-          transition-colors
-          duration-200
+                    {/* =====================================
+                        ACTIVE WALLET INDICATOR
+                    ===================================== */}
 
-          group-hover/fcoin:text-amber-700
+                    {isActive && (
+                        <span
+                            aria-hidden="true"
 
-          dark:text-amber-300
-          dark:group-hover/fcoin:text-amber-200
+                            className="
+                                pointer-events-none
+                                absolute bottom-[2px]
+                                left-1/2
 
-          sm:text-[13px]
-        "
-      >
-        {compactBalance}
-      </span>
+                                h-[2px] w-4
+                                -translate-x-1/2
 
-      {/* SR-ONLY FULL BALANCE */}
+                                rounded-full
 
-      <span className="sr-only">
-        To‘liq balans: {fullBalance} FCoin
-      </span>
-    </Link>
-  );
+                                bg-amber-500
+                                dark:bg-amber-300
+                            "
+                        />
+                    )}
+
+
+                    {/* =====================================
+                        FULL BALANCE — SCREEN READERS
+                    ===================================== */}
+
+                    <span className="sr-only">
+                        To‘liq balans: {fullBalance} FCoin
+                    </span>
+                </>
+            )}
+        </NavLink>
+    );
 }
+
+
+// =========================================================
+// EXPORT
+// =========================================================
 
 export default memo(NavbarCoin);
