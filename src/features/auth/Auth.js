@@ -1,511 +1,610 @@
 
+// src/features/auth/Auth.js
+
 import {
-  createSlice,
+    createSlice,
 } from "@reduxjs/toolkit";
+
 
 // =========================================================
 // FSOCIETY — AUTH REDUX SLICE
 // =========================================================
-//
-// Location: src/features/auth/Auth.js
-//
-// Existing actions preserved:
-// - signUserStart
-// - signUserSuccess
-// - signUserFailure
-// - signUserFailer (legacy)
-// - checkAuthStart
-// - checkAuthSuccess
-// - checkAuthFailure
-// - logoutUser
-// - clearAuthError
-//
-// New register-specific actions:
-// - registerRequestStart
-// - registerRequestSuccess
-// - registerRequestFailure
-// - clearRegisterError
-//
-// =========================================================
+
 
 // =========================================================
 // INITIAL STATE
 // =========================================================
 
 const initialState = {
-  // Authentication bootstrap / login loading.
-  //
-  // Keep true to preserve existing App.jsx
-  // initialization behavior.
-  isLoading: true,
 
-  isLoggedIn: false,
+    isLoading: true,
 
-  error: null,
+    isLoggedIn: false,
 
-  user: null,
+    error: null,
 
-  // Register request must not trigger
-  // PublicAuthPage's global AppLoader.
-  isRegisterLoading: false,
+    user: null,
 
-  registerError: null,
+    isRegisterLoading: false,
+
+    registerError: null,
 };
 
+
 // =========================================================
-// HELPERS
+// ERROR MESSAGE HELPER
 // =========================================================
 
 const getErrorMessage = (
-  payload,
-  fallback
+    payload,
+    fallback
 ) => {
-  if (
-    typeof payload === "string" &&
-    payload.trim()
-  ) {
-    return payload.trim();
-  }
 
-  if (
-    typeof payload?.message === "string" &&
-    payload.message.trim()
-  ) {
-    return payload.message.trim();
-  }
+    if (
+        typeof payload === "string" &&
+        payload.trim()
+    ) {
+        return payload.trim();
+    }
 
-  return fallback;
+    if (
+        typeof payload?.message === "string" &&
+        payload.message.trim()
+    ) {
+        return payload.message.trim();
+    }
+
+    return fallback;
 };
+
+
+// =========================================================
+// USER PAYLOAD HELPER
+// =========================================================
 
 const getUserFromPayload = (
-  payload
+    payload
 ) => {
-  const candidate =
-    payload?.user ??
-    payload ??
-    null;
 
-  if (
-    candidate !== null &&
-    typeof candidate === "object" &&
-    !Array.isArray(candidate)
-  ) {
-    return candidate;
-  }
+    const candidate =
+        payload?.user ??
+        payload ??
+        null;
 
-  return null;
+    if (
+        candidate !== null &&
+        typeof candidate === "object" &&
+        !Array.isArray(candidate)
+    ) {
+        return candidate;
+    }
+
+    return null;
 };
+
+
+// =========================================================
+// WALLET USER ID NORMALIZER
+// =========================================================
+
+const normalizeWalletUserId = (
+    value
+) => {
+
+    if (
+        typeof value === "number" &&
+        Number.isSafeInteger(value) &&
+        value > 0
+    ) {
+        return String(value);
+    }
+
+    if (
+        typeof value === "string" &&
+        /^[1-9]\d*$/.test(value)
+    ) {
+        return value;
+    }
+
+    return null;
+};
+
+
+// =========================================================
+// WALLET BALANCE NORMALIZER
+// =========================================================
+
+const normalizeWalletBalance = (
+    value
+) => {
+
+    if (typeof value === "number") {
+
+        return Number.isSafeInteger(value)
+            ? value
+            : null;
+    }
+
+    if (typeof value !== "string") {
+        return null;
+    }
+
+    const raw = value.trim();
+
+    if (!/^[+-]?\d+$/.test(raw)) {
+        return null;
+    }
+
+    const digits = raw
+        .replace(/^[+-]/, "")
+        .replace(/^0+(?=\d)/, "");
+
+    const normalized =
+        raw.startsWith("-") &&
+        digits !== "0"
+            ? `-${digits}`
+            : digits;
+
+    const number = Number(normalized);
+
+    return Number.isSafeInteger(number)
+        ? number
+        : normalized;
+};
+
 
 // =========================================================
 // SHARED LEGACY FAILURE REDUCER
 // =========================================================
-//
-// Used by BOTH action names to avoid
-// changing behavior of existing Login code.
-//
-// Do not use this action for client-side
-// Register form validation.
-// =========================================================
 
 const signUserFailureReducer = (
-  state,
-  action
+    state,
+    action
 ) => {
-  state.isLoading = false;
-  state.isLoggedIn = false;
 
-  state.user = null;
+    state.isLoading = false;
 
-  state.error = getErrorMessage(
-    action.payload,
-    "Autentifikatsiya xatosi."
-  );
+    state.isLoggedIn = false;
+
+    state.user = null;
+
+    state.error = getErrorMessage(
+        action.payload,
+        "Autentifikatsiya xatosi."
+    );
 };
+
 
 // =========================================================
 // AUTH SLICE
 // =========================================================
 
 export const authSlice = createSlice({
-  name: "auth",
 
-  initialState,
+    name: "auth",
 
-  reducers: {
+    initialState,
 
-    // ===================================================
-    // FCOIN WALLET BALANCE SYNCHRONIZATION
-    // ===================================================
+    reducers: {
 
-    syncWalletBalance: (state, action) => {
-        if (
-            !state.isLoggedIn ||
-            state.isLoading ||
-            !state.user
-        ) {
-            return;
-        }
+        // =================================================
+        // FCOIN WALLET BALANCE SYNCHRONIZATION
+        // =================================================
+        //
+        // Updates only the authenticated user's balance.
+        //
+        // Does not replace the entire user object.
+        // Does not modify authentication loading state.
+        // Does not reset authentication errors.
+        //
+        // ownerId:
+        //     Expected authenticated user.
+        //
+        // expectedBalance:
+        //     Previous balance before the API request.
+        //
+        // balance:
+        //     Authoritative backend balance.
+        //
+        // =================================================
 
-        const payload = action.payload;
-
-        if (
-            !payload ||
-            typeof payload !== "object" ||
-            Array.isArray(payload)
-        ) {
-            return;
-        }
-
-        const normalizeId = (value) => {
-            if (
-                typeof value === "number" &&
-                Number.isSafeInteger(value) &&
-                value > 0
-            ) {
-                return String(value);
-            }
+        syncWalletBalance: (
+            state,
+            action
+        ) => {
 
             if (
-                typeof value === "string" &&
-                /^[1-9]\\d*$/.test(value)
+                !state.isLoggedIn ||
+                state.isLoading ||
+                !state.user
             ) {
-                return value;
+                return;
             }
 
-            return null;
-        };
+            const payload = action.payload;
 
-        const normalizeBalance = (value) => {
-            if (typeof value === "number") {
-                return Number.isSafeInteger(value)
-                    ? value
-                    : null;
+            if (
+                !payload ||
+                typeof payload !== "object" ||
+                Array.isArray(payload)
+            ) {
+                return;
             }
 
-            if (typeof value !== "string") {
-                return null;
+
+            // =============================================
+            // VERIFY CURRENT ACCOUNT
+            // =============================================
+
+            const currentUserId =
+                normalizeWalletUserId(
+                    state.user.id
+                );
+
+            const requestedOwnerId =
+                normalizeWalletUserId(
+                    payload.ownerId
+                );
+
+            if (
+                currentUserId === null ||
+                currentUserId !== requestedOwnerId
+            ) {
+                return;
             }
 
-            const raw = value.trim();
 
-            if (!/^[+-]?\\d+$/.test(raw)) {
-                return null;
+            // =============================================
+            // EXPECTED BALANCE IS REQUIRED
+            // =============================================
+
+            if (
+                !Object.prototype.hasOwnProperty.call(
+                    payload,
+                    "expectedBalance"
+                )
+            ) {
+                return;
             }
 
-            const digits = raw
-                .replace(/^[+-]/, "")
-                .replace(/^0+(?=\\d)/, "");
 
-            const normalized =
-                raw.startsWith("-") && digits !== "0"
-                    ? `-${digits}`
-                    : digits;
+            // =============================================
+            // NORMALIZE BALANCES
+            // =============================================
 
-            const number = Number(normalized);
+            const currentBalance =
+                normalizeWalletBalance(
+                    state.user.coins
+                );
 
-            return Number.isSafeInteger(number)
-                ? number
-                : normalized;
-        };
+            const expectedBalance =
+                normalizeWalletBalance(
+                    payload.expectedBalance
+                );
 
-        const currentUserId = normalizeId(state.user.id);
+            const nextBalance =
+                normalizeWalletBalance(
+                    payload.balance
+                );
 
-        const requestedOwnerId = normalizeId(
-            payload.ownerId
-        );
 
-        if (
-            currentUserId === null ||
-            currentUserId !== requestedOwnerId
-        ) {
-            return;
-        }
+            // =============================================
+            // INVALID EXPECTED BALANCE
+            // =============================================
 
-        if (
-            !Object.prototype.hasOwnProperty.call(
-                payload,
-                "expectedBalance"
-            )
-        ) {
-            return;
-        }
+            if (
+                payload.expectedBalance !== null &&
+                expectedBalance === null
+            ) {
+                return;
+            }
 
-        const currentBalance = normalizeBalance(
-            state.user.coins
-        );
 
-        const expectedBalance = normalizeBalance(
-            payload.expectedBalance
-        );
+            // =============================================
+            // STALE RESPONSE PROTECTION
+            // =============================================
 
-        const nextBalance = normalizeBalance(
-            payload.balance
-        );
+            if (
+                nextBalance === null ||
+                currentBalance !== expectedBalance ||
+                currentBalance === nextBalance
+            ) {
+                return;
+            }
 
-        if (
-            payload.expectedBalance !== null &&
-            expectedBalance === null
-        ) {
-            return;
-        }
 
-        if (
-            nextBalance === null ||
-            currentBalance !== expectedBalance ||
-            currentBalance === nextBalance
-        ) {
-            return;
-        }
+            // =============================================
+            // UPDATE BALANCE ONLY
+            // =============================================
 
-        state.user.coins = nextBalance;
+            state.user.coins = nextBalance;
+        },
+
+
+        // =================================================
+        // LOGIN START
+        // =================================================
+
+        signUserStart: (
+            state
+        ) => {
+
+            state.isLoading = true;
+
+            state.error = null;
+        },
+
+
+        // =================================================
+        // LOGIN / AUTH SUCCESS
+        // =================================================
+
+        signUserSuccess: (
+            state,
+            action
+        ) => {
+
+            const user = getUserFromPayload(
+                action.payload
+            );
+
+            state.isLoading = false;
+
+            state.isLoggedIn = Boolean(user);
+
+            state.user = user;
+
+            state.error = null;
+
+            state.isRegisterLoading = false;
+
+            state.registerError = null;
+        },
+
+
+        // =================================================
+        // LOGIN FAILURE
+        // =================================================
+
+        signUserFailure:
+            signUserFailureReducer,
+
+
+        // =================================================
+        // LEGACY TYPO ACTION
+        // =================================================
+
+        signUserFailer:
+            signUserFailureReducer,
+
+
+        // =================================================
+        // CHECK AUTH START
+        // =================================================
+
+        checkAuthStart: (
+            state
+        ) => {
+
+            state.isLoading = true;
+
+            state.error = null;
+        },
+
+
+        // =================================================
+        // CHECK AUTH SUCCESS
+        // =================================================
+
+        checkAuthSuccess: (
+            state,
+            action
+        ) => {
+
+            const user = getUserFromPayload(
+                action.payload
+            );
+
+            state.isLoading = false;
+
+            state.isLoggedIn = Boolean(user);
+
+            state.user = user;
+
+            state.error = null;
+        },
+
+
+        // =================================================
+        // CHECK AUTH FAILURE
+        // =================================================
+
+        checkAuthFailure: (
+            state
+        ) => {
+
+            state.isLoading = false;
+
+            state.isLoggedIn = false;
+
+            state.user = null;
+
+            state.error = null;
+        },
+
+
+        // =================================================
+        // REGISTER REQUEST START
+        // =================================================
+        //
+        // Does not modify auth.isLoading.
+        //
+        // =================================================
+
+        registerRequestStart: (
+            state
+        ) => {
+
+            state.isRegisterLoading = true;
+
+            state.registerError = null;
+        },
+
+
+        // =================================================
+        // REGISTER REQUEST SUCCESS
+        // =================================================
+        //
+        // Does not automatically authenticate the user.
+        //
+        // =================================================
+
+        registerRequestSuccess: (
+            state
+        ) => {
+
+            state.isRegisterLoading = false;
+
+            state.registerError = null;
+        },
+
+
+        // =================================================
+        // REGISTER REQUEST FAILURE
+        // =================================================
+
+        registerRequestFailure: (
+            state,
+            action
+        ) => {
+
+            state.isRegisterLoading = false;
+
+            state.registerError = getErrorMessage(
+                action.payload,
+                "Ro‘yxatdan o‘tishda xatolik yuz berdi."
+            );
+        },
+
+
+        // =================================================
+        // CLEAR REGISTER ERROR
+        // =================================================
+
+        clearRegisterError: (
+            state
+        ) => {
+
+            state.registerError = null;
+        },
+
+
+        // =================================================
+        // LOGOUT
+        // =================================================
+
+        logoutUser: (
+            state
+        ) => {
+
+            state.user = null;
+
+            state.isLoggedIn = false;
+
+            state.isLoading = false;
+
+            state.error = null;
+
+            state.isRegisterLoading = false;
+
+            state.registerError = null;
+        },
+
+
+        // =================================================
+        // CLEAR AUTH ERROR
+        // =================================================
+
+        clearAuthError: (
+            state
+        ) => {
+
+            state.error = null;
+        },
     },
-
-
-    // ===================================================
-    // LOGIN START
-    // ===================================================
-
-    signUserStart: (state) => {
-      state.isLoading = true;
-
-      state.error = null;
-    },
-
-    // ===================================================
-    // LOGIN / AUTH SUCCESS
-    // ===================================================
-
-    signUserSuccess: (
-      state,
-      action
-    ) => {
-      const user =
-        getUserFromPayload(
-          action.payload
-        );
-
-      state.isLoading = false;
-
-      state.isLoggedIn =
-        Boolean(user);
-
-      state.user = user;
-
-      state.error = null;
-
-      state.isRegisterLoading = false;
-      state.registerError = null;
-    },
-
-    // ===================================================
-    // LOGIN FAILURE
-    // ===================================================
-
-    signUserFailure:
-      signUserFailureReducer,
-
-    // ===================================================
-    // LEGACY TYPO ACTION
-    //
-    // Required for old components.
-    // ===================================================
-
-    signUserFailer:
-      signUserFailureReducer,
-
-    // ===================================================
-    // CHECK AUTH START
-    // ===================================================
-
-    checkAuthStart: (state) => {
-      state.isLoading = true;
-
-      state.error = null;
-    },
-
-    // ===================================================
-    // CHECK AUTH SUCCESS
-    // ===================================================
-
-    checkAuthSuccess: (
-      state,
-      action
-    ) => {
-      const user =
-        getUserFromPayload(
-          action.payload
-        );
-
-      state.isLoading = false;
-
-      state.isLoggedIn =
-        Boolean(user);
-
-      state.user = user;
-
-      state.error = null;
-    },
-
-    // ===================================================
-    // CHECK AUTH FAILURE
-    // ===================================================
-
-    checkAuthFailure: (state) => {
-      state.isLoading = false;
-
-      state.isLoggedIn = false;
-
-      state.user = null;
-
-      // Auth check can fail for visitors
-      // who simply are not signed in.
-      // Do not show a global login error.
-      state.error = null;
-    },
-
-    // ===================================================
-    // REGISTER REQUEST START
-    // ===================================================
-    //
-    // Does not modify auth.isLoading.
-    // The Register page must stay mounted.
-    // ===================================================
-
-    registerRequestStart: (state) => {
-      state.isRegisterLoading = true;
-
-      state.registerError = null;
-    },
-
-    // ===================================================
-    // REGISTER REQUEST SUCCESS
-    // ===================================================
-    //
-    // Does not automatically authenticate.
-    //
-    // If backend registration creates a valid
-    // authenticated session, the controller
-    // dispatches signUserSuccess(user).
-    //
-    // Otherwise it navigates to Login.
-    // ===================================================
-
-    registerRequestSuccess: (state) => {
-      state.isRegisterLoading = false;
-
-      state.registerError = null;
-    },
-
-    // ===================================================
-    // REGISTER REQUEST FAILURE
-    // ===================================================
-    //
-    // Preserves:
-    // - isLoggedIn
-    // - user
-    // - isLoading
-    //
-    // A registration validation error should
-    // never log out an authenticated user.
-    // ===================================================
-
-    registerRequestFailure: (
-      state,
-      action
-    ) => {
-      state.isRegisterLoading = false;
-
-      state.registerError =
-        getErrorMessage(
-          action.payload,
-          "Ro‘yxatdan o‘tishda xatolik yuz berdi."
-        );
-    },
-
-    // ===================================================
-    // CLEAR REGISTER ERROR
-    // ===================================================
-
-    clearRegisterError: (state) => {
-      state.registerError = null;
-    },
-
-    // ===================================================
-    // LOGOUT
-    // ===================================================
-
-    logoutUser: (state) => {
-      state.user = null;
-
-      state.isLoggedIn = false;
-
-      state.isLoading = false;
-
-      state.error = null;
-
-      state.isRegisterLoading = false;
-
-      state.registerError = null;
-    },
-
-    // ===================================================
-    // CLEAR AUTH ERROR
-    // ===================================================
-
-    clearAuthError: (state) => {
-      state.error = null;
-    },
-  },
 });
+
 
 // =========================================================
 // EXPORT ACTIONS
 // =========================================================
 
 export const {
+
     syncWalletBalance,
 
-  signUserStart,
-  signUserSuccess,
-  signUserFailure,
+    signUserStart,
 
-  // Preserve legacy typo.
-  signUserFailer,
+    signUserSuccess,
 
-  checkAuthStart,
-  checkAuthSuccess,
-  checkAuthFailure,
+    signUserFailure,
 
-  registerRequestStart,
-  registerRequestSuccess,
-  registerRequestFailure,
-  clearRegisterError,
+    signUserFailer,
 
-  logoutUser,
-  clearAuthError,
+    checkAuthStart,
+
+    checkAuthSuccess,
+
+    checkAuthFailure,
+
+    registerRequestStart,
+
+    registerRequestSuccess,
+
+    registerRequestFailure,
+
+    clearRegisterError,
+
+    logoutUser,
+
+    clearAuthError,
+
 } = authSlice.actions;
+
 
 // =========================================================
 // SELECTORS
 // =========================================================
 
-export const selectAuthState = (state) =>
-  state.auth;
+export const selectAuthState = (
+    state
+) => state.auth;
 
-export const selectIsLoggedIn = (state) =>
-  state.auth?.isLoggedIn ?? false;
 
-export const selectAuthUser = (state) =>
-  state.auth?.user ?? null;
+export const selectIsLoggedIn = (
+    state
+) => state.auth?.isLoggedIn ?? false;
 
-export const selectAuthLoading = (state) =>
-  state.auth?.isLoading ?? false;
 
-export const selectRegisterLoading = (state) =>
-  state.auth?.isRegisterLoading ?? false;
+export const selectAuthUser = (
+    state
+) => state.auth?.user ?? null;
 
-export const selectRegisterError = (state) =>
-  state.auth?.registerError ?? null;
+
+export const selectAuthLoading = (
+    state
+) => state.auth?.isLoading ?? false;
+
+
+export const selectRegisterLoading = (
+    state
+) => state.auth?.isRegisterLoading ?? false;
+
+
+export const selectRegisterError = (
+    state
+) => state.auth?.registerError ?? null;
+
 
 // =========================================================
 // DEFAULT EXPORT
