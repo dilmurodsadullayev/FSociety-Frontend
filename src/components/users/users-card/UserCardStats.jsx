@@ -1,9 +1,13 @@
 
+// src/components/users/users-card/UserCardStats.jsx
+
 import React, { memo } from "react";
 
 import {
     Coins,
     Star,
+    Code2,
+    Layers,
 } from "lucide-react";
 
 import {
@@ -14,290 +18,476 @@ import {
 import formatCompactNumber
     from "../../../utils/formatCompactNumber";
 
+
 // =========================================================
-// FSOCIETY — USER CARD STATISTICS
+// FSOCIETY — COMPACT USER CARD STATISTICS
+// =========================================================
 //
-// Preserved:
+// Statistics:
+//
 // - Rating
 // - FCoin balance
-// - Existing backend fields
+// - Problems count
+// - Projects count
 //
-// Improved:
-// - Compact FCoin values
-// - Full FCoin in tooltip
-// - Accessible full amount
-// - Light / Dark Mode
-// - Responsive layout
+// Features:
+//
+// - Four-column compact layout
+// - Compact numeric formatting
+// - Full values in tooltips
+// - Accessible numeric values
+// - Dark / Light Mode
+// - Missing data fallback
+//
+// =========================================================
+
+
+// =========================================================
+// STATISTIC COLORS
+// =========================================================
+
+const STAT_STYLES = {
+
+    rating: {
+
+        icon: `
+            text-amber-500
+            dark:text-amber-400
+        `,
+
+        background: `
+            border-amber-200/70
+            bg-amber-50/60
+
+            dark:border-amber-400/10
+            dark:bg-amber-400/[0.045]
+        `,
+    },
+
+    coins: {
+
+        icon: `
+            text-orange-500
+            dark:text-orange-400
+        `,
+
+        background: `
+            border-orange-200/70
+            bg-orange-50/60
+
+            dark:border-orange-400/10
+            dark:bg-orange-400/[0.045]
+        `,
+    },
+
+    problems: {
+
+        icon: `
+            text-indigo-600
+            dark:text-indigo-400
+        `,
+
+        background: `
+            border-indigo-200/70
+            bg-indigo-50/60
+
+            dark:border-indigo-400/10
+            dark:bg-indigo-400/[0.045]
+        `,
+    },
+
+    projects: {
+
+        icon: `
+            text-cyan-600
+            dark:text-cyan-400
+        `,
+
+        background: `
+            border-cyan-200/70
+            bg-cyan-50/60
+
+            dark:border-cyan-400/10
+            dark:bg-cyan-400/[0.045]
+        `,
+    },
+};
+
+
+// =========================================================
+// NORMALIZE COUNT
+// =========================================================
+//
+// Missing statistics must not be displayed as
+// real zero values.
+//
+// null -> unavailable
+// 0    -> real zero
+//
+// =========================================================
+
+const normalizeCount = (value) => {
+
+    if (
+        value === null ||
+
+        value === undefined ||
+
+        (
+            typeof value !== "number" &&
+
+            typeof value !== "string"
+        ) ||
+
+        (
+            typeof value === "string" &&
+
+            !value.trim()
+        )
+    ) {
+
+        return null;
+    }
+
+    const number = Number(value);
+
+    if (
+        !Number.isSafeInteger(number) ||
+
+        number < 0
+    ) {
+
+        return null;
+    }
+
+    return number;
+};
+
+
+// =========================================================
+// FORMAT COUNT
+// =========================================================
+
+const formatCount = (value) => {
+
+    return value === null
+
+        ? "—"
+
+        : formatCompactNumber(value);
+};
+
+
+const formatFullCount = (value) => {
+
+    return value === null
+
+        ? "Ma’lumot mavjud emas"
+
+        : value.toLocaleString("uz-UZ");
+};
+
+
+// =========================================================
+// REUSABLE STAT ITEM
+// =========================================================
+
+const StatItem = memo(({
+
+    Icon,
+
+    label,
+
+    value,
+
+    fullValue,
+
+    variant,
+
+    filled = false,
+
+}) => {
+
+    const styles = STAT_STYLES[variant];
+
+    return (
+        <div
+
+            title={`${label}: ${fullValue}`}
+
+            className={`
+                flex min-w-0
+                flex-col items-center
+                justify-center
+
+                rounded-lg border
+
+                px-1 py-2
+
+                text-center
+
+                transition-colors
+                duration-200
+
+                motion-reduce:transition-none
+
+                ${styles.background}
+            `}
+        >
+
+            {/* ============================================ */}
+            {/* STAT ICON                                    */}
+            {/* ============================================ */}
+
+            <Icon
+                size={16}
+
+                strokeWidth={1.9}
+
+                fill={
+                    filled
+                        ? "currentColor"
+                        : "none"
+                }
+
+                aria-hidden="true"
+
+                className={`
+                    mb-1 shrink-0
+
+                    ${styles.icon}
+                `}
+            />
+
+
+            {/* ============================================ */}
+            {/* STAT LABEL                                   */}
+            {/* ============================================ */}
+
+            <dt
+                className="
+                    order-3 mt-1
+                    w-full truncate
+
+                    text-[10px]
+                    font-medium
+                    leading-tight
+
+                    text-slate-500
+
+                    dark:text-slate-400
+                "
+            >
+                {label}
+            </dt>
+
+
+            {/* ============================================ */}
+            {/* STAT VALUE                                   */}
+            {/* ============================================ */}
+
+            <dd
+                className="
+                    order-2 w-full truncate
+
+                    text-sm font-black
+                    leading-none
+                    tracking-tight
+                    tabular-nums
+
+                    text-slate-900
+
+                    sm:text-base
+
+                    dark:text-white
+                "
+            >
+                <span aria-hidden="true">
+                    {value}
+                </span>
+
+                <span className="sr-only">
+                    {fullValue}
+                </span>
+            </dd>
+        </div>
+    );
+});
+
+StatItem.displayName = "StatItem";
+
+
+// =========================================================
+// USER CARD STATISTICS
 // =========================================================
 
 const UserCardStats = ({ user }) => {
+
     // =====================================================
     // RATING
     // =====================================================
 
     const rating = getUserRating(user);
 
+
     // =====================================================
     // FCOIN
-    //
-    // Real balance remains unchanged.
-    // Only visual formatting is applied.
     // =====================================================
 
-    const rawCoins = Number(user?.coins ?? 0);
+    const rawCoins = Number(
+        user?.coins ?? 0
+    );
 
-    const safeCoins =
-        Number.isFinite(rawCoins)
-            ? Math.max(0, rawCoins)
-            : 0;
+    const safeCoins = Number.isFinite(rawCoins)
 
-    const compactCoins =
-        formatCompactNumber(safeCoins);
+        ? Math.max(0, rawCoins)
 
-    const fullCoins =
-        getUserCoins(user);
+        : 0;
+
+    const compactCoins = formatCompactNumber(
+        safeCoins
+    );
+
+    const fullCoins = getUserCoins(user);
+
+
+    // =====================================================
+    // PROBLEMS COUNT
+    // =====================================================
+
+    const problemsCount = normalizeCount(
+
+        user?.problems_count
+    );
+
+
+    // =====================================================
+    // PROJECTS COUNT
+    // =====================================================
+
+    const projectsCount = normalizeCount(
+
+        user?.projects_count
+    );
+
+
+    // =====================================================
+    // STATISTIC CONFIGURATION
+    // =====================================================
+
+    const statistics = [
+
+        {
+            key: "rating",
+
+            Icon: Star,
+
+            label: "Reyting",
+
+            value: rating,
+
+            fullValue: String(rating),
+
+            variant: "rating",
+
+            filled: true,
+        },
+
+        {
+            key: "coins",
+
+            Icon: Coins,
+
+            label: "FCoin",
+
+            value: compactCoins,
+
+            fullValue: fullCoins,
+
+            variant: "coins",
+        },
+
+        {
+            key: "problems",
+
+            Icon: Code2,
+
+            label: "Muammo",
+
+            value: formatCount(
+                problemsCount
+            ),
+
+            fullValue: formatFullCount(
+                problemsCount
+            ),
+
+            variant: "problems",
+        },
+
+        {
+            key: "projects",
+
+            Icon: Layers,
+
+            label: "Loyiha",
+
+            value: formatCount(
+                projectsCount
+            ),
+
+            fullValue: formatFullCount(
+                projectsCount
+            ),
+
+            variant: "projects",
+        },
+    ];
+
 
     // =====================================================
     // RENDER
     // =====================================================
 
     return (
-        <div
+        <dl
+            aria-label="Foydalanuvchi statistikasi"
+
             className="
-                mt-5
-                grid
-                grid-cols-2
-                gap-3
+                grid min-w-0
+                grid-cols-4
+
+                gap-1
+                sm:gap-1.5
             "
         >
-            {/* ======================================
-                RATING CARD
-            ====================================== */}
+            {statistics.map(
+                (stat) => (
+                    <StatItem
 
-            <div
-                className="
-                    min-w-0
+                        key={stat.key}
 
-                    rounded-2xl
+                        Icon={stat.Icon}
 
-                    border
-                    border-amber-200
+                        label={stat.label}
 
-                    bg-amber-50/70
+                        value={stat.value}
 
-                    p-3.5
+                        fullValue={stat.fullValue}
 
-                    transition-colors
-                    duration-200
+                        variant={stat.variant}
 
-                    dark:border-amber-400/15
-                    dark:bg-amber-400/[0.055]
-
-                    motion-reduce:transition-none
-                "
-            >
-                {/* HEADER */}
-
-                <div
-                    className="
-                        flex
-                        items-center
-                        justify-between
-                        gap-2
-                    "
-                >
-                    <Star
-                        size={17}
-                        fill="currentColor"
-                        aria-hidden="true"
-                        className="
-                            shrink-0
-                            text-amber-500
-
-                            dark:text-amber-400
-                        "
+                        filled={stat.filled}
                     />
-
-                    <span
-                        className="
-                            font-mono
-                            text-[10px]
-                            font-bold
-                            uppercase
-
-                            text-amber-800
-
-                            dark:text-amber-300
-                        "
-                    >
-                        Rating
-                    </span>
-                </div>
-
-                {/* RATING VALUE */}
-
-                <p
-                    className="
-                        mt-3
-
-                        truncate
-
-                        text-xl
-                        font-black
-                        tabular-nums
-
-                        text-slate-900
-
-                        sm:text-2xl
-
-                        dark:text-white
-                    "
-                >
-                    {rating}
-                </p>
-
-                {/* LABEL */}
-
-                <p
-                    className="
-                        mt-1
-
-                        text-[11px]
-                        leading-5
-
-                        text-slate-600
-
-                        dark:text-slate-400
-                    "
-                >
-                    Umumiy reyting
-                </p>
-            </div>
-
-            {/* ======================================
-                FCOIN CARD
-            ====================================== */}
-
-            <div
-                className="
-                    group/coin
-
-                    relative
-                    min-w-0
-
-                    rounded-2xl
-
-                    border
-                    border-orange-200
-
-                    bg-orange-50/70
-
-                    p-3.5
-
-                    transition-colors
-                    duration-200
-
-                    hover:border-orange-300
-                    hover:bg-orange-50
-
-                    dark:border-orange-400/15
-                    dark:bg-orange-400/[0.055]
-
-                    dark:hover:border-orange-400/30
-                    dark:hover:bg-orange-400/[0.08]
-
-                    motion-reduce:transition-none
-                "
-                title={`To‘liq balans: ${fullCoins} FCoin`}
-            >
-                {/* HEADER */}
-
-                <div
-                    className="
-                        flex
-                        items-center
-                        justify-between
-                        gap-2
-                    "
-                >
-                    <Coins
-                        size={17}
-                        aria-hidden="true"
-                        className="
-                            shrink-0
-
-                            text-orange-600
-
-                            dark:text-orange-400
-                        "
-                    />
-
-                    <span
-                        className="
-                            font-mono
-                            text-[10px]
-                            font-bold
-                            uppercase
-
-                            text-orange-800
-
-                            dark:text-orange-300
-                        "
-                    >
-                        FCoin
-                    </span>
-                </div>
-
-                {/* COMPACT FCOIN VALUE */}
-
-                <p
-                    className="
-                        mt-3
-
-                        min-w-0
-                        truncate
-
-                        text-xl
-                        font-black
-                        tabular-nums
-                        tracking-tight
-
-                        text-slate-900
-
-                        sm:text-2xl
-
-                        dark:text-white
-                    "
-                >
-                    <span aria-hidden="true">
-                        {compactCoins}
-                    </span>
-
-                    {/* Full value for screen readers */}
-                    <span className="sr-only">
-                        {fullCoins} FCoin
-                    </span>
-                </p>
-
-                {/* LABEL */}
-
-                <p
-                    className="
-                        mt-1
-
-                        text-[11px]
-                        leading-5
-
-                        text-slate-600
-
-                        dark:text-slate-400
-                    "
-                >
-                    Platforma coini
-                </p>
-            </div>
-        </div>
+                )
+            )}
+        </dl>
     );
 };
+
+
+// =========================================================
+// EXPORT
+// =========================================================
 
 export default memo(UserCardStats);
