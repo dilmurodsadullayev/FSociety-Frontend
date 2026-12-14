@@ -1,3 +1,4 @@
+
 // src/store/index.js
 
 import {
@@ -20,6 +21,18 @@ import AuthReducer, {
     checkAuthSuccess,
     checkAuthFailure,
 } from "../features/auth/Auth";
+
+
+// =========================================================
+// SESSION SECURITY
+// =========================================================
+
+import sessionReducer
+    from "../features/sessions/sessionSlice";
+
+import {
+    syncSessionLifecycle,
+} from "../features/sessions/sessionLifecycle";
 
 
 // =========================================================
@@ -131,6 +144,26 @@ import {
 //
 // Existing state keys are preserved.
 //
+// Authentication:
+//
+// state.auth
+//
+// Session Security:
+//
+// state.session
+//
+// Session metadata includes:
+//
+// - Authenticated owner ID.
+// - Session generation.
+// - Session identifier.
+// - Idle expiration deadline.
+// - Absolute expiration deadline.
+// - Activity request state.
+// - Session errors.
+//
+// JWT tokens are never stored inside Redux.
+//
 // Events:
 //
 // state.events
@@ -152,6 +185,9 @@ import {
 // Private assignment and submission data is cleared
 // when the authentication session changes.
 //
+// Session generation is preserved across logout,
+// account switching and repeated authentication.
+//
 // =========================================================
 
 
@@ -166,6 +202,20 @@ const appReducer = combineReducers({
     // =====================================================
 
     auth: AuthReducer,
+
+
+    // =====================================================
+    // SESSION SECURITY
+    // =====================================================
+    //
+    // Server-side session metadata.
+    //
+    // JWT access and refresh tokens remain inside
+    // HttpOnly cookies and must never enter Redux.
+    //
+    // =====================================================
+
+    session: sessionReducer,
 
 
     // =====================================================
@@ -347,11 +397,13 @@ const appReducer = combineReducers({
 // =========================================================
 
 const getUserId = (user) => {
+
     if (
         !user ||
         typeof user !== "object" ||
         Array.isArray(user)
     ) {
+
         return null;
     }
 
@@ -365,16 +417,22 @@ const getUserId = (user) => {
         id === undefined ||
         id === ""
     ) {
+
         return null;
     }
 
     return String(id);
 };
 
+
 const getUserFromPayload = (payload) =>
+
     payload?.user ??
+
     payload?.data?.user ??
+
     payload?.data ??
+
     payload;
 
 
@@ -383,14 +441,21 @@ const getUserFromPayload = (payload) =>
 // =========================================================
 
 const AUTH_FAILURE_TYPES = new Set([
+
     logoutUser.type,
+
     signUserFailure.type,
+
     signUserFailer.type,
+
     checkAuthFailure.type,
 ]);
 
+
 const AUTH_SUCCESS_TYPES = new Set([
+
     signUserSuccess.type,
+
     checkAuthSuccess.type,
 ]);
 
@@ -401,15 +466,18 @@ const AUTH_SUCCESS_TYPES = new Set([
 //
 // Private cached data must not leak when:
 //
-// - The user logs out
-// - Authentication fails
-// - A different user logs in
-// - An anonymous session becomes authenticated
+// - The user logs out.
+// - Authentication fails.
+// - A different user logs in.
+// - An anonymous session becomes authenticated.
 //
 // Public events remain available.
 //
 // Existing application reducers continue to
 // handle their own authentication actions.
+//
+// Session lifecycle is synchronized separately
+// after application reducers process the action.
 //
 // =========================================================
 
@@ -417,40 +485,67 @@ const shouldResetPrivateState = (
     state,
     action
 ) => {
+
     if (!state) {
+
         return false;
     }
+
+    // =====================================================
+    // LOGOUT / AUTHENTICATION FAILURE
+    // =====================================================
 
     if (
         AUTH_FAILURE_TYPES.has(action.type)
     ) {
+
         return true;
     }
+
+    // =====================================================
+    // IGNORE UNRELATED APPLICATION ACTIONS
+    // =====================================================
 
     if (
         !AUTH_SUCCESS_TYPES.has(action.type)
     ) {
+
         return false;
     }
+
+    // =====================================================
+    // PREVIOUS AUTHENTICATED OWNER
+    // =====================================================
 
     const previousOwnerId = getUserId(
         state.auth?.user
     );
 
+    // =====================================================
+    // NEXT AUTHENTICATED OWNER
+    // =====================================================
+
     const nextOwnerId = getUserId(
         getUserFromPayload(action.payload)
     );
 
+    // =====================================================
+    // DETECT ACCOUNT CHANGES
+    // =====================================================
+
     return (
+
         previousOwnerId === null ||
+
         nextOwnerId === null ||
+
         previousOwnerId !== nextOwnerId
     );
 };
 
 
 // =========================================================
-// ROOT REDUCER
+// APPLICATION STATE REDUCER
 // =========================================================
 //
 // Only sensitive cached slices are reset here.
@@ -470,12 +565,27 @@ const shouldResetPrivateState = (
 // and review information must not be retained
 // across different authentication sessions.
 //
+// IMPORTANT:
+//
+// Do not reset state.session with undefined.
+//
+// Session generation must remain monotonic so that
+// late responses from previous authentication
+// sessions cannot restore stale session metadata.
+//
+// Session state is managed by syncSessionLifecycle.
+//
 // =========================================================
 
-export const rootReducer = (
+const reduceApplicationState = (
     state,
     action
 ) => {
+
+    // =====================================================
+    // NORMAL APPLICATION REDUCTION
+    // =====================================================
+
     if (
         !state ||
         !shouldResetPrivateState(
@@ -483,13 +593,19 @@ export const rootReducer = (
             action
         )
     ) {
+
         return appReducer(
             state,
             action
         );
     }
 
+    // =====================================================
+    // RESET PRIVATE APPLICATION STATE
+    // =====================================================
+
     return appReducer(
+
         {
             ...state,
 
@@ -545,6 +661,86 @@ export const rootReducer = (
             assignmentMentor: undefined,
 
         },
+
+        action
+    );
+};
+
+
+// =========================================================
+// ROOT REDUCER — SESSION LIFECYCLE INTEGRATION
+// =========================================================
+//
+// Execution order:
+//
+// 1. Process the original application action.
+//
+// 2. Apply existing private state invalidation.
+//
+// 3. Read the final authentication state.
+//
+// 4. Synchronize session ownership and generation.
+//
+// Login:
+//
+// Establish a new session generation.
+//
+// Authentication bootstrap:
+//
+// Bind the current authenticated user.
+//
+// Same-owner checkAuthSuccess:
+//
+// Preserve the existing session metadata.
+//
+// Logout / authentication failure:
+//
+// Invalidate session metadata and increment generation.
+//
+// Account switching:
+//
+// Bind the new owner and reject stale responses.
+//
+// IMPORTANT:
+//
+// This reducer does not perform HTTP requests,
+// write browser storage or start timers.
+//
+// =========================================================
+
+export const rootReducer = (
+    state,
+    action
+) => {
+
+    // =====================================================
+    // 1. REDUCE APPLICATION STATE
+    // =====================================================
+
+    const nextState = reduceApplicationState(
+
+        state,
+
+        action
+    );
+
+    // =====================================================
+    // 2. SYNCHRONIZE AUTHENTICATION SESSION
+    // =====================================================
+    //
+    // Must execute after application reducers.
+    //
+    // nextState.auth contains the final authentication
+    // result for the current action.
+    //
+    // Existing Redux keys remain unchanged.
+    //
+    // =====================================================
+
+    return syncSessionLifecycle(
+
+        nextState,
+
         action
     );
 };
@@ -563,6 +759,9 @@ export const rootReducer = (
 // GET the authoritative gift status.
 //
 // NEVER retry the claim POST automatically.
+//
+// Gift synchronization must not extend session
+// activity automatically.
 //
 // =========================================================
 
@@ -585,7 +784,9 @@ let accountReadVersion = 0;
     eventsListenerMiddleware.startListening({
 
         matcher: isAnyOf(
+
             gift.claim.fulfilled,
+
             gift.claim.rejected
         ),
 
@@ -593,43 +794,78 @@ let accountReadVersion = 0;
             action,
             listenerApi
         ) => {
+
             if (action.meta.condition) {
+
                 return;
             }
 
+            // =============================================
+            // GET EVENT SLUG
+            // =============================================
+
             const slug =
                 typeof action.meta.arg === "string"
+
                     ? action.meta.arg
+
                     : action.meta.arg?.slug;
 
+            // =============================================
+            // READ PREVIOUS GIFT STATE
+            // =============================================
+
             const before = gift.select(
+
                 listenerApi.getOriginalState()
             );
 
+            // =============================================
+            // VERIFY CLAIM REQUEST
+            // =============================================
+            //
             // Ignore late POST responses from a previous
             // login, including A -> B -> A.
+            //
+            // =============================================
 
             if (
                 !slug ||
+
                 before.pendingClaimIds[slug] !==
                     action.meta.requestId ||
+
                 !gift.sessionReady(
                     listenerApi.getState()
                 )
             ) {
+
                 return;
             }
 
+            // =============================================
+            // FETCH AUTHORITATIVE GIFT STATUS
+            // =============================================
+
             listenerApi.dispatch(
+
                 gift.fetchStatus(slug)
             );
 
+            // =============================================
+            // REFRESH GIFT HISTORY
+            // =============================================
+
             listenerApi.dispatch(
+
                 gift.fetchHistory({
+
                     slug,
 
                     params: {
+
                         page: 1,
+
                         page_size: 5,
                     },
                 })
@@ -645,7 +881,9 @@ let accountReadVersion = 0;
     eventsListenerMiddleware.startListening({
 
         matcher: isAnyOf(
+
             gift.claim.fulfilled,
+
             gift.fetchStatus.fulfilled
         ),
 
@@ -653,35 +891,66 @@ let accountReadVersion = 0;
             action,
             listenerApi
         ) => {
+
+            // =============================================
+            // READ REQUEST CONTEXT
+            // =============================================
+
             const {
+
                 slug,
+
                 ownerId,
+
                 sessionVersion,
+
             } = action.payload;
 
+            // =============================================
+            // READ PREVIOUS GIFT STATE
+            // =============================================
+
             const before = gift.select(
+
                 listenerApi.getOriginalState()
             );
+
+            // =============================================
+            // DETECT CLAIM RESPONSE
+            // =============================================
 
             const wasClaim =
                 gift.claim.fulfilled.match(
                     action
                 );
 
+            // =============================================
+            // GET PENDING REQUEST IDENTIFIERS
+            // =============================================
+
             const pendingIds = wasClaim
+
                 ? before.pendingClaimIds
+
                 : before.pendingStatusIds;
+
+            // =============================================
+            // REJECT STALE OR UNRELATED RESPONSES
+            // =============================================
 
             if (
                 pendingIds[slug] !==
                     action.meta.requestId ||
+
                 (
                     !wasClaim &&
+
                     !gift.claimed(
                         action.payload.status
                     )
                 )
             ) {
+
                 return;
             }
 
@@ -691,6 +960,7 @@ let accountReadVersion = 0;
             // =============================================
 
             const current = () => {
+
                 const state =
                     listenerApi.getState();
 
@@ -698,15 +968,32 @@ let accountReadVersion = 0;
                     gift.select(state);
 
                 return (
+
                     gift.sessionReady(state) &&
+
                     cache.ownerId === ownerId &&
+
                     cache.sessionVersion === sessionVersion
                 );
             };
 
+            // =============================================
+            // INITIAL SESSION CHECK
+            // =============================================
+
             if (!current()) {
+
                 return;
             }
+
+            // =============================================
+            // ACCOUNT READ VERSION
+            // =============================================
+            //
+            // Prevent an older balance synchronization
+            // response from overwriting a newer response.
+            //
+            // =============================================
 
             const version =
                 ++accountReadVersion;
@@ -720,20 +1007,37 @@ let accountReadVersion = 0;
                 const response =
                     await AuthService.getUser();
 
+                // =========================================
+                // VERIFY CURRENT REQUEST
+                // =========================================
+
                 if (
                     !current() ||
+
                     version !== accountReadVersion
                 ) {
+
                     return;
                 }
 
+                // =========================================
+                // EXTRACT USER DATA
+                // =========================================
+
                 const user =
+
                     response?.user ??
+
                     response;
+
+                // =========================================
+                // VERIFY ACCOUNT OWNERSHIP
+                // =========================================
 
                 if (
                     getUserId(user) !== ownerId
                 ) {
+
                     throw new Error(
                         "ACCOUNT_CHANGED"
                     );
@@ -743,8 +1047,19 @@ let accountReadVersion = 0;
                 // =========================================
                 // UPDATE AUTHENTICATED USER
                 // =========================================
+                //
+                // checkAuthSuccess updates user metadata.
+                //
+                // Session lifecycle integration preserves
+                // the current session generation when the
+                // authenticated owner remains unchanged.
+                //
+                // No session activity request is sent.
+                //
+                // =========================================
 
                 listenerApi.dispatch(
+
                     checkAuthSuccess(user)
                 );
 
@@ -755,16 +1070,29 @@ let accountReadVersion = 0;
 
                 if (
                     Number.isSafeInteger(user.coins) &&
+
                     user.coins >= 0
                 ) {
+
+                    // =====================================
+                    // UPDATE COIN REDUX STATE
+                    // =====================================
+
                     listenerApi.dispatch(
+
                         setCoinBalance(
                             user.coins
                         )
                     );
 
+                    // =====================================
+                    // UPDATE PROFILE COIN BALANCE
+                    // =====================================
+
                     listenerApi.dispatch(
+
                         syncProfileCoins({
+
                             username: user.username,
 
                             coins: user.coins,
@@ -778,7 +1106,9 @@ let accountReadVersion = 0;
                 // =========================================
 
                 listenerApi.dispatch(
+
                     gift.actions.setAccountSyncError({
+
                         sessionVersion,
 
                         failed: false,
@@ -786,12 +1116,21 @@ let accountReadVersion = 0;
                 );
 
             } catch {
+
+                // =========================================
+                // HANDLE CURRENT SESSION SYNC FAILURE
+                // =========================================
+
                 if (
                     current() &&
+
                     version === accountReadVersion
                 ) {
+
                     listenerApi.dispatch(
+
                         gift.actions.setAccountSyncError({
+
                             sessionVersion,
 
                             failed: true,
@@ -807,24 +1146,57 @@ let accountReadVersion = 0;
 // =========================================================
 // CONFIGURE REDUX STORE
 // =========================================================
+//
+// Existing middleware is preserved.
+//
+// Session lifecycle synchronization is handled
+// inside rootReducer.
+//
+// No additional middleware is required here.
+//
+// =========================================================
 
 export const store = configureStore({
 
+    // =====================================================
+    // ROOT REDUCER
+    // =====================================================
+
     reducer: rootReducer,
+
+
+    // =====================================================
+    // APPLICATION MIDDLEWARE
+    // =====================================================
 
     middleware: (
         getDefaultMiddleware
     ) =>
+
         getDefaultMiddleware().concat(
 
-            // Existing realtime notification middleware.
+            // =============================================
+            // REALTIME NOTIFICATION MIDDLEWARE
+            // =============================================
 
             notificationMiddleware,
 
-            // Existing gift synchronization middleware.
+
+            // =============================================
+            // DAILY / SEASONAL GIFT SYNCHRONIZATION
+            // =============================================
 
             eventsListenerMiddleware.middleware
         ),
+
+
+    // =====================================================
+    // REDUX DEVTOOLS
+    // =====================================================
+    //
+    // Enable Redux DevTools only outside production.
+    //
+    // =====================================================
 
     devTools:
         process.env.NODE_ENV !== "production",

@@ -91,6 +91,23 @@ import DailyLoginCoinController
 
 
 // =========================================================
+// SESSION SECURITY
+// =========================================================
+//
+// Silent server-side session lifecycle integration.
+//
+// No alert.
+// No modal.
+// No countdown.
+// No login history UI.
+//
+// =========================================================
+
+import SessionActivityController
+    from "./components/sessions/SessionActivityController";
+
+
+// =========================================================
 // ASSIGNMENTS — STUDENT CODE LAB
 // =========================================================
 
@@ -529,6 +546,19 @@ function AppContent() {
     //
     // Invalidates pending authentication requests.
     //
+    // The existing auth:logout event is used by:
+    //
+    // - Axios refresh failure handling.
+    // - Cross-tab authentication changes.
+    // - Silent Session Activity Controller.
+    //
+    // Redux authentication and session lifecycle
+    // are cleared together by logoutUser().
+    //
+    // PrivateRoute handles login navigation.
+    //
+    // No additional session alert or modal.
+    //
     // =====================================================
 
     useEffect(() => {
@@ -560,6 +590,18 @@ function AppContent() {
 
     // =====================================================
     // INITIAL AUTHENTICATION CHECK
+    // =====================================================
+    //
+    // Restore authentication using HttpOnly cookies.
+    //
+    // Axios handles access token refresh when needed.
+    //
+    // Redux session lifecycle binds the authenticated
+    // owner after signUserSuccess().
+    //
+    // SessionActivityController subsequently reads
+    // authoritative server-side session metadata.
+    //
     // =====================================================
 
     useEffect(() => {
@@ -1124,6 +1166,41 @@ const AppInner = () => {
                     ===================================== */}
 
                     <AppContent />
+
+
+                    {/* =====================================
+                        SILENT SESSION SECURITY
+                    =====================================
+
+                        Mounted once at application level.
+
+                        Waits for authenticated Redux state.
+
+                        Fetches server session metadata.
+
+                        Registers explicit user activity
+                        according to backend policy.
+
+                        Background requests, refresh,
+                        notification polling and daily
+                        F Coin requests do not extend
+                        session activity.
+
+                        Verifies expiration with backend.
+
+                        Uses existing auth:logout event
+                        when the session is invalid.
+
+                        Renders no visible UI.
+
+                        No alert.
+                        No modal.
+                        No countdown.
+                        No login history.
+
+                    ===================================== */}
+
+                    <SessionActivityController />
 
 
                     {/* =====================================

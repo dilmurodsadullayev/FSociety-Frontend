@@ -1,22 +1,27 @@
+
 // src/middleware/notificationMiddleware.js
 
 import {
     wsConnected,
     wsDisconnected,
-
     setNotifications,
     addNotification,
-
     setLoading,
     clearNotifications,
-
     markNotificationAsReadLocally,
     markAllNotificationsAsReadLocally,
 } from "../features/notificationSlice";
 
 import {
+    API_URL,
     WS_URL,
 } from "../services/config";
+
+import SessionService, {
+    normalizeSessionUserId,
+    normalizeSessionError,
+} from "../services/sessions/sessionService";
+
 
 // =========================================================
 // ACTION TYPES
@@ -33,6 +38,7 @@ const MARK_ONE =
 
 const MARK_ALL =
     "notifications/markAllNotificationsAsRead";
+
 
 // =========================================================
 // ACTION CREATORS
@@ -52,9 +58,7 @@ export const disconnectWebSocket = (
     },
 });
 
-export const markNotificationAsRead = (
-    id
-) => ({
+export const markNotificationAsRead = (id) => ({
     type: MARK_ONE,
 
     payload: {
@@ -66,24 +70,104 @@ export const markAllNotificationsAsRead = () => ({
     type: MARK_ALL,
 });
 
+
 // =========================================================
-// CONSTANTS AND HELPERS
+// WEBSOCKET CONFIGURATION
 // =========================================================
 
 const MAX_RECONNECT_ATTEMPTS = 8;
+
+const INITIAL_RECONNECT_DELAY = 2000;
+
+const MAX_RECONNECT_DELAY = 30000;
+
+const CONNECTION_TIMEOUT = 15000;
+
+const STABLE_CONNECTION_DURATION = 30000;
+
+
+// =========================================================
+// TERMINAL SESSION STATES
+// =========================================================
+
+const TERMINAL_SESSION_PHASES = new Set([
+    "unauthorized",
+    "session_changed",
+]);
+
+const TERMINAL_SESSION_CODES = new Set([
+    "session_invalid",
+    "session_revoked",
+    "session_expired",
+    "session_idle_expired",
+    "session_user_inactive",
+    "session_token_invalid",
+    "session_refresh_mismatch",
+    "refresh_token_missing",
+]);
+
+
+// =========================================================
+// WEBSOCKET CLOSE CODES
+// =========================================================
+
+const WS_NORMAL_CLOSE = 1000;
+
+const WS_MANUAL_CLOSE = 4000;
+
+const WS_AUTHENTICATION_FAILED = 4003;
+
+const WS_ABNORMAL_CLOSE = 1006;
+
+
+// =========================================================
+// COMMON HELPERS
+// =========================================================
 
 const idFrom = (value) =>
     value?.id ??
     value?.notification_id ??
     value?.pk;
 
+const isBrowserOnline = () =>
+    typeof navigator === "undefined" ||
+    navigator.onLine !== false;
+
+
 // =========================================================
 // WEBSOCKET URL
 // =========================================================
+//
+// Explicit WS_URL has priority.
+//
+// Otherwise use the configured backend API origin.
+//
+// Avoid localhost / 127.0.0.1 cookie mismatches.
+//
+// =========================================================
 
 const getWebSocketUrl = () => {
+
     if (WS_URL) {
         return WS_URL;
+    }
+
+    if (
+        typeof API_URL === "string" &&
+        /^https?:\/\//i.test(API_URL)
+    ) {
+
+        const backendUrl = new URL(API_URL);
+
+        const protocol =
+            backendUrl.protocol === "https:"
+                ? "wss:"
+                : "ws:";
+
+        return (
+            `${protocol}//${backendUrl.host}` +
+            "/ws/notifications/"
+        );
     }
 
     const protocol =
@@ -99,7 +183,9 @@ const getWebSocketUrl = () => {
     );
 
     const host = local
-        ? "localhost:8000"
+
+        ? `${window.location.hostname}:8000`
+
         : window.location.host;
 
     return (
@@ -107,34 +193,61 @@ const getWebSocketUrl = () => {
     );
 };
 
+
 // =========================================================
 // SAFE JSON PARSER
 // =========================================================
 
 const safeJsonParse = (raw) => {
+
     try {
-        return JSON.parse(raw);
-    } catch (error) {
+
+        const value = JSON.parse(raw);
+
+        if (
+            !value ||
+            typeof value !== "object" ||
+            Array.isArray(value)
+        ) {
+
+            return null;
+        }
+
+        return value;
+
+    } catch {
+
         console.warn(
-            "Notification WebSocket: invalid JSON",
-            error
+            "Notification WebSocket: invalid JSON."
         );
 
         return null;
     }
 };
 
+
 // =========================================================
 // NORMALIZE NOTIFICATION
+// =========================================================
 //
-// Preserve all backend fields.
+// Preserve existing backend payload fields.
+//
+// Supports:
+//
+// - notification_data
+// - notification
+// - data
+// - legacy flat notifications
+//
 // =========================================================
 
 const normalizeNotification = (payload) => {
+
     if (
         !payload ||
         typeof payload !== "object"
     ) {
+
         return null;
     }
 
@@ -149,13 +262,16 @@ const normalizeNotification = (payload) => {
         typeof raw !== "object" ||
         !idFrom(raw)
     ) {
+
         return null;
     }
 
     return {
+
         ...raw,
 
-        id: idFrom(raw),
+        id:
+            idFrom(raw),
 
         sender:
             raw.sender ?? null,
@@ -187,7 +303,9 @@ const normalizeNotification = (payload) => {
     };
 };
 
+
 const normalizeNotifications = (values) => {
+
     return (
         Array.isArray(values)
             ? values
@@ -197,142 +315,495 @@ const normalizeNotifications = (values) => {
         .filter(Boolean);
 };
 
+
+// =========================================================
+// AUTHENTICATION CONTEXT
+// =========================================================
+//
+// WebSocket connections belong to a specific
+// authenticated user and session generation.
+//
+// A successful login creates a new generation,
+// even when the same user logs in again.
+//
+// =========================================================
+
+const getAuthContext = (state) => {
+
+    if (
+        state.auth?.isLoggedIn !== true
+    ) {
+
+        return null;
+    }
+
+    const userId = normalizeSessionUserId(
+        state.auth?.user?.id
+    );
+
+    const sessionState = state.session;
+
+    if (
+        !userId ||
+        !sessionState ||
+        sessionState.ownerId !== userId ||
+        !Number.isSafeInteger(
+            sessionState.generation
+        ) ||
+        TERMINAL_SESSION_PHASES.has(
+            sessionState.phase
+        )
+    ) {
+
+        return null;
+    }
+
+    return {
+
+        userId,
+
+        generation:
+            sessionState.generation,
+    };
+};
+
+
+const isSameContext = (first, second) => {
+
+    if (!first || !second) {
+        return first === second;
+    }
+
+    return (
+
+        first.userId === second.userId &&
+
+        first.generation === second.generation
+    );
+};
+
+
 // =========================================================
 // NOTIFICATION MIDDLEWARE
 // =========================================================
 
 const notificationMiddleware = (store) => {
+
+    // =====================================================
+    // CONNECTION STATE
+    // =====================================================
+
     let websocket = null;
 
     let reconnectTimer = null;
 
+    let connectionTimer = null;
+
     let reconnectAttempts = 0;
 
-    let manuallyClosed = false;
+    let preflightRequest = null;
+
+    let connectionEnabled = false;
+
+    let connectionContext = null;
+
+    let boundSessionId = null;
+
+    let connectionGeneration = 0;
+
+    let onlineListenerAttached = false;
+
 
     // =====================================================
-    // AUTH STATUS
+    // READ CURRENT CONTEXT
     // =====================================================
 
-    const isLoggedIn = () => {
-        return Boolean(
-            store.getState().auth?.isLoggedIn
+    const getCurrentContext = () => {
+
+        return getAuthContext(
+            store.getState()
         );
     };
+
+
+    const getCurrentSessionId = () => {
+
+        return (
+            store.getState().session
+                ?.session?.sessionId ?? null
+        );
+    };
+
+
+    // =====================================================
+    // CHECK CURRENT CONNECTION GENERATION
+    // =====================================================
+
+    const isCurrentGeneration = (
+        generation,
+        context
+    ) => {
+
+        if (
+            !connectionEnabled ||
+            generation !== connectionGeneration ||
+            !isSameContext(
+                connectionContext,
+                context
+            ) ||
+            !isSameContext(
+                getCurrentContext(),
+                context
+            )
+        ) {
+
+            return false;
+        }
+
+        const currentSessionId =
+            getCurrentSessionId();
+
+        if (
+            boundSessionId &&
+            currentSessionId &&
+            boundSessionId !== currentSessionId
+        ) {
+
+            return false;
+        }
+
+        return true;
+    };
+
 
     // =====================================================
     // SOCKET STATUS
     // =====================================================
 
     const isOpen = (socket) => {
+
         return (
+
+            typeof WebSocket !== "undefined" &&
+
             socket?.readyState === WebSocket.OPEN
         );
     };
 
+
     const isConnecting = (socket) => {
+
         return (
+
+            typeof WebSocket !== "undefined" &&
+
             socket?.readyState ===
-            WebSocket.CONNECTING
+                WebSocket.CONNECTING
         );
     };
 
+
     // =====================================================
-    // CANCEL RECONNECT
+    // CANCEL RECONNECT TIMER
     // =====================================================
 
     const cancelReconnect = () => {
+
         if (reconnectTimer !== null) {
-            clearTimeout(reconnectTimer);
+
+            clearTimeout(
+                reconnectTimer
+            );
 
             reconnectTimer = null;
         }
     };
 
+
     // =====================================================
-    // CLOSE CURRENT SOCKET
+    // CANCEL CONNECTION TIMEOUT
+    // =====================================================
+
+    const cancelConnectionTimeout = () => {
+
+        if (connectionTimer !== null) {
+
+            clearTimeout(
+                connectionTimer
+            );
+
+            connectionTimer = null;
+        }
+    };
+
+
+    // =====================================================
+    // CANCEL SESSION PREFLIGHT
+    // =====================================================
+
+    const cancelPreflight = () => {
+
+        const request = preflightRequest;
+
+        preflightRequest = null;
+
+        if (request) {
+
+            request.controller.abort();
+        }
+    };
+
+
+    // =====================================================
+    // DETACH SOCKET CALLBACKS
+    // =====================================================
+
+    const detachSocket = (socket) => {
+
+        if (!socket) {
+            return;
+        }
+
+        socket.onopen = null;
+
+        socket.onmessage = null;
+
+        socket.onerror = null;
+
+        socket.onclose = null;
+    };
+
+
+    // =====================================================
+    // CLOSE SOCKET TRANSPORT
+    // =====================================================
+
+    const closeSocketTransport = (
+        socket,
+        reason = "Client disconnected."
+    ) => {
+
+        if (!socket) {
+            return;
+        }
+
+        detachSocket(socket);
+
+        if (
+            isOpen(socket) ||
+            isConnecting(socket)
+        ) {
+
+            try {
+
+                socket.close(
+                    WS_NORMAL_CLOSE,
+                    reason
+                );
+
+            } catch {
+
+                // Browser may already be closing
+                // the WebSocket connection.
+            }
+        }
+    };
+
+
+    // =====================================================
+    // REMOVE ONLINE LISTENER
+    // =====================================================
+
+    const removeOnlineListener = () => {
+
+        if (
+            !onlineListenerAttached ||
+            typeof window === "undefined"
+        ) {
+
+            return;
+        }
+
+        window.removeEventListener(
+            "online",
+            handleOnline
+        );
+
+        onlineListenerAttached = false;
+    };
+
+
+    // =====================================================
+    // ATTACH ONLINE LISTENER
+    // =====================================================
+
+    const attachOnlineListener = () => {
+
+        if (
+            onlineListenerAttached ||
+            typeof window === "undefined"
+        ) {
+
+            return;
+        }
+
+        window.addEventListener(
+            "online",
+            handleOnline
+        );
+
+        onlineListenerAttached = true;
+    };
+
+
+    // =====================================================
+    // STOP CONNECTION LIFECYCLE
+    // =====================================================
     //
-    // Prevent stale socket callbacks.
+    // Invalidate all pending asynchronous operations
+    // before closing the transport.
+    //
+    // Old account callbacks must not update Redux.
+    //
     // =====================================================
 
     const closeCurrentSocket = (
-        shouldClear = false
+        shouldClear = false,
+        errorMessage = null
     ) => {
-        manuallyClosed = true;
 
-        cancelReconnect();
+        connectionEnabled = false;
 
-        const oldSocket = websocket;
+        connectionGeneration += 1;
 
-        // Invalidate callbacks BEFORE closing.
-        websocket = null;
+        connectionContext = null;
+
+        boundSessionId = null;
 
         reconnectAttempts = 0;
 
-        if (
-            oldSocket &&
-            [
-                WebSocket.OPEN,
-                WebSocket.CONNECTING,
-            ].includes(oldSocket.readyState)
-        ) {
-            try {
-                oldSocket.close(
-                    1000,
-                    "Client manually disconnected."
-                );
-            } catch (_) {
-                // Browser might have closed it.
-            }
-        }
+        cancelReconnect();
+
+        cancelConnectionTimeout();
+
+        cancelPreflight();
+
+        removeOnlineListener();
+
+        const oldSocket = websocket;
+
+        websocket = null;
+
+        closeSocketTransport(
+            oldSocket
+        );
 
         if (shouldClear) {
+
             store.dispatch(
                 clearNotifications()
             );
         }
 
         store.dispatch(
-            wsDisconnected(null)
+            wsDisconnected(
+                errorMessage
+            )
         );
     };
+
+
+    // =====================================================
+    // FORCE LOCAL SESSION CLEANUP
+    // =====================================================
+    //
+    // Only used when the server confirms an invalid
+    // session or the authenticated identity changes.
+    //
+    // A raw WebSocket close code is not enough.
+    //
+    // Existing App.js handles auth:logout.
+    //
+    // =====================================================
+
+    const notifyInvalidSession = (
+        generation,
+        context
+    ) => {
+
+        if (
+            !isCurrentGeneration(
+                generation,
+                context
+            )
+        ) {
+
+            return;
+        }
+
+        closeCurrentSocket(true);
+
+        if (typeof window !== "undefined") {
+
+            window.dispatchEvent(
+                new Event("auth:logout")
+            );
+        }
+    };
+
 
     // =====================================================
     // SEND WEBSOCKET MESSAGE
     // =====================================================
 
     const send = (message) => {
-        if (!isOpen(websocket)) {
+
+        if (
+            !isCurrentGeneration(
+                connectionGeneration,
+                connectionContext
+            ) ||
+            !isOpen(websocket)
+        ) {
+
             return false;
         }
 
         try {
+
             websocket.send(
                 JSON.stringify(message)
             );
 
             return true;
-        } catch (error) {
+
+        } catch {
+
             console.warn(
-                "Notification WebSocket send failed",
-                error
+                "Notification WebSocket send failed."
             );
 
             return false;
         }
     };
 
+
     // =====================================================
     // REQUEST NOTIFICATION LIST
+    // =====================================================
     //
-    // Used for synchronization after failed actions.
+    // Used to restore server truth after failed
+    // optimistic notification actions.
     //
-    // Django already sends initial_notifications
-    // when the socket connects.
+    // The backend sends initial_notifications
+    // automatically on successful connection.
+    //
     // =====================================================
 
     const requestList = () => {
+
         return send({
+
             command:
                 "fetch_unread_notifications",
 
@@ -341,17 +812,37 @@ const notificationMiddleware = (store) => {
         });
     };
 
+
     // =====================================================
     // SCHEDULE RECONNECT
     // =====================================================
+    //
+    // Exponential backoff:
+    //
+    // 2s, 4s, 8s, 16s, 30s, 30s, 30s, 30s.
+    //
+    // Reconnect always performs session preflight
+    // before opening another WebSocket.
+    //
+    // =====================================================
 
     const scheduleReconnect = () => {
-        cancelReconnect();
 
         if (
-            manuallyClosed ||
-            !isLoggedIn()
+            !isCurrentGeneration(
+                connectionGeneration,
+                connectionContext
+            )
         ) {
+
+            return;
+        }
+
+        if (
+            reconnectTimer !== null ||
+            !isBrowserOnline()
+        ) {
+
             return;
         }
 
@@ -359,36 +850,107 @@ const notificationMiddleware = (store) => {
             reconnectAttempts >=
             MAX_RECONNECT_ATTEMPTS
         ) {
+
+            store.dispatch(
+                wsDisconnected(
+                    "WebSocket qayta ulanish limiti tugadi."
+                )
+            );
+
             return;
         }
 
-        reconnectAttempts += 1;
+        const generation =
+            connectionGeneration;
+
+        const context =
+            connectionContext;
 
         const delay = Math.min(
-            reconnectAttempts * 3000,
-            15000
+
+            INITIAL_RECONNECT_DELAY *
+                (2 ** reconnectAttempts),
+
+            MAX_RECONNECT_DELAY
         );
+
+        reconnectAttempts += 1;
 
         reconnectTimer = setTimeout(
             () => {
+
                 reconnectTimer = null;
 
-                connectInternal();
+                if (
+                    !isCurrentGeneration(
+                        generation,
+                        context
+                    )
+                ) {
+
+                    return;
+                }
+
+                void connectInternal();
+
             },
             delay
         );
     };
+
+
+    // =====================================================
+    // NETWORK RECOVERY
+    // =====================================================
+    //
+    // When the browser returns online, allow a new
+    // bounded reconnect sequence.
+    //
+    // No automatic reconnect after logout.
+    //
+    // =====================================================
+
+    function handleOnline() {
+
+        if (
+            !isCurrentGeneration(
+                connectionGeneration,
+                connectionContext
+            )
+        ) {
+
+            return;
+        }
+
+        if (
+            isOpen(websocket) ||
+            isConnecting(websocket) ||
+            preflightRequest
+        ) {
+
+            return;
+        }
+
+        cancelReconnect();
+
+        reconnectAttempts = 0;
+
+        void connectInternal();
+    }
+
 
     // =====================================================
     // HANDLE INCOMING MESSAGE
     // =====================================================
 
     const handleMessage = (message) => {
+
         const kind = message?.type;
 
         const command = message?.command;
 
         const action = message?.action;
+
 
         // =================================================
         // INITIAL NOTIFICATIONS
@@ -399,6 +961,7 @@ const notificationMiddleware = (store) => {
             kind === "unread_notifications" ||
             command === "unread_notifications"
         ) {
+
             store.dispatch(
                 setNotifications(
                     normalizeNotifications(
@@ -410,25 +973,27 @@ const notificationMiddleware = (store) => {
             return;
         }
 
+
         // =================================================
         // READ STATUS UPDATE
-        //
-        // Django broadcasts these events to all
-        // connected sessions of the same user.
         // =================================================
 
         if (kind === "read_status_update") {
+
             if (
                 message.mark_all &&
                 message.is_read
             ) {
+
                 store.dispatch(
                     markAllNotificationsAsReadLocally()
                 );
+
             } else if (
                 message.is_read &&
                 message.notification_id != null
             ) {
+
                 store.dispatch(
                     markNotificationAsReadLocally(
                         message.notification_id
@@ -439,32 +1004,44 @@ const notificationMiddleware = (store) => {
             return;
         }
 
+
         // =================================================
         // MARK ONE — SERVER RESPONSE
         // =================================================
 
         if (
             kind === "notification_marked_as_read" ||
+
             kind === "mark_as_read_success" ||
+
             command === "mark_as_read_success" ||
+
             action === "mark_as_read_response" ||
+
             (
                 command === "mark_as_read" &&
                 message.status === "success"
             )
         ) {
+
             if (message.success === false) {
-                // Restore server truth when
-                // optimistic marking failed.
+
                 requestList();
+
             } else {
+
                 const id =
+
                     message.notification_id ??
+
                     message.id ??
+
                     message.notification?.id ??
+
                     message.data?.id;
 
                 if (id != null) {
+
                     store.dispatch(
                         markNotificationAsReadLocally(
                             id
@@ -476,6 +1053,7 @@ const notificationMiddleware = (store) => {
             return;
         }
 
+
         // =================================================
         // MARK ALL — SERVER RESPONSE
         // =================================================
@@ -483,17 +1061,28 @@ const notificationMiddleware = (store) => {
         if (
             kind ===
                 "all_notifications_marked_as_read" ||
-            kind === "mark_all_as_read_success" ||
-            command === "mark_all_as_read_success" ||
-            action === "mark_all_as_read_response" ||
+
+            kind ===
+                "mark_all_as_read_success" ||
+
+            command ===
+                "mark_all_as_read_success" ||
+
+            action ===
+                "mark_all_as_read_response" ||
+
             (
                 command === "mark_all_as_read" &&
                 message.status === "success"
             )
         ) {
+
             if (message.success === false) {
+
                 requestList();
+
             } else {
+
                 store.dispatch(
                     markAllNotificationsAsReadLocally()
                 );
@@ -502,26 +1091,36 @@ const notificationMiddleware = (store) => {
             return;
         }
 
+
         // =================================================
         // NEW REAL-TIME NOTIFICATION
         // =================================================
 
         if (
             kind === "new_notification" ||
+
             message.notification_data ||
+
             message.notification
         ) {
+
             const normalized =
-                normalizeNotification(message);
+                normalizeNotification(
+                    message
+                );
 
             if (normalized) {
+
                 store.dispatch(
-                    addNotification(normalized)
+                    addNotification(
+                        normalized
+                    )
                 );
             }
 
             return;
         }
+
 
         // =================================================
         // LEGACY FLAT NOTIFICATION
@@ -531,23 +1130,193 @@ const notificationMiddleware = (store) => {
             message.content_type &&
             idFrom(message)
         ) {
+
             const normalized =
-                normalizeNotification(message);
+                normalizeNotification(
+                    message
+                );
 
             if (normalized) {
+
                 store.dispatch(
-                    addNotification(normalized)
+                    addNotification(
+                        normalized
+                    )
                 );
             }
         }
     };
 
+
     // =====================================================
-    // CONNECT INTERNAL
+    // HANDLE SESSION PREFLIGHT FAILURE
     // =====================================================
 
-    function connectInternal() {
-        if (!isLoggedIn()) {
+    const handlePreflightError = (
+        error,
+        generation,
+        context
+    ) => {
+
+        if (
+            !isCurrentGeneration(
+                generation,
+                context
+            )
+        ) {
+
+            return;
+        }
+
+        const normalized =
+            normalizeSessionError(
+                error
+            );
+
+
+        // =================================================
+        // CANCELLED REQUEST
+        // =================================================
+
+        if (
+            normalized.kind === "cancelled"
+        ) {
+
+            store.dispatch(
+                wsDisconnected(null)
+            );
+
+            return;
+        }
+
+
+        // =================================================
+        // SESSION IDENTITY CHANGED
+        // =================================================
+
+        if (
+            normalized.kind === "session_changed" ||
+
+            normalized.code === "session_changed"
+        ) {
+
+            notifyInvalidSession(
+                generation,
+                context
+            );
+
+            return;
+        }
+
+
+        // =================================================
+        // CONFIRMED INVALID SERVER SESSION
+        // =================================================
+
+        if (
+            normalized.status === 401 &&
+
+            TERMINAL_SESSION_CODES.has(
+                normalized.code
+            )
+        ) {
+
+            notifyInvalidSession(
+                generation,
+                context
+            );
+
+            return;
+        }
+
+
+        // =================================================
+        // UNCONFIRMED AUTHENTICATION FAILURE
+        // =================================================
+        //
+        // Stop opening WebSockets, but do not
+        // force logout based on an ambiguous error.
+        //
+        // Axios and SessionActivityController remain
+        // responsible for authentication state.
+        //
+        // =================================================
+
+        if (
+            normalized.status === 401 ||
+
+            normalized.status === 403 ||
+
+            normalized.kind === "unauthorized" ||
+
+            normalized.kind === "forbidden"
+        ) {
+
+            closeCurrentSocket(
+
+                false,
+
+                "WebSocket sessiyasini tasdiqlab bo‘lmadi."
+            );
+
+            return;
+        }
+
+
+        // =================================================
+        // TEMPORARY NETWORK OR SERVER FAILURE
+        // =================================================
+
+        store.dispatch(
+            wsDisconnected(
+                normalized.message ||
+
+                "WebSocket sessiyasini tekshirishda xatolik."
+            )
+        );
+
+        if (normalized.retryable) {
+
+            scheduleReconnect();
+
+            return;
+        }
+
+        closeCurrentSocket(
+
+            false,
+
+            normalized.message ||
+
+            "WebSocket ulanishi to‘xtatildi."
+        );
+    };
+
+
+    // =====================================================
+    // CREATE WEBSOCKET TRANSPORT
+    // =====================================================
+    //
+    // Called only after successful HTTP session
+    // preflight.
+    //
+    // The actual WebSocket handshake is still
+    // independently validated by Django.
+    //
+    // =====================================================
+
+    const openSocket = (
+        generation,
+        context
+    ) => {
+
+        if (
+            !isCurrentGeneration(
+                generation,
+                context
+            )
+        ) {
+
             return;
         }
 
@@ -555,24 +1324,20 @@ const notificationMiddleware = (store) => {
             isOpen(websocket) ||
             isConnecting(websocket)
         ) {
+
             return;
         }
-
-        manuallyClosed = false;
-
-        cancelReconnect();
-
-        store.dispatch(
-            setLoading(true)
-        );
 
         let socket;
 
         try {
+
             socket = new WebSocket(
                 getWebSocketUrl()
             );
-        } catch (error) {
+
+        } catch {
+
             store.dispatch(
                 wsDisconnected(
                     "WebSocket ulanishini yaratib bo‘lmadi."
@@ -586,65 +1351,138 @@ const notificationMiddleware = (store) => {
 
         websocket = socket;
 
-        // Events belonging to older sockets must
-        // never update the current connection.
-
-        const isCurrent = () => {
-            return websocket === socket;
-        };
+        let openedAt = null;
 
         let socketHadError = false;
+
+
+        // =================================================
+        // VERIFY SOCKET IDENTITY
+        // =================================================
+
+        const isCurrent = () => {
+
+            return (
+
+                websocket === socket &&
+
+                isCurrentGeneration(
+                    generation,
+                    context
+                )
+            );
+        };
+
+
+        // =================================================
+        // CONNECTION TIMEOUT
+        // =================================================
+
+        cancelConnectionTimeout();
+
+        connectionTimer = setTimeout(
+            () => {
+
+                connectionTimer = null;
+
+                if (
+                    !isCurrent() ||
+                    !isConnecting(socket)
+                ) {
+
+                    return;
+                }
+
+                websocket = null;
+
+                closeSocketTransport(
+                    socket,
+
+                    "Connection timeout."
+                );
+
+                store.dispatch(
+                    wsDisconnected(
+                        "WebSocket ulanish vaqti tugadi."
+                    )
+                );
+
+                scheduleReconnect();
+
+            },
+            CONNECTION_TIMEOUT
+        );
+
 
         // =================================================
         // ON OPEN
         // =================================================
 
         socket.onopen = () => {
+
             if (!isCurrent()) {
+
+                closeSocketTransport(
+                    socket
+                );
+
                 return;
             }
 
-            reconnectAttempts = 0;
+            openedAt = Date.now();
+
+            cancelConnectionTimeout();
 
             cancelReconnect();
+
+            // Do not reset reconnectAttempts immediately.
+            //
+            // An unstable server could repeatedly open
+            // and close connections, creating an endless
+            // reconnect loop.
 
             store.dispatch(
                 wsConnected()
             );
 
-            // Backend sends initial_notifications
-            // automatically on connect.
-            //
-            // Don't request the same list twice.
+            // Django automatically sends the initial
+            // notification list.
         };
+
 
         // =================================================
         // ON MESSAGE
         // =================================================
 
         socket.onmessage = (event) => {
+
             if (!isCurrent()) {
+
                 return;
             }
 
-            const message = safeJsonParse(
-                event.data
-            );
+            const message =
+                safeJsonParse(
+                    event.data
+                );
 
-            if (
-                message &&
-                typeof message === "object"
-            ) {
-                handleMessage(message);
+            if (message) {
+
+                handleMessage(
+                    message
+                );
             }
         };
+
 
         // =================================================
         // ON ERROR
         // =================================================
 
         socket.onerror = () => {
+
             if (!isCurrent()) {
+
                 return;
             }
 
@@ -656,74 +1494,612 @@ const notificationMiddleware = (store) => {
                 )
             );
 
-            try {
-                socket.close();
-            } catch (_) {
-                // Socket may already be closing.
-            }
+            // Do not force logout here.
+            //
+            // Let the browser deliver its close event.
+            //
+            // A failed handshake is often reported
+            // as close code 1006.
         };
+
 
         // =================================================
         // ON CLOSE
         // =================================================
 
         socket.onclose = (event) => {
+
             if (!isCurrent()) {
-                // Old socket closed after a new
-                // connection was already created.
+
                 return;
             }
 
+            cancelConnectionTimeout();
+
             websocket = null;
+
+            detachSocket(
+                socket
+            );
+
+            const closeCode =
+                event.code;
+
+            const stableConnection = (
+
+                openedAt !== null &&
+
+                Date.now() - openedAt >=
+                    STABLE_CONNECTION_DURATION
+            );
+
+            if (stableConnection) {
+
+                reconnectAttempts = 0;
+            }
 
             store.dispatch(
                 wsDisconnected(
+
                     event.reason ||
-                    `Disconnected: ${event.code}`
+
+                    `Disconnected: ${closeCode}`
                 )
             );
 
-            const normalClose = [
-                1000,
-                1001,
-                4000,
-                4003,
-            ].includes(event.code);
+
+            // =============================================
+            // NORMAL / INTENTIONAL SERVER CLOSE
+            // =============================================
 
             if (
-                !manuallyClosed &&
-                (
-                    socketHadError ||
-                    !normalClose
+                closeCode === WS_NORMAL_CLOSE ||
+
+                closeCode === WS_MANUAL_CLOSE
+            ) {
+
+                closeCurrentSocket(false);
+
+                return;
+            }
+
+
+            // =============================================
+            // AUTHENTICATION / ABNORMAL CLOSURE
+            // =============================================
+            //
+            // 4003 can mean an invalid session.
+            //
+            // 1006 can mean a failed handshake,
+            // network failure or origin rejection.
+            //
+            // Neither code independently confirms
+            // that the HTTP session has expired.
+            //
+            // Reconnect performs HTTP session preflight.
+            //
+            // =============================================
+
+            if (
+                closeCode ===
+                    WS_AUTHENTICATION_FAILED ||
+
+                closeCode ===
+                    WS_ABNORMAL_CLOSE
+            ) {
+
+                scheduleReconnect();
+
+                return;
+            }
+
+
+            // =============================================
+            // SERVER RESTART / TRANSPORT FAILURE
+            // =============================================
+
+            if (
+                socketHadError ||
+
+                closeCode === 1001 ||
+
+                closeCode === 1011 ||
+
+                closeCode === 1012 ||
+
+                closeCode === 1013
+            ) {
+
+                scheduleReconnect();
+
+                return;
+            }
+
+
+            // =============================================
+            // OTHER CLOSE CODES
+            // =============================================
+
+            scheduleReconnect();
+        };
+    };
+
+
+    // =====================================================
+    // CONNECT INTERNAL
+    // =====================================================
+    //
+    // Every new WebSocket connection performs a
+    // read-only session status request first.
+    //
+    // Axios handles refresh-token rotation.
+    //
+    // No direct refresh request is sent here.
+    //
+    // Session status does not extend idle timeout.
+    //
+    // =====================================================
+
+    async function connectInternal() {
+
+        const context =
+            connectionContext;
+
+        const generation =
+            connectionGeneration;
+
+        if (
+            !isCurrentGeneration(
+                generation,
+                context
+            )
+        ) {
+
+            return;
+        }
+
+        if (
+            typeof WebSocket === "undefined" ||
+            typeof window === "undefined"
+        ) {
+
+            return;
+        }
+
+        if (
+            !isBrowserOnline()
+        ) {
+
+            store.dispatch(
+                wsDisconnected(null)
+            );
+
+            return;
+        }
+
+        if (
+            isOpen(websocket) ||
+
+            isConnecting(websocket) ||
+
+            preflightRequest
+        ) {
+
+            return;
+        }
+
+        cancelReconnect();
+
+
+        // =================================================
+        // CREATE SINGLE-FLIGHT PREFLIGHT REQUEST
+        // =================================================
+
+        const request = {
+
+            controller:
+                new AbortController(),
+
+            generation,
+
+            context,
+        };
+
+        preflightRequest = request;
+
+        store.dispatch(
+            setLoading(true)
+        );
+
+        try {
+
+            // =============================================
+            // READ SERVER-SIDE SESSION STATUS
+            // =============================================
+
+            const session =
+                await SessionService.getStatus({
+
+                    signal:
+                        request.controller.signal,
+                });
+
+
+            // =============================================
+            // REJECT STALE PREFLIGHT RESPONSES
+            // =============================================
+
+            if (
+                preflightRequest !== request ||
+
+                request.controller.signal.aborted ||
+
+                !isCurrentGeneration(
+                    generation,
+                    context
                 )
             ) {
-                scheduleReconnect();
+
+                return;
             }
-        };
+
+
+            // =============================================
+            // VALIDATE SESSION USER
+            // =============================================
+
+            if (
+                session.isActive !== true ||
+
+                session.userId !== context.userId ||
+
+                !session.sessionId
+            ) {
+
+                notifyInvalidSession(
+                    generation,
+                    context
+                );
+
+                return;
+            }
+
+
+            // =============================================
+            // VALIDATE SESSION IDENTITY
+            // =============================================
+
+            const expectedSessionId =
+
+                boundSessionId ??
+
+                getCurrentSessionId();
+
+            if (
+                expectedSessionId &&
+
+                session.sessionId !== expectedSessionId
+            ) {
+
+                notifyInvalidSession(
+                    generation,
+                    context
+                );
+
+                return;
+            }
+
+            boundSessionId =
+                session.sessionId;
+
+
+            // =============================================
+            // CHECK LOCAL EXPIRATION ESTIMATE
+            // =============================================
+            //
+            // A response can arrive close to expiration.
+            //
+            // Do not open a new socket using metadata
+            // that is already locally expired.
+            //
+            // The backend remains authoritative.
+            //
+            // =============================================
+
+            if (
+                Number.isFinite(
+                    session.localExpiresAt
+                ) &&
+
+                Date.now() >= session.localExpiresAt
+            ) {
+
+                store.dispatch(
+                    wsDisconnected(
+                        "WebSocket sessiyasi qayta tekshiriladi."
+                    )
+                );
+
+                scheduleReconnect();
+
+                return;
+            }
+
+
+            // =============================================
+            // OPEN VALIDATED CONNECTION
+            // =============================================
+
+            preflightRequest = null;
+
+            openSocket(
+                generation,
+                context
+            );
+
+        } catch (error) {
+
+            if (
+                request.controller.signal.aborted ||
+
+                !isCurrentGeneration(
+                    generation,
+                    context
+                )
+            ) {
+
+                return;
+            }
+
+            handlePreflightError(
+
+                error,
+
+                generation,
+
+                context
+            );
+
+        } finally {
+
+            if (
+                preflightRequest === request
+            ) {
+
+                preflightRequest = null;
+            }
+        }
     }
+
+
+    // =====================================================
+    // START CONNECTION LIFECYCLE
+    // =====================================================
+
+    const startConnection = (
+        context = getCurrentContext()
+    ) => {
+
+        if (!context) {
+
+            return;
+        }
+
+        // =============================================
+        // EXISTING AUTHENTICATION CONTEXT
+        // =============================================
+
+        if (
+            connectionEnabled &&
+
+            isSameContext(
+                connectionContext,
+                context
+            )
+        ) {
+
+            if (
+                isOpen(websocket) ||
+
+                isConnecting(websocket) ||
+
+                preflightRequest ||
+
+                reconnectTimer !== null
+            ) {
+
+                return;
+            }
+
+            // Explicit CONNECT_WS may restart a
+            // previously exhausted reconnect sequence.
+
+            reconnectAttempts = 0;
+
+            void connectInternal();
+
+            return;
+        }
+
+
+        // =============================================
+        // NEW AUTHENTICATION GENERATION
+        // =============================================
+
+        if (
+            connectionEnabled ||
+            connectionContext ||
+            websocket ||
+            preflightRequest
+        ) {
+
+            closeCurrentSocket(true);
+        }
+
+        connectionGeneration += 1;
+
+        connectionEnabled = true;
+
+        connectionContext = context;
+
+        boundSessionId =
+            getCurrentSessionId();
+
+        reconnectAttempts = 0;
+
+        attachOnlineListener();
+
+        void connectInternal();
+    };
+
+
+    // =====================================================
+    // REDUX AUTHENTICATION LIFECYCLE
+    // =====================================================
+    //
+    // Detect:
+    //
+    // - Login.
+    // - Logout.
+    // - Account switching.
+    // - Same-account re-login.
+    // - Session generation changes.
+    // - Terminal session states.
+    //
+    // Runs after the root reducer so that it sees
+    // the latest authentication and session state.
+    //
+    // =====================================================
+
+    const reconcileAuthContext = (
+        previousContext,
+        nextContext
+    ) => {
+
+        if (
+            isSameContext(
+                previousContext,
+                nextContext
+            )
+        ) {
+
+            return;
+        }
+
+        // Clear notifications belonging to the old
+        // authentication context.
+
+        closeCurrentSocket(true);
+
+        if (nextContext) {
+
+            startConnection(
+                nextContext
+            );
+        }
+    };
+
 
     // =====================================================
     // REDUX MIDDLEWARE HANDLER
     // =====================================================
 
     return (next) => (action) => {
+
+        const previousContext =
+            getCurrentContext();
+
+        // Allow all reducers and other middleware
+        // to process the action first.
+
+        const result = next(action);
+
+        const nextContext =
+            getCurrentContext();
+
+
+        // =================================================
+        // EXPLICIT LOGOUT
+        // =================================================
+
+        if (
+            action.type === "auth/logoutUser"
+        ) {
+
+            closeCurrentSocket(true);
+
+            return result;
+        }
+
+
+        // =================================================
+        // AUTH CONTEXT CHANGE
+        // =================================================
+
+        reconcileAuthContext(
+
+            previousContext,
+
+            nextContext
+        );
+
+
+        // =================================================
+        // SESSION IDENTITY CONSISTENCY
+        // =================================================
+
+        const currentSessionId =
+            getCurrentSessionId();
+
+        if (
+            connectionEnabled &&
+
+            boundSessionId &&
+
+            currentSessionId &&
+
+            currentSessionId !== boundSessionId
+        ) {
+
+            closeCurrentSocket(true);
+
+            if (typeof window !== "undefined") {
+
+                window.dispatchEvent(
+                    new Event("auth:logout")
+                );
+            }
+
+            return result;
+        }
+
+
+        // =================================================
+        // NOTIFICATION ACTIONS
+        // =================================================
+
         switch (action.type) {
+
             // =============================================
             // CONNECT WEBSOCKET
             // =============================================
 
             case CONNECT_WS: {
-                connectInternal();
+
+                startConnection();
 
                 break;
             }
+
 
             // =============================================
             // DISCONNECT WEBSOCKET
             // =============================================
 
             case DISCONNECT_WS: {
+
                 closeCurrentSocket(
+
                     Boolean(
                         action.payload?.shouldClear
                     )
@@ -732,41 +2108,35 @@ const notificationMiddleware = (store) => {
                 break;
             }
 
-            // =============================================
-            // AUTH LOGOUT
-            //
-            // Clear the previous account's
-            // notifications immediately.
-            // =============================================
-
-            case "auth/logoutUser": {
-                closeCurrentSocket(true);
-
-                break;
-            }
 
             // =============================================
             // MARK ONE AS READ
             // =============================================
 
             case MARK_ONE: {
+
                 const id =
                     action.payload?.notification_id;
 
                 if (id == null) {
+
                     break;
                 }
 
                 const sent = send({
-                    command: "mark_as_read",
 
-                    action: "mark_as_read",
+                    command:
+                        "mark_as_read",
 
-                    notification_id: id,
+                    action:
+                        "mark_as_read",
+
+                    notification_id:
+                        id,
                 });
 
                 if (sent) {
-                    // Preserve optimistic UI behavior.
+
                     store.dispatch(
                         markNotificationAsReadLocally(
                             id
@@ -777,18 +2147,24 @@ const notificationMiddleware = (store) => {
                 break;
             }
 
+
             // =============================================
             // MARK ALL AS READ
             // =============================================
 
             case MARK_ALL: {
-                const sent = send({
-                    command: "mark_all_as_read",
 
-                    action: "mark_all_as_read",
+                const sent = send({
+
+                    command:
+                        "mark_all_as_read",
+
+                    action:
+                        "mark_all_as_read",
                 });
 
                 if (sent) {
+
                     store.dispatch(
                         markAllNotificationsAsReadLocally()
                     );
@@ -797,17 +2173,20 @@ const notificationMiddleware = (store) => {
                 break;
             }
 
+
             // =============================================
             // OTHER ACTIONS
             // =============================================
 
             default:
+
                 break;
         }
 
-        return next(action);
+        return result;
     };
 };
+
 
 // =========================================================
 // EXPORT
