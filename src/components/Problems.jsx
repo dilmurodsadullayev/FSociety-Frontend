@@ -1,11 +1,11 @@
-import React from "react";
 
-// =========================================================
-// FSOCIETY — SHARED PAGE BACKGROUND
-//
-// Global Winter Background is managed in App.jsx.
-// This page uses the global background.
-// =========================================================
+// src/components/Problems.jsx
+
+import React, {
+    memo,
+    useEffect,
+    useState,
+} from "react";
 
 
 // =========================================================
@@ -19,21 +19,34 @@ import ProblemCard from "./ProblemCard";
 // PAGE COMPONENTS
 // =========================================================
 
-import ProblemsHeader from "./problems-page/ProblemsHeader";
-import ProblemsToolbar from "./problems-page/ProblemsToolbar";
-import ProblemsResultsHeader from "./problems-page/ProblemsResultsHeader";
+import ProblemsHeader
+    from "./problems-page/ProblemsHeader";
 
-import ProblemCardSkeleton from "./problems-page/ProblemCardSkeleton";
-import ProblemsErrorState from "./problems-page/ProblemsErrorState";
-import ProblemsEmptyState from "./problems-page/ProblemsEmptyState";
-import ProblemsPagination from "./problems-page/ProblemsPagination";
+import ProblemsToolbar
+    from "./problems-page/ProblemsToolbar";
+
+import ProblemsResultsHeader
+    from "./problems-page/ProblemsResultsHeader";
+
+import ProblemCardSkeleton
+    from "./problems-page/ProblemCardSkeleton";
+
+import ProblemsErrorState
+    from "./problems-page/ProblemsErrorState";
+
+import ProblemsEmptyState
+    from "./problems-page/ProblemsEmptyState";
+
+import ProblemsPagination
+    from "./problems-page/ProblemsPagination";
 
 
 // =========================================================
-// CONTROLLER AND CONFIG
+// CONTROLLER AND CONFIGURATION
 // =========================================================
 
-import useProblemsPage from "./problems-page/useProblemsPage";
+import useProblemsPage
+    from "./problems-page/useProblemsPage";
 
 import {
     PROBLEMS_PAGE_SIZE,
@@ -41,20 +54,171 @@ import {
 
 
 // =========================================================
+// SHARED GRID STYLE
+//
+// Mobile: 1 column
+// Tablet: 2 columns
+// Desktop: 3 columns
+//
+// Skeleton and real cards use the same grid.
+// =========================================================
+
+const PROBLEMS_GRID_CLASS = `
+    grid w-full min-w-0
+
+    grid-cols-1
+
+    items-stretch
+
+    gap-3
+
+    md:grid-cols-2
+
+    xl:grid-cols-3
+
+    xl:gap-4
+`;
+
+
+// =========================================================
+// NORMALIZE PROBLEM COUNT
+// =========================================================
+
+const normalizeProblemCount = (value) => {
+    if (
+        value === null ||
+        value === undefined ||
+        (
+            typeof value !== "number" &&
+            typeof value !== "string"
+        ) ||
+        (
+            typeof value === "string" &&
+            !value.trim()
+        )
+    ) {
+        return null;
+    }
+
+    const number = Number(value);
+
+    return Number.isSafeInteger(number) &&
+        number >= 0
+
+        ? number
+
+        : null;
+};
+
+
+// =========================================================
+// PROBLEMS LOADING GRID
+// =========================================================
+
+const ProblemsLoadingGrid = memo(() => (
+    <div
+        aria-busy="true"
+
+        className={PROBLEMS_GRID_CLASS}
+    >
+        <span
+            role="status"
+
+            className="sr-only"
+        >
+            Muammolar yuklanmoqda...
+        </span>
+
+        {Array.from(
+            {
+                length: PROBLEMS_PAGE_SIZE,
+            },
+
+            (_, index) => (
+                <ProblemCardSkeleton
+
+                    key={`problem-skeleton-${index}`}
+                />
+            )
+        )}
+
+    </div>
+));
+
+ProblemsLoadingGrid.displayName =
+    "ProblemsLoadingGrid";
+
+
+// =========================================================
+// PROBLEMS RESULTS GRID
+// =========================================================
+
+const ProblemsCardsGrid = memo(({
+    problems = [],
+
+    isLoading = false,
+}) => {
+
+    const safeProblems = Array.isArray(problems)
+
+        ? problems
+
+        : [];
+
+    return (
+        <div
+            aria-busy={isLoading}
+
+            className={PROBLEMS_GRID_CLASS}
+        >
+
+            {safeProblems.map((
+                problem,
+                index
+            ) => (
+
+                <div
+                    key={
+                        problem?.id ??
+                        `problem-${index}`
+                    }
+
+                    className="
+                        h-full w-full min-w-0
+                    "
+                >
+
+                    <ProblemCard
+                        problem={problem}
+                    />
+
+                </div>
+            ))}
+
+        </div>
+    );
+});
+
+ProblemsCardsGrid.displayName =
+    "ProblemsCardsGrid";
+
+
+// =========================================================
 // FSOCIETY — PROBLEMS PAGE
 //
-// Responsibilities:
-// - Render page sections
-// - Connect UI with useProblemsPage
-// - Show loading, error and empty states
-// - Render problem cards and pagination
-// - Light / Dark Mode
-// - Mobile-first responsiveness
+// Developer Command Center Design.
 //
-// Shared futuristic background:
-// - Managed globally in App.jsx
-// - Winter Background supports Light / Dark Mode
-// - No duplicated local background
+// Features:
+// - Balanced 1280px content width
+// - Compact header and toolbar
+// - Real registry statistics
+// - Search, filters and sorting
+// - Contrast-aware results header
+// - Responsive problems grid
+// - Loading / error / empty states
+// - Single bottom pagination
+// - Global Winter Background
+// - Light / Dark Mode
 //
 // No direct Redux or API requests.
 // =========================================================
@@ -66,7 +230,9 @@ const Problems = () => {
     // =====================================================
 
     const {
-        // Data
+
+        // DATA
+
         problemList,
         problemCount,
 
@@ -76,213 +242,461 @@ const Problems = () => {
         languagesIsLoading,
         technologiesIsLoading,
 
-        // Request state
+
+        // REQUEST STATE
+
         loading,
         currentError,
 
-        // Search
+
+        // SEARCH
+
         searchTerm,
         setSearchTerm,
         debouncedSearchTerm,
 
-        // Filters
+
+        // FILTERS
+
         statusFilter,
         urgentFilter,
+
         languageFilter,
         technologyFilter,
+
         ordering,
         hasActiveFilters,
 
-        // Pagination
+
+        // PAGINATION
+
         currentPage,
         totalPages,
+
         resultStart,
         resultEnd,
 
-        // UI state
+
+        // UI STATE
+
         isCurrentQueryResolved,
+
         showInitialSkeleton,
         showCards,
         showEmptyState,
         showPaginationArea,
 
-        // Actions
+
+        // ACTIONS
+
         handleClearSearch,
         handleResetFilters,
         handleRetry,
 
         handleStatusChange,
         handleUrgentChange,
+
         handleLanguageChange,
         handleTechnologyChange,
+
         handleOrderingChange,
 
         handlePageChange,
+
     } = useProblemsPage();
 
 
     // =====================================================
-    // SAFE DATA
+    // SAFE PROBLEMS LIST
     // =====================================================
 
-    const safeProblemList = Array.isArray(problemList)
-        ? problemList
-        : [];
+    const safeProblemList =
+        Array.isArray(problemList)
+
+            ? problemList
+
+            : [];
 
 
     // =====================================================
-    // DERIVED UI VALUES
+    // SAFE SEARCH VALUES
     // =====================================================
+
+    const normalizedSearch =
+        String(searchTerm ?? "").trim();
+
+    const normalizedDebouncedSearch =
+        String(debouncedSearchTerm ?? "").trim();
 
     const searchPending =
-        searchTerm.trim() !== debouncedSearchTerm;
+        normalizedSearch !==
+        normalizedDebouncedSearch;
+
+
+    // =====================================================
+    // SEARCH LOADING STATE
+    // =====================================================
 
     const isSearching = Boolean(
+
         (loading || searchPending) &&
+
         (
-            searchTerm.trim() ||
-            debouncedSearchTerm
+            normalizedSearch ||
+
+            normalizedDebouncedSearch
         )
     );
 
-    const isPageLoading =
-        loading || showInitialSkeleton;
+
+    // =====================================================
+    // PAGE LOADING STATE
+    // =====================================================
+
+    const isPageLoading = Boolean(
+
+        loading ||
+
+        showInitialSkeleton ||
+
+        searchPending
+    );
+
+
+    // =====================================================
+    // SAFE RESULT COUNT
+    // =====================================================
+
+    const safeProblemCount =
+        normalizeProblemCount(
+            problemCount
+        );
 
     const visibleCount =
         isCurrentQueryResolved
-            ? problemCount
+
+            ? safeProblemCount ?? 0
+
             : 0;
 
-    const hasVisibleData =
+
+    // =====================================================
+    // PROBLEM REGISTRY — GLOBAL COUNT
+    //
+    // The registry displays the last successfully resolved
+    // unfiltered count.
+    //
+    // Filtered results do not overwrite this count.
+    // No additional API request is required.
+    // =====================================================
+
+    const [
+        totalProblemsCount,
+        setTotalProblemsCount,
+    ] = useState(null);
+
+
+    const isUnfilteredQuery =
+
+        normalizedSearch === "" &&
+
+        normalizedDebouncedSearch === "" &&
+
+        statusFilter === "all" &&
+
+        urgentFilter === "all" &&
+
+        String(languageFilter ?? "") === "" &&
+
+        String(technologyFilter ?? "") === "";
+
+
+    const canUseCurrentCount = Boolean(
+
+        isUnfilteredQuery &&
+
+        isCurrentQueryResolved &&
+
+        !isPageLoading &&
+
+        !currentError &&
+
+        safeProblemCount !== null
+    );
+
+
+    // =====================================================
+    // CACHE LAST SUCCESSFUL UNFILTERED COUNT
+    // =====================================================
+
+    useEffect(() => {
+
+        if (!canUseCurrentCount) {
+            return;
+        }
+
+        setTotalProblemsCount(
+            safeProblemCount
+        );
+
+    }, [
+        canUseCurrentCount,
+        safeProblemCount,
+    ]);
+
+
+    // =====================================================
+    // HEADER REGISTRY VALUES
+    // =====================================================
+
+    const registryCount =
+
+        canUseCurrentCount
+
+            ? safeProblemCount
+
+            : totalProblemsCount;
+
+
+    const isRegistryLoading = Boolean(
+
+        registryCount === null &&
+
+        isUnfilteredQuery &&
+
+        isPageLoading &&
+
+        !currentError
+    );
+
+
+    // =====================================================
+    // CONTENT VISIBILITY
+    // =====================================================
+
+    const hasVisibleData = Boolean(
+
         showCards &&
-        safeProblemList.length > 0;
+
+        safeProblemList.length > 0
+    );
+
+
+    const shouldRenderSkeleton = Boolean(
+
+        showInitialSkeleton &&
+
+        !hasVisibleData
+    );
+
+
+    const shouldRenderError = Boolean(
+
+        currentError &&
+
+        !loading
+    );
+
+
+    const shouldRenderEmpty = Boolean(
+
+        showEmptyState &&
+
+        !isPageLoading &&
+
+        !hasVisibleData &&
+
+        !currentError
+    );
 
 
     // =====================================================
     // PAGINATION VISIBILITY
     //
-    // Pagination must only be displayed after the
-    // current query has successfully resolved.
+    // A single pagination is rendered below the grid.
     //
-    // The total count must be greater than zero.
-    //
-    // The pagination component itself handles the
-    // distinction between a single page and multiple pages.
+    // No pagination for:
+    // - Empty results
+    // - Failed requests
+    // - Unresolved queries
+    // - Single-page results
     // =====================================================
 
-    const shouldRenderPagination =
-        Boolean(
-            isCurrentQueryResolved &&
-            !currentError &&
-            problemCount > 0 &&
-            showPaginationArea &&
-            totalPages >= 1
-        );
+    const shouldRenderPagination = Boolean(
+
+        isCurrentQueryResolved &&
+
+        !currentError &&
+
+        safeProblemCount > 0 &&
+
+        showPaginationArea &&
+
+        totalPages > 1
+    );
+
+
+    const paginationDisabled = Boolean(
+
+        isPageLoading ||
+
+        currentError
+    );
 
 
     // =====================================================
-    // JSX
+    // RENDER
     // =====================================================
 
     return (
         <main
             id="problems-hero"
+
             className="
-                relative
-                isolate
+                relative isolate
+
+                z-10
 
                 min-h-screen
 
-                w-full
-                min-w-0
+                w-full min-w-0
 
                 overflow-x-clip
 
                 bg-transparent
 
-                px-3
-                pb-20
-                pt-8
+                px-3 pt-3 pb-8
 
                 font-sans
+
                 text-slate-900
 
-                sm:px-6
-                sm:pb-24
-                sm:pt-12
+                sm:px-4
+                sm:pt-4
+                sm:pb-10
 
-                lg:px-8
+                lg:px-6
+                lg:pt-5
+
+                2xl:px-8
 
                 dark:bg-transparent
-                dark:text-gray-100
+
+                dark:text-slate-100
             "
+
             style={{
                 background: "transparent",
+
                 backgroundColor: "transparent",
+
                 backgroundImage: "none",
             }}
         >
 
-            {/* ======================================
-                SHARED FUTURISTIC BACKGROUND
+            {/* ============================================ */}
+            {/* SHARED GLOBAL BACKGROUND                     */}
+            {/* ============================================ */}
+            {/*
+                Winter Background is rendered in App.jsx.
 
-                Global background is rendered in App.jsx.
-
-                Includes:
-                - Winter dark / light image
-                - Theme-aware background switching
-                - Global background visibility settings
-                - Existing fallback background
-
-                No local background instance is needed.
-            ====================================== */}
+                No local background is required.
+            */}
 
 
-            {/* ======================================
-                CONTENT CONTAINER
+            {/* ============================================ */}
+            {/* MAIN CONTENT CONTAINER                       */}
+            {/* ============================================ */}
+            {/*
+                Balanced maximum width: 1280px.
 
-                z-10 keeps all interactive content
-                above the global background.
-            ====================================== */}
+                This prevents the header, toolbar and cards
+                from stretching too far on large screens.
+            */}
 
             <div
                 className="
-                    relative
-                    z-10
+                    relative z-10
 
                     mx-auto
 
-                    w-full
+                    w-full min-w-0
+
                     max-w-7xl
-                    min-w-0
                 "
             >
 
-                {/* ==============================
-                    PAGE HEADER
-                ============================== */}
+                {/* ======================================== */}
+                {/* DEVELOPER COMMAND CENTER HEADER          */}
+                {/* ======================================== */}
 
-                <ProblemsHeader />
+                <ProblemsHeader
+
+                    totalProblemsCount={
+                        registryCount
+                    }
+
+                    isLoading={
+                        isRegistryLoading
+                    }
+                />
 
 
-                {/* ==============================
-                    SEARCH / FILTERS / SORT
-                ============================== */}
+                {/* ======================================== */}
+                {/* SEARCH / FILTERS / SORT                  */}
+                {/* ======================================== */}
 
                 <ProblemsToolbar
-                    searchValue={searchTerm}
-                    onSearchChange={setSearchTerm}
-                    onSearchClear={handleClearSearch}
-                    isSearching={isSearching}
 
-                    status={statusFilter}
-                    urgent={urgentFilter}
-                    language={languageFilter}
-                    technology={technologyFilter}
-                    ordering={ordering}
+                    searchValue={
+                        searchTerm
+                    }
 
-                    languages={languages}
-                    technologies={technologies}
+                    onSearchChange={
+                        setSearchTerm
+                    }
+
+                    onSearchClear={
+                        handleClearSearch
+                    }
+
+                    isSearching={
+                        isSearching
+                    }
+
+
+                    /* FILTER VALUES */
+
+                    status={
+                        statusFilter
+                    }
+
+                    urgent={
+                        urgentFilter
+                    }
+
+                    language={
+                        languageFilter
+                    }
+
+                    technology={
+                        technologyFilter
+                    }
+
+                    ordering={
+                        ordering
+                    }
+
+
+                    /* CATALOG DATA */
+
+                    languages={
+                        languages
+                    }
+
+                    technologies={
+                        technologies
+                    }
 
                     languagesIsLoading={
                         languagesIsLoading
@@ -291,6 +705,9 @@ const Problems = () => {
                     technologiesIsLoading={
                         technologiesIsLoading
                     }
+
+
+                    /* FILTER HANDLERS */
 
                     onStatusChange={
                         handleStatusChange
@@ -312,6 +729,9 @@ const Problems = () => {
                         handleOrderingChange
                     }
 
+
+                    /* RESET FILTERS */
+
                     hasActiveFilters={
                         hasActiveFilters
                     }
@@ -322,188 +742,225 @@ const Problems = () => {
                 />
 
 
-                {/* ==============================
-                    RESULTS HEADER
-                ============================== */}
+                {/* ======================================== */}
+                {/* COMPACT RESULTS HEADER                   */}
+                {/* ======================================== */}
+                {/*
+                    Contrast-aware surface improves
+                    readability over the Winter Background.
 
-                <ProblemsResultsHeader
-                    count={visibleCount}
-                    start={resultStart}
-                    end={resultEnd}
-
-                    isLoading={isPageLoading}
-
-                    isResolved={
-                        isCurrentQueryResolved
-                    }
-                />
-
-
-                {/* ==============================
-                    ERROR STATE
-                ============================== */}
-
-                {currentError && !loading && (
-                    <ProblemsErrorState
-                        message={currentError}
-
-                        onRetry={handleRetry}
-
-                        isRetrying={loading}
-
-                        hasData={hasVisibleData}
-                    />
-                )}
-
-
-                {/* ==============================
-                    PROBLEMS GRID
-                ============================== */}
+                    Top pagination has been removed.
+                */}
 
                 <div
-                    aria-busy={isPageLoading}
-
                     className="
-                        grid
+                        mb-3
 
-                        w-full
-                        min-w-0
+                        w-full min-w-0
 
-                        grid-cols-1
-                        gap-4
+                        rounded-xl
 
-                        sm:gap-5
+                        border border-slate-200/90
 
-                        md:grid-cols-2
+                        bg-white/95
 
-                        xl:grid-cols-3
-                        xl:gap-6
+                        px-2.5 py-1.5
+
+                        shadow-sm
+
+                        backdrop-blur-xl
+
+                        sm:px-3
+
+                        xl:mb-4
+
+                        [&>section]:mb-0
+
+                        dark:border-white/[0.09]
+
+                        dark:bg-[#0e1625]/95
+
+                        dark:shadow-[0_4px_16px_rgba(0,0,0,0.12)]
                     "
                 >
 
-                    {/* ==========================
-                        LOADING SKELETONS
-                    ========================== */}
+                    <ProblemsResultsHeader
 
-                    {showInitialSkeleton && (
-                        <>
-                            <span
-                                role="status"
-                                className="sr-only"
-                            >
-                                Muammolar yuklanmoqda...
-                            </span>
+                        count={
+                            visibleCount
+                        }
 
-                            {Array.from({
-                                length: PROBLEMS_PAGE_SIZE,
-                            }).map((_, index) => (
-                                <ProblemCardSkeleton
-                                    key={
-                                        `problem-skeleton-${index}`
-                                    }
-                                />
-                            ))}
-                        </>
-                    )}
+                        start={
+                            resultStart
+                        }
 
+                        end={
+                            resultEnd
+                        }
 
-                    {/* ==========================
-                        PROBLEM CARDS
-                    ========================== */}
+                        isLoading={
+                            isPageLoading
+                        }
 
-                    {hasVisibleData &&
-                        safeProblemList.map((
-                            problem,
-                            index
-                        ) => (
-                            <div
-                                key={
-                                    problem?.id ??
-                                    `problem-${index}`
-                                }
-
-                                className="
-                                    h-full
-                                    min-w-0
-                                "
-                            >
-                                <ProblemCard
-                                    problem={problem}
-                                />
-                            </div>
-                        ))
-                    }
-
-
-                    {/* ==========================
-                        EMPTY RESULTS
-                    ========================== */}
-
-                    {showEmptyState && (
-                        <div
-                            className="
-                                col-span-full
-
-                                w-full
-                                min-w-0
-                            "
-                        >
-                            <ProblemsEmptyState
-                                hasActiveFilters={
-                                    hasActiveFilters
-                                }
-
-                                onResetFilters={
-                                    handleResetFilters
-                                }
-                            />
-                        </div>
-                    )}
+                        isResolved={
+                            isCurrentQueryResolved
+                        }
+                    />
 
                 </div>
 
 
-                {/* ==============================
-                    PAGINATION
+                {/* ======================================== */}
+                {/* PROBLEM CONTENT                          */}
+                {/* ======================================== */}
 
-                    - Rendered below the problems grid.
-                    - Remains above the global background.
-                    - Responsive on mobile and desktop.
-                    - Loading state disables page controls.
-                ============================== */}
+                <section
+                    aria-label="Muammolar ro‘yxati"
+
+                    aria-busy={
+                        isPageLoading
+                    }
+
+                    className="
+                        flex w-full min-w-0
+
+                        flex-col gap-3
+                    "
+                >
+
+                    {/* ==================================== */}
+                    {/* ERROR STATE                          */}
+                    {/* ==================================== */}
+
+                    {shouldRenderError && (
+
+                        <ProblemsErrorState
+
+                            message={
+                                currentError
+                            }
+
+                            onRetry={
+                                handleRetry
+                            }
+
+                            isRetrying={
+                                loading
+                            }
+
+                            hasData={
+                                hasVisibleData
+                            }
+                        />
+
+                    )}
+
+
+                    {/* ==================================== */}
+                    {/* INITIAL LOADING                      */}
+                    {/* ==================================== */}
+
+                    {shouldRenderSkeleton && (
+
+                        <ProblemsLoadingGrid />
+
+                    )}
+
+
+                    {/* ==================================== */}
+                    {/* PROBLEM CARDS                        */}
+                    {/* ==================================== */}
+
+                    {hasVisibleData && (
+
+                        <ProblemsCardsGrid
+
+                            problems={
+                                safeProblemList
+                            }
+
+                            isLoading={
+                                isPageLoading
+                            }
+                        />
+
+                    )}
+
+
+                    {/* ==================================== */}
+                    {/* EMPTY RESULTS                        */}
+                    {/* ==================================== */}
+
+                    {shouldRenderEmpty && (
+
+                        <ProblemsEmptyState
+
+                            hasActiveFilters={
+                                hasActiveFilters
+                            }
+
+                            onResetFilters={
+                                handleResetFilters
+                            }
+                        />
+
+                    )}
+
+                </section>
+
+
+                {/* ======================================== */}
+                {/* SINGLE BOTTOM PAGINATION                 */}
+                {/* ======================================== */}
+                {/*
+                    Users navigate to the next page after
+                    viewing the current problem cards.
+
+                    Only one pagination instance is rendered.
+                */}
 
                 {shouldRenderPagination && (
+
                     <section
+
                         id="problems-pagination"
-                        aria-label="Muammolar sahifalari"
+
+                        aria-label="Muammolar sahifalarini boshqarish"
 
                         className="
-                            relative
-                            z-20
-                            isolate
+                            relative z-20
 
-                            mt-8
-
-                            block
-                            w-full
-                            min-w-0
-
-                            sm:mt-10
-                            lg:mt-12
+                            w-full min-w-0
                         "
                     >
+
                         <ProblemsPagination
-                            currentPage={currentPage}
-                            totalPages={totalPages}
-                            count={problemCount}
+
+                            placement="bottom"
+
+                            currentPage={
+                                currentPage
+                            }
+
+                            totalPages={
+                                totalPages
+                            }
+
+                            count={
+                                safeProblemCount
+                            }
 
                             onPageChange={
                                 handlePageChange
                             }
 
-                            disabled={loading}
+                            disabled={
+                                paginationDisabled
+                            }
                         />
+
                     </section>
+
                 )}
 
             </div>
@@ -517,4 +974,4 @@ const Problems = () => {
 // EXPORT
 // =========================================================
 
-export default React.memo(Problems);
+export default memo(Problems);

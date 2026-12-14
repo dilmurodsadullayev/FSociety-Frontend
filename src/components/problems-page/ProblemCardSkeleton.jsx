@@ -1,555 +1,741 @@
 
-import React from "react";
+// src/components/problems-page/ProblemCardSkeleton.jsx
 
-// =========================================================
-// FSOCIETY — PROBLEM CARD SKELETON
-//
-// Responsibilities:
-// - ProblemCard loading placeholder
-// - Author / status skeleton
-// - Title skeleton
-// - Languages skeleton
-// - Technologies skeleton
-// - Metadata skeleton
-// - Footer skeleton
-//
-// Features:
-// - Dark / Light Mode
-// - Responsive layout
-// - Consistent card spacing
-// - Reduced motion support
-// - No unnecessary React state
-// - No API requests
-//
-// Existing default export preserved.
-// =========================================================
+import React, { memo } from "react";
+
+import {
+    PROBLEM_CARD_STYLES,
+} from "../problem-card/problemCardConfig";
+
 
 // =========================================================
 // BASE SKELETON BLOCK
 // =========================================================
 
-const SkeletonBlock = ({
+const SkeletonBlock = memo(({
     className = "",
+    variant = "default",
 }) => {
+
+    const background =
+
+        variant === "strong"
+
+            ? `
+                bg-slate-300/75
+
+                dark:bg-white/[0.10]
+            `
+
+            : variant === "subtle"
+
+                ? `
+                    bg-slate-200/60
+
+                    dark:bg-white/[0.05]
+                `
+
+                : `
+                    bg-slate-200/90
+
+                    dark:bg-white/[0.07]
+                `;
+
     return (
         <div
             aria-hidden="true"
+
             className={`
-                shrink-0
+                max-w-full shrink-0
 
-                rounded-lg
-
-                bg-slate-200/80
-
-                dark:bg-white/[0.07]
+                ${background}
 
                 ${className}
             `}
         />
     );
-};
+});
+
+SkeletonBlock.displayName =
+    "SkeletonBlock";
+
 
 // =========================================================
 // AUTHOR SKELETON
 // =========================================================
 
-const AuthorSkeleton = () => {
-    return (
+const AuthorSkeleton = memo(() => (
+    <div
+        className="
+            flex min-w-[135px] flex-1
+
+            items-center gap-1.5
+
+            sm:gap-2
+        "
+    >
+
+        {/* AVATAR FRAME CONTAINER */}
+
         <div
             className="
-                flex
-                min-w-0
-                flex-1
+                relative inline-flex
 
-                items-center
-                gap-3
+                h-14 w-14
+
+                shrink-0 items-center justify-center
+
+                sm:h-[60px]
+
+                sm:w-[60px]
             "
         >
-            {/* AVATAR */}
 
-            <SkeletonBlock
-                className="
-                    h-10
-                    w-10
-
-                    rounded-xl
-
-                    sm:h-11
-                    sm:w-11
-                    sm:rounded-2xl
-                "
-            />
-
-            {/* USERNAME AND DATE */}
+            {/* PROFILE FRAME */}
 
             <div
                 className="
-                    flex
-                    min-w-0
-                    flex-1
+                    absolute inset-1.5
 
-                    flex-col
-                    gap-2
+                    rounded-2xl
+
+                    border border-slate-200
+
+                    dark:border-white/[0.05]
                 "
-            >
-                <SkeletonBlock
-                    className="
-                        h-3
-                        w-28
-                        max-w-full
+            />
 
-                        rounded-full
-                    "
-                />
 
-                <SkeletonBlock
-                    className="
-                        h-2.5
-                        w-20
-                        max-w-full
+            {/* AVATAR */}
 
-                        rounded-full
+            <SkeletonBlock
 
-                        bg-slate-200/60
+                className="
+                    h-9 w-9
 
-                        dark:bg-white/[0.05]
-                    "
-                />
-            </div>
+                    rounded-xl
+
+                    sm:h-10 sm:w-10
+                "
+
+                variant="strong"
+            />
+
+
+            {/* STATUS DOT */}
+
+            <SkeletonBlock
+
+                className="
+                    absolute bottom-0.5 right-0.5
+
+                    h-3 w-3
+
+                    rounded-full
+
+                    border-2 border-white
+
+                    dark:border-[#0e1625]
+                "
+            />
+
         </div>
-    );
-};
+
+
+        {/* AUTHOR INFORMATION */}
+
+        <div
+            className="
+                flex min-w-0 flex-1
+
+                flex-col gap-1.5
+            "
+        >
+
+            <SkeletonBlock
+
+                className="
+                    h-3 w-24
+
+                    rounded-md
+                "
+
+                variant="strong"
+            />
+
+            <SkeletonBlock
+
+                className="
+                    h-2.5 w-32
+
+                    rounded-md
+                "
+
+                variant="subtle"
+            />
+
+        </div>
+
+    </div>
+));
+
+AuthorSkeleton.displayName =
+    "AuthorSkeleton";
+
+
+// =========================================================
+// HEADER SKELETON
+// =========================================================
+
+const HeaderSkeleton = memo(() => (
+    <div
+        className="
+            mb-2.5
+
+            flex w-full min-w-0
+
+            flex-wrap items-center
+
+            justify-between
+
+            gap-x-2 gap-y-1.5
+        "
+    >
+
+        <AuthorSkeleton />
+
+
+        {/* STATUS BADGE */}
+
+        <SkeletonBlock
+
+            className="
+                h-6 w-[82px]
+
+                rounded-md
+            "
+        />
+
+    </div>
+));
+
+HeaderSkeleton.displayName =
+    "HeaderSkeleton";
+
+
+// =========================================================
+// TICKET SKELETON
+// =========================================================
+
+const TicketSkeleton = memo(() => (
+    <div
+        className="
+            mb-2
+
+            flex w-full min-w-0
+
+            flex-wrap items-center
+
+            justify-between gap-1.5
+        "
+    >
+
+        {/* TICKET LABEL */}
+
+        <SkeletonBlock
+
+            className="
+                h-6 w-28
+
+                rounded-md
+            "
+
+            variant="subtle"
+        />
+
+
+        {/* PROBLEM ID */}
+
+        <SkeletonBlock
+
+            className="
+                h-[22px] w-9
+
+                rounded-md
+            "
+        />
+
+    </div>
+));
+
+TicketSkeleton.displayName =
+    "TicketSkeleton";
+
 
 // =========================================================
 // TITLE SKELETON
 // =========================================================
 
-const TitleSkeleton = () => {
-    return (
+const TitleSkeleton = memo(() => (
+    <div
+        className="
+            mb-2.5
+
+            flex min-w-0
+
+            flex-col gap-1.5
+
+            py-0.5
+        "
+    >
+
+        <SkeletonBlock
+
+            className="
+                h-[14px] w-[85%]
+
+                rounded-md
+            "
+
+            variant="strong"
+        />
+
+        <SkeletonBlock
+
+            className="
+                h-[14px] w-[55%]
+
+                rounded-md
+            "
+        />
+
+    </div>
+));
+
+TitleSkeleton.displayName =
+    "TitleSkeleton";
+
+
+// =========================================================
+// PRIORITY SKELETON
+// =========================================================
+
+const PrioritySkeleton = memo(() => (
+    <div
+        className="
+            mb-2.5
+
+            flex w-full min-w-0
+
+            flex-wrap items-center
+
+            gap-1.5
+        "
+    >
+
+        {/* URGENT */}
+
+        <SkeletonBlock
+
+            className="
+                h-6 w-14
+
+                rounded-md
+            "
+        />
+
+
+        {/* FCOIN */}
+
+        <SkeletonBlock
+
+            className="
+                h-6 w-[72px]
+
+                rounded-md
+            "
+        />
+
+
+        {/* DEADLINE */}
+
+        <SkeletonBlock
+
+            className="
+                h-6 w-[86px]
+
+                rounded-md
+            "
+
+            variant="subtle"
+        />
+
+    </div>
+));
+
+PrioritySkeleton.displayName =
+    "PrioritySkeleton";
+
+
+// =========================================================
+// STACK ROW SKELETON
+// =========================================================
+
+const StackRowSkeleton = memo(({
+    technology = false,
+}) => (
+    <div
+        className="
+            grid w-full min-w-0
+
+            grid-cols-[48px_minmax(0,1fr)]
+
+            items-start gap-1.5
+        "
+    >
+
+        {/* CATEGORY LABEL */}
+
         <div
             className="
-                mt-6
+                flex min-h-6 min-w-0
 
-                flex
-                min-w-0
-                flex-col
-                gap-3
-
-                sm:mt-7
+                items-center gap-1
             "
         >
+
             <SkeletonBlock
+
                 className="
-                    h-5
-                    w-4/5
-                    max-w-full
+                    h-3 w-3
 
-                    rounded-lg
-
-                    bg-slate-300/65
-
-                    dark:bg-white/[0.09]
+                    rounded-sm
                 "
+
+                variant="subtle"
             />
 
             <SkeletonBlock
-                className="
-                    h-5
-                    w-2/3
-                    max-w-full
 
-                    rounded-lg
+                className="
+                    h-2 w-5
+
+                    rounded-sm
                 "
             />
+
         </div>
-    );
-};
 
-// =========================================================
-// LANGUAGES SKELETON
-// =========================================================
 
-const LanguagesSkeleton = () => {
-    return (
+        {/* STACK BADGES */}
+
         <div
             className="
-                mt-6
-                min-w-0
+                flex min-h-6 min-w-0
 
-                sm:mt-7
+                flex-wrap items-center
+
+                gap-1
             "
         >
-            {/* SECTION LABEL */}
 
             <SkeletonBlock
+
                 className="
-                    mb-3
+                    h-6 w-14
 
-                    h-2
-                    w-16
-
-                    rounded-full
-
-                    bg-slate-200/60
-
-                    dark:bg-white/[0.05]
+                    rounded-md
                 "
             />
 
-            {/* LANGUAGE BADGES */}
+            <SkeletonBlock
 
-            <div
                 className="
-                    flex
-                    min-w-0
+                    h-6 w-16
 
-                    flex-wrap
-                    items-center
-                    gap-2
+                    rounded-md
                 "
-            >
+            />
+
+            {technology && (
                 <SkeletonBlock
+
                     className="
-                        h-7
-                        w-20
+                        h-6 w-10
 
-                        rounded-full
+                        rounded-md
                     "
-                />
 
-                <SkeletonBlock
-                    className="
-                        h-7
-                        w-24
-
-                        rounded-full
-                    "
+                    variant="subtle"
                 />
-            </div>
+            )}
+
         </div>
-    );
-};
+
+    </div>
+));
+
+StackRowSkeleton.displayName =
+    "StackRowSkeleton";
+
 
 // =========================================================
-// TECHNOLOGIES SKELETON
+// STACK SKELETON
 // =========================================================
 
-const TechnologiesSkeleton = () => {
-    return (
-        <div
-            className="
-                mt-5
-                min-w-0
-            "
-        >
-            {/* SECTION LABEL */}
+const StackSkeleton = memo(() => (
+    <div
+        className="
+            mb-2
 
-            <SkeletonBlock
-                className="
-                    mb-3
+            flex w-full min-w-0
 
-                    h-2
-                    w-20
+            flex-col gap-1.5
 
-                    rounded-full
+            border-t border-slate-100
 
-                    bg-slate-200/60
+            pt-2
 
-                    dark:bg-white/[0.05]
-                "
-            />
+            dark:border-white/[0.06]
+        "
+    >
 
-            {/* TECHNOLOGY BADGES */}
+        {/* PROGRAMMING LANGUAGES */}
 
-            <div
-                className="
-                    flex
-                    min-w-0
+        <StackRowSkeleton />
 
-                    flex-wrap
-                    items-center
-                    gap-2
-                "
-            >
-                <SkeletonBlock
-                    className="
-                        h-6
-                        w-16
 
-                        rounded-full
-                    "
-                />
+        {/* TECHNOLOGIES */}
 
-                <SkeletonBlock
-                    className="
-                        h-6
-                        w-20
+        <StackRowSkeleton
+            technology
+        />
 
-                        rounded-full
-                    "
-                />
+    </div>
+));
 
-                <SkeletonBlock
-                    className="
-                        h-6
-                        w-14
+StackSkeleton.displayName =
+    "StackSkeleton";
 
-                        rounded-full
-                    "
-                />
-            </div>
-        </div>
-    );
-};
-
-// =========================================================
-// METADATA SKELETON
-// =========================================================
-
-const MetadataSkeleton = () => {
-    return (
-        <div
-            className="
-                mt-6
-
-                flex
-                min-w-0
-
-                flex-wrap
-                items-center
-                gap-2
-            "
-        >
-            <SkeletonBlock
-                className="
-                    h-7
-                    w-16
-
-                    rounded-full
-                "
-            />
-
-            <SkeletonBlock
-                className="
-                    h-7
-                    w-16
-
-                    rounded-full
-                "
-            />
-
-            <SkeletonBlock
-                className="
-                    h-7
-                    w-16
-
-                    rounded-full
-                "
-            />
-        </div>
-    );
-};
 
 // =========================================================
 // FOOTER SKELETON
 // =========================================================
 
-const FooterSkeleton = () => {
-    return (
+const FooterSkeleton = memo(() => (
+    <div
+        className="
+            mt-auto
+
+            w-full min-w-0
+
+            border-t border-slate-200
+
+            pt-2.5
+
+            dark:border-white/[0.08]
+        "
+    >
+
         <div
             className="
-                mt-auto
+                flex w-full min-w-0
 
-                flex
-                min-w-0
+                flex-wrap items-center
 
-                flex-wrap
-                items-center
-                justify-between
-                gap-3
-
-                border-t
-                border-slate-200
-
-                pt-4
-
-                dark:border-white/[0.08]
+                justify-between gap-1.5
             "
         >
-            {/* FOOTER INFORMATION */}
 
-            <SkeletonBlock
+            {/* STATISTICS */}
+
+            <div
                 className="
-                    h-3
-                    w-24
-                    max-w-full
+                    flex min-w-0
 
-                    rounded-full
+                    flex-wrap items-center
+
+                    gap-1
                 "
-            />
+            >
+
+                {Array.from(
+                    { length: 3 },
+
+                    (_, index) => (
+
+                        <SkeletonBlock
+
+                            key={`stat-${index}`}
+
+                            className="
+                                h-7 w-10
+
+                                rounded-md
+                            "
+                        />
+                    )
+                )}
+
+            </div>
+
 
             {/* ACTION */}
 
             <SkeletonBlock
-                className="
-                    h-9
-                    w-28
 
-                    rounded-xl
+                className="
+                    h-8 min-w-0
+
+                    flex-[1_1_120px]
+
+                    rounded-lg
                 "
+
+                variant="strong"
             />
+
         </div>
-    );
-};
+
+    </div>
+));
+
+FooterSkeleton.displayName =
+    "FooterSkeleton";
+
 
 // =========================================================
-// MAIN PROBLEM CARD SKELETON
+// FSOCIETY — COMPACT PROBLEM CARD SKELETON
+//
+// Matches:
+// - ProblemCard
+// - ProblemCardHeader
+// - ProblemCardPriority
+// - ProblemCardStack
+// - ProblemCardFooter
+//
+// Shared body padding.
+// No fixed minimum card height.
+// No timers.
+// No API requests.
+// Reduced motion support.
 // =========================================================
 
 const ProblemCardSkeleton = () => {
+
     return (
         <div
             aria-hidden="true"
 
             className="
-                relative
+                relative isolate
 
-                flex
-                h-full
-                min-h-[380px]
-
-                w-full
-                min-w-0
-
-                flex-col
+                h-full w-full min-w-0
 
                 overflow-hidden
 
-                rounded-[22px]
-                border
-                border-slate-200
+                rounded-2xl
 
-                bg-white
+                border border-slate-200/90
 
-                p-4
+                bg-white/95
 
-                shadow-[0_10px_35px_rgba(15,23,42,0.045)]
+                shadow-[0_4px_20px_rgba(15,23,42,0.04)]
 
                 animate-pulse
 
-                sm:min-h-[400px]
-                sm:rounded-3xl
-                sm:p-5
-
                 motion-reduce:animate-none
 
-                dark:border-white/[0.08]
-                dark:bg-[#0a0f18]
+                dark:border-white/[0.09]
 
-                dark:shadow-[0_15px_45px_rgba(0,0,0,0.14)]
+                dark:bg-[#0e1625]/95
+
+                dark:shadow-[0_6px_24px_rgba(0,0,0,0.14)]
             "
         >
-            {/* ======================================
-                TOP BORDER ACCENT
-            ====================================== */}
+
+            {/* ============================================ */}
+            {/* TOP ACCENT                                   */}
+            {/* ============================================ */}
 
             <div
-                aria-hidden="true"
-
                 className="
                     pointer-events-none
 
-                    absolute
-                    inset-x-0
-                    top-0
+                    absolute inset-x-0 top-0
 
-                    h-px
+                    h-[2px]
 
                     bg-gradient-to-r
-                    from-transparent
-                    via-indigo-400/20
+
+                    from-indigo-400/40
+
+                    via-cyan-400/20
+
                     to-transparent
 
-                    dark:via-indigo-400/15
+                    dark:from-indigo-400/25
                 "
             />
 
-            {/* ======================================
-                AUTHOR + STATUS
-            ====================================== */}
+
+            {/* ============================================ */}
+            {/* CARD BODY                                    */}
+            {/* ============================================ */}
 
             <div
-                className="
-                    flex
-                    min-w-0
-
-                    flex-wrap
-                    items-start
-                    justify-between
-                    gap-3
-                "
+                className={`
+                    ${PROBLEM_CARD_STYLES.body}
+                `}
             >
-                <AuthorSkeleton />
 
-                <SkeletonBlock
+                {/* AUTHOR + STATUS */}
+
+                <HeaderSkeleton />
+
+
+                {/* TICKET + ID */}
+
+                <TicketSkeleton />
+
+
+                {/* TITLE */}
+
+                <TitleSkeleton />
+
+
+                {/* URGENT + FCOIN + DEADLINE */}
+
+                <PrioritySkeleton />
+
+
+                {/* LANGUAGES + TECHNOLOGIES */}
+
+                <StackSkeleton />
+
+
+                {/* FLEXIBLE SPACING */}
+
+                <div
                     className="
-                        h-7
-                        w-20
-
-                        rounded-full
-
-                        sm:w-24
+                        min-h-2 flex-1
                     "
                 />
+
+
+                {/* STATISTICS + CTA */}
+
+                <FooterSkeleton />
+
             </div>
 
-            {/* ======================================
-                TITLE
-            ====================================== */}
-
-            <TitleSkeleton />
-
-            {/* ======================================
-                LANGUAGES
-            ====================================== */}
-
-            <LanguagesSkeleton />
-
-            {/* ======================================
-                TECHNOLOGIES
-            ====================================== */}
-
-            <TechnologiesSkeleton />
-
-            {/* ======================================
-                METADATA
-            ====================================== */}
-
-            <MetadataSkeleton />
-
-            {/* ======================================
-                FLEXIBLE SPACING
-            ====================================== */}
-
-            <div
-                aria-hidden="true"
-                className="
-                    min-h-5
-                    flex-1
-                "
-            />
-
-            {/* ======================================
-                FOOTER
-            ====================================== */}
-
-            <FooterSkeleton />
         </div>
     );
 };
+
 
 // =========================================================
 // EXPORT
 // =========================================================
 
-export default React.memo(ProblemCardSkeleton);
+export default memo(ProblemCardSkeleton);

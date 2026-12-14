@@ -1,53 +1,189 @@
 
-import React, { useId } from "react";
+// src/components/problems-page/ProblemsFilters.jsx
+
+import React, { memo, useId } from "react";
 
 import {
+    Activity,
+    Zap,
+    Code2,
+    Layers,
     ChevronDown,
     Loader2,
 } from "lucide-react";
 
+
 // =========================================================
-// FSOCIETY — PROBLEMS FILTERS
-//
-// Filters:
-// - Problem status
-// - Urgent / normal problems
-// - Programming language
-// - Technology
-//
-// Features:
-// - Dark / Light Mode
-// - Native accessible selects
-// - Responsive grid compatibility
-// - Loading states
-// - Controlled values
-// - Existing API values preserved
-//
-// No Redux.
-// No direct API requests.
+// FILTER VISUAL CONFIGURATION
 // =========================================================
+
+const FILTER_STYLES = {
+    status: {
+        Icon: Activity,
+
+        icon: `
+            text-emerald-600
+            dark:text-emerald-400
+        `,
+
+        active: `
+            border-emerald-300
+            bg-emerald-50/70
+
+            dark:border-emerald-400/30
+            dark:bg-emerald-400/[0.055]
+        `,
+    },
+
+    urgent: {
+        Icon: Zap,
+
+        icon: `
+            text-amber-600
+            dark:text-amber-400
+        `,
+
+        active: `
+            border-amber-300
+            bg-amber-50/70
+
+            dark:border-amber-400/30
+            dark:bg-amber-400/[0.055]
+        `,
+    },
+
+    language: {
+        Icon: Code2,
+
+        icon: `
+            text-cyan-600
+            dark:text-cyan-400
+        `,
+
+        active: `
+            border-cyan-300
+            bg-cyan-50/70
+
+            dark:border-cyan-400/30
+            dark:bg-cyan-400/[0.055]
+        `,
+    },
+
+    technology: {
+        Icon: Layers,
+
+        icon: `
+            text-violet-600
+            dark:text-violet-400
+        `,
+
+        active: `
+            border-violet-300
+            bg-violet-50/70
+
+            dark:border-violet-400/30
+            dark:bg-violet-400/[0.055]
+        `,
+    },
+};
+
+
+// =========================================================
+// SHARED SELECT STYLES
+// =========================================================
+
+const SELECT_CLASS = `
+    block h-10 w-full min-w-0
+
+    appearance-none
+    cursor-pointer
+
+    rounded-lg border
+
+    pl-2.5 pr-8
+
+    font-sans text-xs
+    font-semibold
+
+    text-slate-800
+
+    outline-none
+
+    transition-colors duration-200
+
+    hover:border-indigo-300
+
+    focus:border-indigo-400
+    focus:ring-2
+    focus:ring-indigo-500/15
+
+    disabled:cursor-not-allowed
+    disabled:opacity-50
+
+    dark:text-slate-200
+    dark:[color-scheme:dark]
+
+    dark:hover:border-indigo-400/30
+    dark:focus:border-indigo-400/50
+
+    motion-reduce:transition-none
+`;
+
+
+const DEFAULT_SELECT_CLASS = `
+    border-slate-200
+    bg-slate-50/90
+
+    dark:border-white/[0.09]
+    dark:bg-[#090f1b]
+`;
+
 
 // =========================================================
 // SHARED FILTER SELECT
 // =========================================================
 
-const FilterSelect = React.memo(({
+const FilterSelect = memo(({
     label,
+
+    variant = "status",
+
     value = "",
+    defaultValue = "",
+
     onChange,
     children,
+
     disabled = false,
     isLoading = false,
 }) => {
+
     // =====================================================
     // ACCESSIBILITY
     // =====================================================
 
     const selectId = useId();
 
+
     // =====================================================
-    // VALUES
+    // VISUAL CONFIGURATION
     // =====================================================
+
+    const styles =
+        FILTER_STYLES[variant] ??
+        FILTER_STYLES.status;
+
+    const Icon = styles.Icon;
+
+
+    // =====================================================
+    // CONTROLLED VALUE
+    // =====================================================
+
+    const safeValue = String(value ?? "");
+
+    const active =
+        safeValue !== String(defaultValue ?? "");
 
     const loading = Boolean(isLoading);
 
@@ -56,8 +192,9 @@ const FilterSelect = React.memo(({
         loading ||
         typeof onChange !== "function";
 
+
     // =====================================================
-    // CHANGE
+    // CHANGE HANDLER
     // =====================================================
 
     const handleChange = (event) => {
@@ -68,188 +205,262 @@ const FilterSelect = React.memo(({
         onChange(event.target.value);
     };
 
+
     // =====================================================
-    // JSX
+    // RENDER
     // =====================================================
 
     return (
         <div className="w-full min-w-0">
-            {/* ======================================
-                LABEL
-            ====================================== */}
+
+            {/* ============================================ */}
+            {/* FILTER LABEL                                 */}
+            {/* ============================================ */}
 
             <div
                 className="
-                    mb-2
-
-                    flex
-                    min-h-[18px]
-
-                    items-center
-                    justify-between
-                    gap-2
+                    mb-1.5 flex min-h-4
+                    min-w-0 items-center
+                    justify-between gap-1.5
                 "
             >
                 <label
                     htmlFor={selectId}
 
                     className="
-                        font-display
-                        text-[10px]
-                        font-black
-                        uppercase
-                        tracking-[0.10em]
+                        flex min-w-0
+                        items-center gap-1.5
+
+                        font-mono text-[10px]
+                        font-bold uppercase
+
+                        tracking-wider
 
                         text-slate-600
-
-                        dark:text-gray-400
+                        dark:text-slate-400
                     "
                 >
-                    {label}
+                    <Icon
+                        size={13}
+                        strokeWidth={1.9}
+                        aria-hidden="true"
+
+                        className={`
+                            shrink-0
+                            ${styles.icon}
+                        `}
+                    />
+
+                    <span
+                        title={label}
+                        className="truncate"
+                    >
+                        {label}
+                    </span>
                 </label>
 
-                {/* LOADING LABEL */}
 
-                {loading && (
+                {/* ACTIVE FILTER INDICATOR */}
+
+                {active && !loading && (
                     <span
-                        role="status"
+                        title="Filtr faol"
+                        aria-hidden="true"
 
                         className="
-                            inline-flex
-                            items-center
-                            gap-1
+                            h-1.5 w-1.5
 
-                            font-mono
-                            text-[9px]
-                            font-semibold
+                            shrink-0 rounded-full
 
-                            text-cyan-700
+                            bg-indigo-500
+                            dark:bg-cyan-400
 
-                            dark:text-cyan-400
+                            dark:shadow-[0_0_7px_rgba(34,211,238,0.45)]
                         "
-                    >
-                        <Loader2
-                            size={12}
-                            aria-hidden="true"
-
-                            className="
-                                animate-spin
-                                motion-reduce:animate-none
-                            "
-                        />
-
-                        Yuklanmoqda
-                    </span>
+                    />
                 )}
+
             </div>
 
-            {/* ======================================
-                SELECT
-            ====================================== */}
+
+            {/* ============================================ */}
+            {/* SELECT CONTROL                               */}
+            {/* ============================================ */}
 
             <div className="relative min-w-0">
+
                 <select
                     id={selectId}
 
-                    value={String(value ?? "")}
+                    value={safeValue}
                     onChange={handleChange}
 
                     disabled={isDisabled}
                     aria-busy={loading}
 
-                    className="
-                        block
+                    className={`
+                        ${SELECT_CLASS}
 
-                        h-11
-                        w-full
-                        min-w-0
-
-                        appearance-none
-
-                        cursor-pointer
-
-                        rounded-xl
-
-                        border
-                        border-slate-200
-
-                        bg-slate-50
-
-                        pl-3
-                        pr-10
-
-                        font-sans
-                        text-xs
-                        font-bold
-
-                        text-slate-800
-
-                        outline-none
-
-                        transition-colors
-                        duration-150
-
-                        hover:border-cyan-400/40
-
-                        focus:border-cyan-500/50
-                        focus:bg-white
-
-                        focus:ring-4
-                        focus:ring-cyan-500/[0.08]
-
-                        disabled:cursor-not-allowed
-                        disabled:opacity-50
-
-                        dark:border-white/[0.09]
-                        dark:bg-[#0a0f18]
-
-                        dark:text-gray-200
-                        dark:[color-scheme:dark]
-
-                        dark:hover:border-cyan-400/25
-
-                        dark:focus:border-cyan-400/40
-                        dark:focus:bg-[#0d1320]
-                        dark:focus:ring-cyan-400/[0.07]
-                    "
+                        ${
+                            active
+                                ? styles.active
+                                : DEFAULT_SELECT_CLASS
+                        }
+                    `}
                 >
                     {children}
                 </select>
 
-                {/* DROPDOWN ARROW */}
 
-                <ChevronDown
-                    size={16}
-                    strokeWidth={1.9}
-                    aria-hidden="true"
+                {/* ======================================== */}
+                {/* LOADING / DROPDOWN ICON                  */}
+                {/* ======================================== */}
 
+                <div
                     className="
                         pointer-events-none
 
-                        absolute
-                        right-3
-                        top-1/2
+                        absolute inset-y-0 right-2.5
 
-                        -translate-y-1/2
-
-                        text-slate-500
-
-                        dark:text-gray-400
+                        flex items-center
+                        justify-center
                     "
-                />
+                >
+                    {loading ? (
+                        <span
+                            role="status"
+
+                            className="
+                                inline-flex items-center
+
+                                text-cyan-600
+                                dark:text-cyan-400
+                            "
+                        >
+                            <Loader2
+                                size={14}
+                                strokeWidth={2}
+                                aria-hidden="true"
+
+                                className="
+                                    animate-spin
+
+                                    motion-reduce:animate-none
+                                "
+                            />
+
+                            <span className="sr-only">
+                                {label} yuklanmoqda
+                            </span>
+                        </span>
+                    ) : (
+                        <ChevronDown
+                            size={14}
+                            strokeWidth={1.9}
+                            aria-hidden="true"
+
+                            className={`
+                                ${
+                                    active
+                                        ? styles.icon
+                                        : `
+                                            text-slate-400
+                                            dark:text-slate-500
+                                        `
+                                }
+                            `}
+                        />
+                    )}
+                </div>
+
             </div>
         </div>
     );
 });
 
+FilterSelect.displayName = "FilterSelect";
+
+
 // =========================================================
-// MAIN FILTERS COMPONENT
+// CATALOG OPTIONS
+// =========================================================
+//
+// Preserve existing backend IDs.
+//
+// Invalid and duplicate IDs are ignored.
+// No API requests are performed here.
+//
+// =========================================================
+
+const CatalogOptions = ({
+    items = [],
+    fallbackLabel,
+}) => {
+
+    const safeItems = Array.isArray(items)
+        ? items
+        : [];
+
+    const seenIds = new Set();
+
+    return safeItems.map((item) => {
+
+        if (
+            !item ||
+            item.id == null ||
+            String(item.id).trim() === ""
+        ) {
+            return null;
+        }
+
+        const id = String(item.id);
+
+        if (seenIds.has(id)) {
+            return null;
+        }
+
+        seenIds.add(id);
+
+        return (
+            <option
+                key={id}
+                value={id}
+            >
+                {
+                    item.name ||
+                    `${fallbackLabel} #${id}`
+                }
+            </option>
+        );
+    });
+};
+
+
+// =========================================================
+// FSOCIETY — COMPACT PROBLEMS FILTERS
+// =========================================================
+//
+// Preserved:
+//
+// - All existing filter values
+// - All controlled props
+// - Existing callbacks
+// - Catalog loading states
+// - Native accessible selects
+// - Light / Dark Mode
+//
+// Improved:
+//
+// - Compact controls
+// - Filter-specific icons and colors
+// - Active filter highlighting
+// - Compact loading indicators
+//
 // =========================================================
 
 const ProblemsFilters = ({
-    // =====================================================
+
     // SELECTED VALUES
-    // =====================================================
 
     status = "all",
     urgent = "all",
@@ -257,9 +468,8 @@ const ProblemsFilters = ({
     language = "",
     technology = "",
 
-    // =====================================================
+
     // CATALOG DATA
-    // =====================================================
 
     languages = [],
     technologies = [],
@@ -267,50 +477,33 @@ const ProblemsFilters = ({
     languagesIsLoading = false,
     technologiesIsLoading = false,
 
-    // =====================================================
+
     // CALLBACKS
-    // =====================================================
 
     onStatusChange,
     onUrgentChange,
 
     onLanguageChange,
     onTechnologyChange,
+
 }) => {
-    // =====================================================
-    // SAFE ARRAYS
-    // =====================================================
-
-    const safeLanguages = Array.isArray(languages)
-        ? languages
-        : [];
-
-    const safeTechnologies = Array.isArray(technologies)
-        ? technologies
-        : [];
-
-    // =====================================================
-    // JSX
-    //
-    // "contents" is important:
-    // the four selects become direct layout items
-    // in ProblemsToolbar's parent grid.
-    // =====================================================
 
     return (
         <div className="contents">
-            {/* ======================================
-                STATUS
-            ====================================== */}
+
+            {/* ============================================ */}
+            {/* STATUS FILTER                                */}
+            {/* ============================================ */}
 
             <FilterSelect
                 label="Holat"
 
-                value={status}
+                variant="status"
 
-                onChange={
-                    onStatusChange
-                }
+                value={status}
+                defaultValue="all"
+
+                onChange={onStatusChange}
             >
                 <option value="all">
                     Barcha holatlar
@@ -329,18 +522,20 @@ const ProblemsFilters = ({
                 </option>
             </FilterSelect>
 
-            {/* ======================================
-                URGENT
-            ====================================== */}
+
+            {/* ============================================ */}
+            {/* URGENCY FILTER                               */}
+            {/* ============================================ */}
 
             <FilterSelect
                 label="Turi"
 
-                value={urgent}
+                variant="urgent"
 
-                onChange={
-                    onUrgentChange
-                }
+                value={urgent}
+                defaultValue="all"
+
+                onChange={onUrgentChange}
             >
                 <option value="all">
                     Barcha muammolar
@@ -355,100 +550,69 @@ const ProblemsFilters = ({
                 </option>
             </FilterSelect>
 
-            {/* ======================================
-                PROGRAMMING LANGUAGE
-            ====================================== */}
+
+            {/* ============================================ */}
+            {/* PROGRAMMING LANGUAGE                         */}
+            {/* ============================================ */}
 
             <FilterSelect
                 label="Dasturlash tili"
 
+                variant="language"
+
                 value={language}
+                defaultValue=""
 
-                isLoading={
-                    languagesIsLoading
-                }
+                isLoading={languagesIsLoading}
 
-                onChange={
-                    onLanguageChange
-                }
+                onChange={onLanguageChange}
             >
                 <option value="">
                     Barcha tillar
                 </option>
 
-                {safeLanguages.map((item) => {
-                    if (
-                        !item ||
-                        item.id == null ||
-                        String(item.id).trim() === ""
-                    ) {
-                        return null;
-                    }
+                <CatalogOptions
+                    items={languages}
+                    fallbackLabel="Til"
+                />
 
-                    const id = String(item.id);
-
-                    return (
-                        <option
-                            key={id}
-                            value={id}
-                        >
-                            {item.name || `Til #${id}`}
-                        </option>
-                    );
-                })}
             </FilterSelect>
 
-            {/* ======================================
-                TECHNOLOGY
-            ====================================== */}
+
+            {/* ============================================ */}
+            {/* TECHNOLOGY FILTER                            */}
+            {/* ============================================ */}
 
             <FilterSelect
                 label="Texnologiya"
 
+                variant="technology"
+
                 value={technology}
+                defaultValue=""
 
-                isLoading={
-                    technologiesIsLoading
-                }
+                isLoading={technologiesIsLoading}
 
-                onChange={
-                    onTechnologyChange
-                }
+                onChange={onTechnologyChange}
             >
                 <option value="">
                     Barcha texnologiyalar
                 </option>
 
-                {safeTechnologies.map((item) => {
-                    if (
-                        !item ||
-                        item.id == null ||
-                        String(item.id).trim() === ""
-                    ) {
-                        return null;
-                    }
+                <CatalogOptions
+                    items={technologies}
+                    fallbackLabel="Texnologiya"
+                />
 
-                    const id = String(item.id);
-
-                    return (
-                        <option
-                            key={id}
-                            value={id}
-                        >
-                            {
-                                item.name ||
-                                `Technology #${id}`
-                            }
-                        </option>
-                    );
-                })}
             </FilterSelect>
+
         </div>
     );
 };
+
 
 // =========================================================
 // EXPORT
 // =========================================================
 
-export default React.memo(ProblemsFilters);
+export default memo(ProblemsFilters);

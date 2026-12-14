@@ -1,31 +1,12 @@
 
-import React, { useMemo } from "react";
+// src/components/problems-page/ProblemsPagination.jsx
+
+import React, { memo, useMemo } from "react";
 
 import {
     ChevronLeft,
     ChevronRight,
 } from "lucide-react";
-
-
-// =========================================================
-// FSOCIETY — PROBLEMS PAGINATION
-//
-// Features:
-// - Light / Dark Mode
-// - Mobile and desktop navigation
-// - Ellipsis for large page counts
-// - Accessible current-page indication
-// - Safe pagination values
-// - Disabled/loading state support
-// - Selection-color active page
-//
-// Existing props preserved:
-// - currentPage
-// - totalPages
-// - count
-// - onPageChange
-// - disabled
-// =========================================================
 
 
 // =========================================================
@@ -37,33 +18,21 @@ const DOTS_RIGHT = "dots-right";
 
 
 // =========================================================
-// HELPERS
+// NUMBER HELPERS
 // =========================================================
 
-const getPositiveInteger = (
-    value,
-    fallback = 1
-) => {
+const getPositiveInteger = (value, fallback = 1) => {
     const number = Number(value);
 
-    if (
-        !Number.isSafeInteger(number) ||
-        number < 1
-    ) {
-        return fallback;
-    }
-
-    return number;
+    return Number.isSafeInteger(number) && number >= 1
+        ? number
+        : fallback;
 };
-
 
 const getSafeCount = (value) => {
     const number = Number(value);
 
-    if (
-        !Number.isFinite(number) ||
-        number < 0
-    ) {
+    if (!Number.isFinite(number) || number < 0) {
         return 0;
     }
 
@@ -72,7 +41,6 @@ const getSafeCount = (value) => {
         Math.floor(number)
     );
 };
-
 
 const createRange = (start, end) => {
     if (end < start) {
@@ -88,20 +56,6 @@ const createRange = (start, end) => {
 
 // =========================================================
 // BUILD PAGINATION ITEMS
-//
-// Small:
-// 1 2 3 4 5
-//
-// Start:
-// 1 2 3 4 5 ... 20
-//
-// Middle:
-// 1 ... 9 10 11 ... 20
-//
-// End:
-// 1 ... 16 17 18 19 20
-//
-// At most 7 items are generated.
 // =========================================================
 
 const buildPaginationItems = (
@@ -148,128 +102,77 @@ const buildPaginationItems = (
 
 
 // =========================================================
-// SHARED BUTTON CLASSES
+// SHARED BUTTON STYLE
 // =========================================================
 
 const BASE_BUTTON_CLASS = `
-    inline-flex
+    inline-flex h-9 min-w-9
+    shrink-0 items-center justify-center
 
-    h-10
-    min-w-10
-    shrink-0
+    rounded-lg border
 
-    items-center
-    justify-center
+    px-2
 
-    rounded-xl
-    border
+    font-display text-xs
+    font-bold tabular-nums
 
-    px-2.5
-
-    font-display
-    text-xs
-    font-bold
-    tabular-nums
-
-    backdrop-blur-md
-
-    transition-all
-    duration-200
+    transition-colors duration-200
 
     focus-visible:outline-none
     focus-visible:ring-2
-    focus-visible:ring-cyan-500
-    focus-visible:ring-offset-2
-    focus-visible:ring-offset-white
+    focus-visible:ring-amber-400
 
     disabled:cursor-not-allowed
     disabled:opacity-40
 
-    dark:focus-visible:ring-offset-[#080e19]
+    motion-reduce:transition-none
 `;
 
+
+// =========================================================
+// NORMAL BUTTON STYLE
+// =========================================================
 
 const NORMAL_BUTTON_CLASS = `
     border-slate-200
 
-    bg-white/95
+    bg-white
     text-slate-600
 
-    shadow-sm
+    hover:border-indigo-300
+    hover:bg-indigo-50
+    hover:text-indigo-700
 
-    hover:border-cyan-400/50
-    hover:bg-cyan-50
-    hover:text-cyan-700
+    dark:border-white/[0.09]
+    dark:bg-[#131c2c]
+    dark:text-indigo-300
 
-    active:scale-95
-
-    dark:border-white/[0.12]
-
-    dark:bg-[#0b1422]/85
-    dark:text-gray-300
-
-    dark:shadow-none
-
-    dark:hover:border-cyan-400/40
-    dark:hover:bg-[#10253a]/95
-    dark:hover:text-cyan-300
+    dark:hover:border-indigo-400/30
+    dark:hover:bg-indigo-400/[0.08]
+    dark:hover:text-white
 `;
 
 
 // =========================================================
-// ACTIVE BUTTON CLASS
-//
-// FSOCIETY ACTIVE PAGE COLOR:
-//
-// - #FBBF24
-// - Tailwind amber-400
-//
-// - Amber selection-style background
-// - Dark readable page number
-// - Golden border
-// - Soft amber glow
-// - Visible in front of the winter background
+// ACTIVE BUTTON STYLE
 // =========================================================
 
 const ACTIVE_BUTTON_CLASS = `
-    relative
-    z-10
-
-    border-[#FBBF24]
+    border-amber-400
 
     bg-[#FBBF24]
     text-slate-950
 
     font-black
 
-    shadow-lg
+    shadow-sm
     shadow-amber-400/30
 
-    ring-1
-    ring-amber-200/70
-
-    backdrop-blur-md
-
-    hover:border-amber-200
-    hover:bg-amber-300
-    hover:shadow-xl
-    hover:shadow-amber-400/40
-
-    active:scale-95
-
-    dark:border-[#FBBF24]
-
+    dark:border-amber-300/80
     dark:bg-[#FBBF24]
     dark:text-slate-950
 
-    dark:shadow-lg
-    dark:shadow-amber-400/25
-
-    dark:ring-amber-200/50
-
-    dark:hover:border-amber-200
-    dark:hover:bg-amber-300
-    dark:hover:shadow-amber-300/35
+    dark:shadow-amber-400/20
 `;
 
 
@@ -277,65 +180,61 @@ const ACTIVE_BUTTON_CLASS = `
 // PAGE NUMBER BUTTON
 // =========================================================
 
-const PageButton = React.memo(({
+const PageButton = memo(({
     page,
     isCurrent = false,
     disabled = false,
     onPageChange,
-}) => {
-    return (
-        <button
-            type="button"
+}) => (
+    <button
+        type="button"
 
-            onClick={() => {
-                if (
-                    !disabled &&
-                    !isCurrent &&
-                    typeof onPageChange === "function"
-                ) {
-                    onPageChange(page);
-                }
-            }}
-
-            disabled={disabled}
-
-            aria-current={
-                isCurrent ? "page" : undefined
+        onClick={() => {
+            if (
+                !disabled &&
+                !isCurrent &&
+                typeof onPageChange === "function"
+            ) {
+                onPageChange(page);
             }
+        }}
 
-            aria-label={
+        disabled={disabled && !isCurrent}
+
+        aria-current={
+            isCurrent ? "page" : undefined
+        }
+
+        aria-label={
+            isCurrent
+                ? `${page}-sahifa, joriy sahifa`
+                : `${page}-sahifaga o‘tish`
+        }
+
+        title={`${page}-sahifa`}
+
+        className={`
+            ${BASE_BUTTON_CLASS}
+
+            ${
                 isCurrent
-                    ? `${page}-sahifa, joriy sahifa`
-                    : `${page}-sahifaga o‘tish`
+                    ? ACTIVE_BUTTON_CLASS
+                    : NORMAL_BUTTON_CLASS
             }
+        `}
+    >
+        {page}
+    </button>
+));
 
-            title={
-                isCurrent
-                    ? `${page}-sahifa`
-                    : `${page}-sahifaga o‘tish`
-            }
-
-            className={`
-                ${BASE_BUTTON_CLASS}
-
-                ${
-                    isCurrent
-                        ? ACTIVE_BUTTON_CLASS
-                        : NORMAL_BUTTON_CLASS
-                }
-            `}
-        >
-            {page}
-        </button>
-    );
-});
+PageButton.displayName = "PageButton";
 
 
 // =========================================================
 // ARROW BUTTON
 // =========================================================
 
-const ArrowButton = React.memo(({
+const ArrowButton = memo(({
     direction,
     disabled = false,
     onClick,
@@ -367,16 +266,169 @@ const ArrowButton = React.memo(({
         >
             <Icon
                 size={18}
-                strokeWidth={2.3}
+                strokeWidth={2}
                 aria-hidden="true"
             />
         </button>
     );
 });
 
+ArrowButton.displayName = "ArrowButton";
+
 
 // =========================================================
-// MAIN COMPONENT
+// ELLIPSIS
+// =========================================================
+
+const PageEllipsis = memo(() => (
+    <span
+        aria-hidden="true"
+
+        className="
+            inline-flex h-9 min-w-5
+            shrink-0 items-center justify-center
+
+            font-mono text-xs font-bold
+
+            text-slate-400
+            dark:text-slate-500
+        "
+    >
+        …
+    </span>
+));
+
+PageEllipsis.displayName = "PageEllipsis";
+
+
+// =========================================================
+// MOBILE PAGE INDICATOR
+// =========================================================
+
+const MobilePageIndicator = memo(({
+    currentPage,
+    totalPages,
+}) => (
+    <div
+        aria-live="polite"
+        aria-atomic="true"
+
+        className="
+            flex min-w-0 flex-1
+
+            items-center justify-center gap-1.5
+
+            px-2
+
+            text-xs font-medium tabular-nums
+
+            text-slate-500
+
+            sm:hidden
+
+            dark:text-slate-400
+        "
+    >
+        <span>Sahifa</span>
+
+        <strong
+            className="
+                font-black
+
+                text-amber-600
+                dark:text-amber-400
+            "
+        >
+            {currentPage}
+        </strong>
+
+        <span>/</span>
+
+        <span>{totalPages}</span>
+    </div>
+));
+
+MobilePageIndicator.displayName =
+    "MobilePageIndicator";
+
+
+// =========================================================
+// PAGE SUMMARY
+// =========================================================
+
+const PageSummary = memo(({
+    currentPage,
+    totalPages,
+    count,
+}) => (
+    <p
+        aria-live="polite"
+
+        className="
+            flex flex-wrap items-center
+            justify-center gap-x-1.5 gap-y-1
+
+            text-[11px]
+            font-medium tabular-nums
+
+            text-slate-500
+            dark:text-slate-400
+        "
+    >
+        <span>Sahifa</span>
+
+        <strong
+            className="
+                font-bold
+                text-amber-600
+                dark:text-amber-400
+            "
+        >
+            {currentPage}
+        </strong>
+
+        <span>/ {totalPages}</span>
+
+        <span
+            aria-hidden="true"
+            className="mx-1 text-slate-400"
+        >
+            ·
+        </span>
+
+        <span>Jami</span>
+
+        <strong
+            className="
+                font-bold
+                text-slate-800
+                dark:text-slate-200
+            "
+        >
+            {count.toLocaleString("uz-UZ")}
+        </strong>
+
+        <span>ta muammo</span>
+    </p>
+));
+
+PageSummary.displayName = "PageSummary";
+
+
+// =========================================================
+// FSOCIETY — COMPACT PROBLEMS PAGINATION
+// =========================================================
+//
+// Existing props preserved:
+// - currentPage
+// - totalPages
+// - count
+// - onPageChange
+// - disabled
+//
+// New optional prop:
+// - placement: "top" | "bottom"
+//
 // =========================================================
 
 const ProblemsPagination = ({
@@ -387,10 +439,12 @@ const ProblemsPagination = ({
     onPageChange,
 
     disabled = false,
+
+    placement = "bottom",
 }) => {
 
     // =====================================================
-    // NORMALIZE VALUES
+    // SAFE VALUES
     // =====================================================
 
     const safeTotalPages =
@@ -405,6 +459,8 @@ const ProblemsPagination = ({
     );
 
     const safeCount = getSafeCount(count);
+
+    const isTop = placement === "top";
 
     const isDisabled =
         Boolean(disabled) ||
@@ -424,11 +480,10 @@ const ProblemsPagination = ({
     // =====================================================
 
     const items = useMemo(
-        () =>
-            buildPaginationItems(
-                safeCurrentPage,
-                safeTotalPages
-            ),
+        () => buildPaginationItems(
+            safeCurrentPage,
+            safeTotalPages
+        ),
         [
             safeCurrentPage,
             safeTotalPages,
@@ -445,16 +500,13 @@ const ProblemsPagination = ({
             return;
         }
 
-        const targetPage =
-            getPositiveInteger(
-                page,
-                safeCurrentPage
-            );
+        const targetPage = Number(page);
 
         if (
-            targetPage === safeCurrentPage ||
+            !Number.isSafeInteger(targetPage) ||
             targetPage < 1 ||
-            targetPage > safeTotalPages
+            targetPage > safeTotalPages ||
+            targetPage === safeCurrentPage
         ) {
             return;
         }
@@ -464,212 +516,119 @@ const ProblemsPagination = ({
 
 
     // =====================================================
-    // NO RECORDS
+    // EMPTY RECORDS
     // =====================================================
 
     if (safeCount <= 0) {
         return null;
     }
 
+    // No top navigation is required for one page.
+    if (isTop && safeTotalPages <= 1) {
+        return null;
+    }
+
 
     // =====================================================
-    // JSX
+    // RENDER
     // =====================================================
 
     return (
         <div
-            className="
-                mt-8
-                w-full
-                min-w-0
+            className={`
+                flex min-w-0 flex-col
+                items-center gap-2.5
 
-                sm:mt-10
-                lg:mt-12
-            "
+                ${
+                    isTop
+                        ? "w-full sm:w-auto"
+                        : "mt-5 w-full sm:mt-6"
+                }
+            `}
         >
 
-            {/* ======================================
-                PAGINATION NAVIGATION
-            ====================================== */}
+            {/* PAGINATION NAVIGATION */}
 
             {safeTotalPages > 1 && (
                 <nav
-                    aria-label="Muammolar sahifalari"
-
-                    aria-busy={
-                        Boolean(disabled)
+                    aria-label={
+                        isTop
+                            ? "Muammolar sahifalari, yuqori"
+                            : "Muammolar sahifalari"
                     }
 
-                    className="
-                        relative
+                    aria-busy={Boolean(disabled)}
 
-                        mx-auto
-                        w-full
-                        max-w-3xl
-                        min-w-0
-                    "
+                    className={`
+                        inline-flex w-full min-w-0
+
+                        items-center justify-between
+                        gap-1.5
+
+                        rounded-xl
+                        border border-slate-200/90
+
+                        bg-white/95
+
+                        p-1.5
+
+                        shadow-[0_4px_20px_rgba(15,23,42,0.035)]
+
+                        backdrop-blur-xl
+
+                        sm:w-auto
+                        sm:justify-center
+
+                        dark:border-white/[0.09]
+                        dark:bg-[#0e1625]/95
+                    `}
                 >
 
-                    {/* ==============================
-                        MOBILE NAVIGATION
-                    ============================== */}
+                    {/* PREVIOUS */}
+
+                    <ArrowButton
+                        direction="previous"
+
+                        disabled={!canGoPrevious}
+
+                        onClick={() => {
+                            handlePageChange(
+                                safeCurrentPage - 1
+                            );
+                        }}
+                    />
+
+
+                    {/* MOBILE INDICATOR */}
+
+                    <MobilePageIndicator
+                        currentPage={safeCurrentPage}
+                        totalPages={safeTotalPages}
+                    />
+
+
+                    {/* DESKTOP PAGE NUMBERS */}
 
                     <div
                         className="
-                            flex
+                            hidden min-w-0
 
-                            w-full
-                            min-w-0
-
-                            items-center
-                            justify-between
-
-                            gap-2
-
-                            sm:hidden
-                        "
-                    >
-
-                        <ArrowButton
-                            direction="previous"
-
-                            disabled={!canGoPrevious}
-
-                            onClick={() => {
-                                handlePageChange(
-                                    safeCurrentPage - 1
-                                );
-                            }}
-                        />
-
-
-                        <span
-                            aria-live="polite"
-
-                            className="
-                                inline-flex
-
-                                h-10
-                                min-w-0
-                                flex-1
-
-                                items-center
-                                justify-center
-
-                                rounded-xl
-
-                                border
-                                border-[#FBBF24]
-
-                                bg-[#FBBF24]
-                                text-slate-950
-
-                                px-3
-
-                                font-mono
-                                text-xs
-                                font-black
-                                tabular-nums
-
-                                shadow-md
-                                shadow-amber-400/25
-
-                                backdrop-blur-md
-
-                                dark:border-[#FBBF24]
-                                dark:bg-[#FBBF24]
-                                dark:text-slate-950
-                            "
-                        >
-                            {safeCurrentPage}
-                            {" / "}
-                            {safeTotalPages}
-                        </span>
-
-
-                        <ArrowButton
-                            direction="next"
-
-                            disabled={!canGoNext}
-
-                            onClick={() => {
-                                handlePageChange(
-                                    safeCurrentPage + 1
-                                );
-                            }}
-                        />
-
-                    </div>
-
-
-                    {/* ==============================
-                        DESKTOP NAVIGATION
-                    ============================== */}
-
-                    <div
-                        className="
-                            hidden
-
-                            w-full
-                            min-w-0
-
-                            items-center
-                            justify-center
-
-                            gap-1.5
+                            flex-wrap items-center
+                            justify-center gap-1
 
                             sm:flex
                         "
                     >
-
-                        {/* PREVIOUS */}
-
-                        <ArrowButton
-                            direction="previous"
-
-                            disabled={!canGoPrevious}
-
-                            onClick={() => {
-                                handlePageChange(
-                                    safeCurrentPage - 1
-                                );
-                            }}
-                        />
-
-
-                        {/* PAGE NUMBERS */}
-
                         {items.map((item) => {
+
                             if (
                                 item === DOTS_LEFT ||
                                 item === DOTS_RIGHT
                             ) {
                                 return (
-                                    <span
+                                    <PageEllipsis
                                         key={item}
-
-                                        aria-hidden="true"
-
-                                        className="
-                                            inline-flex
-
-                                            h-10
-                                            min-w-7
-
-                                            items-center
-                                            justify-center
-
-                                            font-mono
-                                            text-sm
-                                            font-bold
-
-                                            text-slate-500
-
-                                            dark:text-gray-300
-                                        "
-                                    >
-                                        ...
-                                    </span>
+                                    />
                                 );
                             }
 
@@ -691,91 +650,38 @@ const ProblemsPagination = ({
                                 />
                             );
                         })}
-
-
-                        {/* NEXT */}
-
-                        <ArrowButton
-                            direction="next"
-
-                            disabled={!canGoNext}
-
-                            onClick={() => {
-                                handlePageChange(
-                                    safeCurrentPage + 1
-                                );
-                            }}
-                        />
-
                     </div>
+
+
+                    {/* NEXT */}
+
+                    <ArrowButton
+                        direction="next"
+
+                        disabled={!canGoNext}
+
+                        onClick={() => {
+                            handlePageChange(
+                                safeCurrentPage + 1
+                            );
+                        }}
+                    />
 
                 </nav>
             )}
 
 
-            {/* ======================================
-                PAGE INFORMATION
-            ====================================== */}
+            {/* BOTTOM PAGE SUMMARY */}
 
-            <p
-                aria-live="polite"
+            {!isTop && (
+                <PageSummary
+                    currentPage={safeCurrentPage}
 
-                className="
-                    mt-5
+                    totalPages={safeTotalPages}
 
-                    break-words
-
-                    text-center
-
-                    font-mono
-                    text-[10px]
-                    font-bold
-                    uppercase
-                    tracking-[0.08em]
-                    tabular-nums
-
-                    text-slate-600
-
-                    dark:text-gray-300
-                "
-            >
-                Sahifa{" "}
-
-                <strong
-                    className="
-                        rounded-md
-
-                        border
-                        border-[#FBBF24]
-
-                        bg-[#FBBF24]
-
-                        px-1.5
-                        py-0.5
-
-                        font-black
-
-                        text-slate-950
-
-                        shadow-sm
-                        shadow-amber-400/20
-
-                        dark:border-[#FBBF24]
-                        dark:bg-[#FBBF24]
-                        dark:text-slate-950
-                    "
-                >
-                    {safeCurrentPage}
-                </strong>
-
-                {" / "}
-
-                {safeTotalPages}
-
-                {" · "}
-
-                Jami {safeCount.toLocaleString("uz-UZ")} ta muammo
-            </p>
+                    count={safeCount}
+                />
+            )}
 
         </div>
     );
@@ -786,6 +692,4 @@ const ProblemsPagination = ({
 // EXPORT
 // =========================================================
 
-export default React.memo(
-    ProblemsPagination
-);
+export default memo(ProblemsPagination);

@@ -1,4 +1,6 @@
 
+// src/components/problem-card/ProblemCardFooter.jsx
+
 import React, { memo } from "react";
 
 import {
@@ -18,46 +20,49 @@ import {
     safeNumber,
 } from "./problemCardHelpers";
 
-// =========================================================
-// FSOCIETY — PROBLEM CARD FOOTER
-//
-// - Views
-// - Solutions
-// - Stars
-// - Status-aware CTA
-// - Responsive wrapping
-// - Light / Dark Mode
-//
-// Parent card handles navigation.
-// =========================================================
 
 // =========================================================
-// STATISTICS CONFIG
+// STATISTICS CONFIGURATION
 // =========================================================
 
-const STAT_CONFIG = [
+const STAT_CONFIG = Object.freeze([
     {
         key: "views",
         label: "Ko‘rishlar",
         Icon: Eye,
-        color: "text-cyan-600 dark:text-cyan-400",
+
+        color: `
+            text-cyan-600
+            dark:text-cyan-400
+        `,
     },
+
     {
         key: "responseCount",
         label: "Yechimlar",
         Icon: MessageCircle,
-        color: "text-indigo-600 dark:text-indigo-400",
+
+        color: `
+            text-indigo-600
+            dark:text-indigo-400
+        `,
     },
+
     {
         key: "stars",
         label: "Star",
         Icon: Star,
-        color: "text-amber-600 dark:text-amber-400",
+
+        color: `
+            text-amber-600
+            dark:text-amber-400
+        `,
     },
-];
+]);
+
 
 // =========================================================
-// STAT BADGE
+// STATISTIC BADGE
 // =========================================================
 
 const StatBadge = memo(({
@@ -66,13 +71,13 @@ const StatBadge = memo(({
     value,
     color,
 }) => {
+
     const amount = Math.floor(
         safeNumber(value)
     );
 
-    const formatted = amount.toLocaleString(
-        "uz-UZ"
-    );
+    const formatted =
+        amount.toLocaleString("uz-UZ");
 
     return (
         <span
@@ -81,18 +86,20 @@ const StatBadge = memo(({
             className={`
                 ${PROBLEM_CARD_STYLES.metaBadge}
 
-                min-h-8
-                shrink-0
+                min-h-7
 
-                px-2.5
-                py-1.5
+                max-w-full
 
                 tabular-nums
             `}
         >
+            {/* STATISTIC ICON */}
+
             <Icon
-                size={14}
+                size={13}
+
                 strokeWidth={1.9}
+
                 aria-hidden="true"
 
                 className={`
@@ -101,78 +108,312 @@ const StatBadge = memo(({
                 `}
             />
 
+
+            {/* ACCESSIBLE LABEL */}
+
             <span className="sr-only">
                 {label}:{" "}
             </span>
 
-            <span className="font-bold">
+
+            {/* STATISTIC VALUE */}
+
+            <span
+                className="
+                    min-w-0
+
+                    break-words
+                    [overflow-wrap:anywhere]
+
+                    font-bold
+
+                    text-slate-700
+
+                    dark:text-slate-200
+                "
+            >
                 {formatted}
             </span>
+
         </span>
     );
 });
 
+StatBadge.displayName = "StatBadge";
+
+
 // =========================================================
-// CARD FOOTER
+// PROBLEM STATISTICS
+// =========================================================
+
+const ProblemStatistics = memo(({
+    values,
+}) => (
+    <div
+        role="group"
+
+        aria-label="Muammo statistikasi"
+
+        className="
+            flex min-w-0
+
+            flex-wrap items-center
+
+            gap-1
+        "
+    >
+        {STAT_CONFIG.map((item) => (
+            <StatBadge
+
+                key={item.key}
+
+                Icon={item.Icon}
+
+                label={item.label}
+
+                value={values[item.key]}
+
+                color={item.color}
+            />
+        ))}
+    </div>
+));
+
+ProblemStatistics.displayName =
+    "ProblemStatistics";
+
+
+// =========================================================
+// DISABLED ACTION STYLE
+// =========================================================
+
+const DISABLED_ACTION_CLASS = `
+    border-slate-200
+
+    bg-slate-100
+
+    text-slate-400
+
+    dark:border-white/[0.08]
+
+    dark:bg-white/[0.035]
+
+    dark:text-slate-500
+`;
+
+
+// =========================================================
+// CARD ACTION
+//
+// Visual action only.
+//
+// Parent ProblemCard Link handles navigation.
+// =========================================================
+
+const ProblemCardAction = memo(({
+    enabled = false,
+
+    text,
+
+    config,
+}) => (
+    <span
+        title={text}
+
+        className={`
+            inline-flex min-h-8 min-w-0
+
+            flex-[1_1_120px]
+
+            items-center justify-center gap-1.5
+
+            rounded-lg border
+
+            px-2 py-1.5
+
+            font-display
+
+            text-[10px] font-bold
+
+            leading-4
+
+            transition-colors duration-200
+
+            motion-reduce:transition-none
+
+            ${
+                enabled
+
+                    ? config.action
+
+                    : DISABLED_ACTION_CLASS
+            }
+        `}
+    >
+
+        {/* ACTION TEXT */}
+
+        <span
+            className="
+                min-w-0
+
+                break-words
+
+                text-center
+            "
+        >
+            {text}
+        </span>
+
+
+        {/* ACTION ICON */}
+
+        {enabled && (
+            <ArrowRight
+
+                size={14}
+
+                strokeWidth={2}
+
+                aria-hidden="true"
+
+                className="
+                    shrink-0
+
+                    transition-transform duration-200
+
+                    group-hover:translate-x-0.5
+
+                    motion-reduce:transform-none
+
+                    motion-reduce:transition-none
+                "
+            />
+        )}
+
+    </span>
+));
+
+ProblemCardAction.displayName =
+    "ProblemCardAction";
+
+
+// =========================================================
+// FSOCIETY — COMPACT PROBLEM CARD FOOTER
+//
+// Preserved:
+//
+// - Views
+// - Solutions
+// - Stars
+// - Status-aware CTA
+// - Normalized and legacy props
+// - Existing navigation contract
+// - Light / Dark Mode
+//
+// No API requests.
+// No Redux.
 // =========================================================
 
 const ProblemCardFooter = ({
+
+    // NORMALIZED PROPS
+
     stats = null,
 
     ctaText = "",
+
     hasValidId = false,
 
     status = "pending",
+
     isSolved = false,
 
     statusConfig = null,
 
-    // Legacy props
+
+    // LEGACY PROPS
+
     views = 0,
+
     star = 0,
+
     responseCount = 0,
+
 }) => {
+
     // =====================================================
-    // NORMALIZED VALUES
+    // NORMALIZE STATISTICS
     // =====================================================
 
     const values = {
-        views: stats?.views ?? views,
+
+        views:
+            stats?.views ??
+            views,
 
         responseCount:
             stats?.responseCount ??
             responseCount,
 
-        stars: stats?.stars ?? star,
+        stars:
+            stats?.stars ??
+            star,
     };
+
+
+    // =====================================================
+    // RESOLVE STATUS CONFIGURATION
+    // =====================================================
 
     const config =
         statusConfig?.action
+
             ? statusConfig
+
             : getProblemCardStatusConfig(
                 status,
                 isSolved
             );
 
+
     // =====================================================
-    // ACTION TEXT
+    // DEFAULT ACTION TEXT
     // =====================================================
 
     const defaultText =
+
         config.key === "rejected"
+
             ? "Tafsilotni ko‘rish"
+
             : config.key === "solved"
+
                 ? "Yechimni ko‘rish"
+
                 : "Muammoni ko‘rish";
 
-    const enabled = Boolean(hasValidId);
-
-    const actionText = enabled
-        ? cleanText(ctaText, defaultText)
-        : "ID mavjud emas";
 
     // =====================================================
-    // JSX
+    // ACTION STATE
+    // =====================================================
+
+    const enabled = Boolean(
+        hasValidId
+    );
+
+    const actionText = enabled
+
+        ? cleanText(
+            ctaText,
+            defaultText
+        )
+
+        : "ID mavjud emas";
+
+
+    // =====================================================
+    // RENDER
     // =====================================================
 
     return (
@@ -180,148 +421,54 @@ const ProblemCardFooter = ({
             className="
                 mt-auto
 
-                w-full
-                min-w-0
+                w-full min-w-0
 
-                border-t
-                border-slate-200
+                border-t border-slate-200
 
-                pt-4
+                pt-2.5
 
-                dark:border-white/[0.09]
+                dark:border-white/[0.08]
             "
         >
+
             <div
                 className="
-                    flex
-                    w-full
-                    min-w-0
+                    flex w-full min-w-0
 
-                    flex-wrap
-                    items-center
-                    justify-between
-                    gap-3
+                    flex-wrap items-center
+
+                    justify-between gap-1.5
                 "
             >
-                {/* ==================================
-                    STATISTICS
-                ================================== */}
 
-                <div
-                    role="group"
-                    aria-label="Muammo statistikasi"
+                {/* ======================================== */}
+                {/* STATISTICS                               */}
+                {/* ======================================== */}
 
-                    className="
-                        flex
-                        min-w-0
+                <ProblemStatistics
+                    values={values}
+                />
 
-                        flex-wrap
-                        items-center
-                        gap-1.5
 
-                        sm:gap-2
-                    "
-                >
-                    {STAT_CONFIG.map((item) => (
-                        <StatBadge
-                            key={item.key}
+                {/* ======================================== */}
+                {/* DETAIL ACTION                            */}
+                {/* ======================================== */}
 
-                            Icon={item.Icon}
-                            label={item.label}
+                <ProblemCardAction
 
-                            value={
-                                values[item.key]
-                            }
+                    enabled={enabled}
 
-                            color={item.color}
-                        />
-                    ))}
-                </div>
+                    text={actionText}
 
-                {/* ==================================
-                    CTA
+                    config={config}
+                />
 
-                    Visual only.
-                    Parent Link handles navigation.
-                ================================== */}
-
-                <span
-                    className={`
-                        inline-flex
-
-                        min-h-10
-                        min-w-0
-
-                        w-full
-
-                        items-center
-                        justify-center
-                        gap-2
-
-                        rounded-xl
-                        border
-
-                        px-4
-                        py-2
-
-                        font-display
-                        text-[11px]
-                        font-black
-                        leading-5
-
-                        transition-colors
-                        duration-200
-
-                        sm:w-auto
-                        sm:rounded-2xl
-
-                        ${
-                            enabled
-                                ? config.action
-                                : `
-                                    border-slate-200
-                                    bg-slate-100
-                                    text-slate-400
-
-                                    dark:border-white/[0.08]
-                                    dark:bg-white/[0.035]
-                                    dark:text-gray-500
-                                `
-                        }
-                    `}
-                >
-                    <span
-                        className="
-                            min-w-0
-                            text-center
-                        "
-                    >
-                        {actionText}
-                    </span>
-
-                    {enabled && (
-                        <ArrowRight
-                            size={15}
-                            strokeWidth={2}
-                            aria-hidden="true"
-
-                            className="
-                                shrink-0
-
-                                transition-transform
-                                duration-200
-
-                                group-hover:translate-x-1
-
-                                motion-reduce:transform-none
-                            "
-                        />
-                    )}
-                </span>
             </div>
+
         </footer>
     );
 };
+
 
 // =========================================================
 // EXPORT

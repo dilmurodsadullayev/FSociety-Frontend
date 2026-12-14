@@ -1,9 +1,9 @@
 
-import React from "react";
+// src/components/problem-card/ProblemCardHeader.jsx
 
-import {
-    Clock3,
-} from "lucide-react";
+import React, { memo } from "react";
+
+import { Clock3 } from "lucide-react";
 
 import UserImage from "../../assests/userImage.jpeg";
 
@@ -17,37 +17,21 @@ import {
     cleanText,
 } from "./problemCardHelpers";
 
-// =========================================================
-// FSOCIETY — PROBLEM CARD HEADER
-//
-// Responsibilities:
-// - Author avatar
-// - Full name
-// - Username
-// - Creation time
-// - Problem status
-//
-// Features:
-// - Light / Dark Mode
-// - Responsive layout
-// - Accessible status labels
-// - Image fallback
-// - Backend and normalized data support
-//
-// No API requests.
-// No Redux.
-// =========================================================
 
 // =========================================================
 // AUTHOR AVATAR
 // =========================================================
 
-const AuthorAvatar = React.memo(({
+const AuthorAvatar = memo(({
     src,
+
     username,
+
     name,
+
     statusConfig,
 }) => {
+
     // =====================================================
     // SAFE VALUES
     // =====================================================
@@ -59,71 +43,131 @@ const AuthorAvatar = React.memo(({
         "Foydalanuvchi"
     );
 
+    const frameUsername =
+        typeof username === "string"
+
+            ? username.trim()
+
+            : "";
+
+
     // =====================================================
-    // JSX
+    // RENDER
     // =====================================================
 
     return (
         <div
             className="
                 relative inline-flex
-                h-[66px]
-                w-[66px]
-                shrink-0
-                items-center justify-center
 
-                sm:h-[72px]
-                sm:w-[72px]
+                h-14 w-14
+
+                shrink-0 items-center justify-center
+
+                sm:h-[60px]
+                sm:w-[60px]
             "
         >
-            {/* AVATAR */}
+
+            {/* ============================================ */}
+            {/* AVATAR AMBIENT GLOW                          */}
+            {/* ============================================ */}
+
+            <div
+                aria-hidden="true"
+
+                className="
+                    pointer-events-none
+
+                    absolute inset-2
+
+                    rounded-full
+
+                    bg-indigo-500/[0.07]
+
+                    blur-lg
+
+                    dark:bg-indigo-400/[0.12]
+                "
+            />
+
+
+            {/* ============================================ */}
+            {/* PUBLIC FRAMED AVATAR                         */}
+            {/* ============================================ */}
 
             <PublicFramedAvatar
-                username={username}
+
+                username={frameUsername}
+
                 avatarUrl={imageSrc}
+
                 displayName={avatarName}
-                className="h-11 w-11 sm:h-12 sm:w-12"
-                plainClassName={`rounded-2xl border-2 ${statusConfig.avatarBorder}`}
-                showFrame={Boolean(username)}
+
+                className="
+                    h-9 w-9
+
+                    sm:h-10 sm:w-10
+                "
+
+                plainClassName={`
+                    rounded-xl border-2
+
+                    ${statusConfig.avatarBorder}
+                `}
+
+                showFrame={
+                    Boolean(frameUsername) &&
+                    frameUsername !== "unknown"
+                }
+
                 loading="lazy"
             />
 
-            {/* STATUS DOT */}
+
+            {/* ============================================ */}
+            {/* PROBLEM STATUS DOT                           */}
+            {/* ============================================ */}
 
             <span
                 aria-hidden="true"
 
                 className={`
-                    absolute z-20
-                    -bottom-0.5
-                    -right-0.5
+                    pointer-events-none
 
-                    h-3.5
-                    w-3.5
+                    absolute bottom-0.5 right-0.5
+
+                    z-20
+
+                    h-3 w-3
 
                     rounded-full
 
-                    border-[3px]
-                    border-white
+                    border-2 border-white
 
-                    dark:border-[#0B1020]
+                    dark:border-[#0e1625]
 
                     ${statusConfig.dot}
                 `}
             />
+
         </div>
     );
 });
+
+AuthorAvatar.displayName = "AuthorAvatar";
+
 
 // =========================================================
 // AUTHOR INFORMATION
 // =========================================================
 
-const AuthorInformation = React.memo(({
+const AuthorInformation = memo(({
     author,
 }) => {
+
     // =====================================================
-    // SAFE VALUES
+    // NORMALIZE AUTHOR DATA
     // =====================================================
 
     const username = cleanText(
@@ -133,70 +177,89 @@ const AuthorInformation = React.memo(({
 
     const fullName = cleanText(
         author?.fullName,
+
         username === "unknown"
+
             ? "Anonymous"
+
             : username
     );
 
     const createdLabel = cleanText(
         author?.createdLabel,
-        "Sana noma'lum"
+
+        "Sana noma’lum"
     );
 
-    const createdAt = author?.createdAt;
 
     // =====================================================
     // VALID DATE
     // =====================================================
 
+    const createdAt = author?.createdAt;
+
     const parsedDate = createdAt
+
         ? new Date(createdAt)
+
         : null;
 
     const validDate =
-        parsedDate &&
-        !Number.isNaN(parsedDate.getTime());
+        parsedDate !== null &&
+
+        !Number.isNaN(
+            parsedDate.getTime()
+        );
 
     const dateTime = validDate
+
         ? parsedDate.toISOString()
+
         : undefined;
 
+
     // =====================================================
-    // AVOID DUPLICATE NAME
+    // AVOID DUPLICATE USERNAME
     // =====================================================
 
     const showUsername =
+
         username !== "unknown" &&
+
         fullName.toLowerCase() !==
             username.toLowerCase();
 
+
     // =====================================================
-    // JSX
+    // RENDER
     // =====================================================
 
     return (
         <div
             className="
-                flex
-                min-w-0
-                flex-1
+                flex min-w-0 flex-1
 
-                flex-col
-                justify-center
-                gap-1
+                flex-col justify-center
+
+                gap-0.5
             "
         >
-            {/* FULL NAME */}
 
-            <h4
+            {/* ============================================ */}
+            {/* FULL NAME                                    */}
+            {/* ============================================ */}
+
+            <p
                 title={fullName}
 
                 className="
                     truncate
 
                     font-display
+
                     text-[13px]
                     font-black
+
                     leading-5
 
                     text-slate-900
@@ -207,41 +270,58 @@ const AuthorInformation = React.memo(({
                 "
             >
                 {fullName}
-            </h4>
+            </p>
 
-            {/* USERNAME + DATE */}
+
+            {/* ============================================ */}
+            {/* USERNAME AND CREATION DATE                   */}
+            {/* ============================================ */}
 
             <div
                 className="
-                    flex
-                    min-w-0
+                    flex min-w-0
 
-                    flex-wrap
-                    items-center
-                    gap-x-2
-                    gap-y-1
+                    flex-wrap items-center
+
+                    gap-x-1.5 gap-y-0.5
 
                     text-[10px]
-                    font-medium
+
+                    font-medium leading-4
 
                     text-slate-500
 
-                    dark:text-gray-400
+                    dark:text-slate-400
                 "
             >
+
                 {/* USERNAME */}
 
                 {showUsername && (
-                    <>
+
+                    <span
+                        className="
+                            inline-flex min-w-0
+
+                            items-center gap-1.5
+                        "
+                    >
+
                         <span
                             title={`@${username}`}
 
                             className="
-                                max-w-[115px]
+                                max-w-[110px]
+
                                 truncate
+
                                 font-mono
 
-                                sm:max-w-[150px]
+                                sm:max-w-[135px]
+
+                                text-indigo-600
+
+                                dark:text-indigo-300
                             "
                         >
                             @{username}
@@ -251,66 +331,86 @@ const AuthorInformation = React.memo(({
                             aria-hidden="true"
 
                             className="
+                                shrink-0
+
                                 text-slate-300
 
-                                dark:text-gray-600
+                                dark:text-slate-600
                             "
                         >
-                            •
+                            ·
                         </span>
-                    </>
+
+                    </span>
+
                 )}
 
-                {/* CREATED DATE */}
+
+                {/* CREATION DATE */}
 
                 <time
+
                     dateTime={dateTime}
 
                     title={
                         validDate
+
                             ? parsedDate.toLocaleString(
                                 "uz-UZ"
                             )
+
                             : createdLabel
                     }
 
                     className="
-                        inline-flex
-                        min-w-0
+                        inline-flex max-w-full min-w-0
 
-                        items-center
-                        gap-1
+                        items-center gap-1
                     "
                 >
+
                     <Clock3
-                        size={12}
+                        size={11}
+
                         strokeWidth={1.8}
+
                         aria-hidden="true"
 
                         className="
                             shrink-0
+
                             text-slate-400
 
-                            dark:text-gray-500
+                            dark:text-slate-500
                         "
                     />
 
                     <span className="truncate">
+
                         {createdLabel}
+
                     </span>
+
                 </time>
+
             </div>
+
         </div>
     );
 });
+
+AuthorInformation.displayName =
+    "AuthorInformation";
+
 
 // =========================================================
 // PROBLEM STATUS BADGE
 // =========================================================
 
-const ProblemStatusBadge = React.memo(({
+const ProblemStatusBadge = memo(({
     config,
 }) => {
+
     const Icon = config.Icon;
 
     return (
@@ -318,37 +418,35 @@ const ProblemStatusBadge = React.memo(({
             title={config.label}
 
             className={`
-                inline-flex
+                inline-flex min-h-6 max-w-full
 
-                min-h-8
-                shrink-0
+                shrink-0 items-center justify-center
 
-                items-center
-                justify-center
-                gap-1.5
+                gap-1
 
-                rounded-xl
-                border
+                rounded-md border
 
-                px-2.5
-                py-1.5
+                px-1.5 py-1
 
                 font-display
-                text-[9px]
-                font-black
 
-                uppercase
-                tracking-[0.04em]
+                text-[9px] font-black
 
-                sm:px-3
-                sm:text-[10px]
+                leading-tight uppercase
+
+                tracking-[0.02em]
+
+                sm:px-2
 
                 ${config.pill}
             `}
         >
+
             <Icon
-                size={13}
+                size={12}
+
                 strokeWidth={2}
+
                 aria-hidden="true"
 
                 className="shrink-0"
@@ -357,108 +455,153 @@ const ProblemStatusBadge = React.memo(({
             <span>
                 {config.label}
             </span>
+
         </span>
     );
 });
 
+ProblemStatusBadge.displayName =
+    "ProblemStatusBadge";
+
+
 // =========================================================
-// MAIN HEADER
+// FSOCIETY — COMPACT PROBLEM CARD HEADER
+//
+// Preserved:
+//
+// - Author avatar
+// - Purchased profile frames
+// - Full name
+// - Username
+// - Creation date
+// - Problem status
+// - Image fallback
+// - Existing props
+// - Dark / Light Mode
+//
+// No Redux changes.
+// No direct API requests.
+//
 // =========================================================
 
 const ProblemCardHeader = ({
     author = null,
 
     status = "pending",
+
     isSolved = false,
 
     statusConfig = null,
 }) => {
+
     // =====================================================
-    // STATUS CONFIG
+    // RESOLVE STATUS
     // =====================================================
 
     const config =
+
         statusConfig ||
+
         getProblemCardStatusConfig(
             status,
             isSolved
         );
 
+
     // =====================================================
-    // AUTHOR DATA
+    // NORMALIZE AUTHOR
     // =====================================================
 
     const authorData = author || {};
 
     const authorName = cleanText(
         authorData.fullName,
+
         "Anonymous"
     );
 
+    const frameUsername =
+
+        authorData.frameUsername ??
+
+        (
+            authorData.username === "unknown"
+
+                ? ""
+
+                : authorData.username
+        );
+
+
     // =====================================================
-    // JSX
+    // RENDER
     // =====================================================
 
     return (
         <header
             className="
-                mb-5
+                mb-2.5
 
-                flex
-                w-full
-                min-w-0
+                flex w-full min-w-0
 
-                flex-wrap
-                items-start
+                flex-wrap items-center
+
                 justify-between
-                gap-3
+
+                gap-x-2 gap-y-1.5
             "
         >
-            {/* ======================================
-                AUTHOR
-            ====================================== */}
+
+            {/* ============================================ */}
+            {/* AUTHOR                                      */}
+            {/* ============================================ */}
 
             <div
                 className="
-                    flex
-                    min-w-0
-                    flex-1
+                    flex min-w-[135px] flex-1
 
-                    items-center
-                    gap-3
+                    items-center gap-1.5
+
+                    sm:gap-2
                 "
             >
+
                 <AuthorAvatar
+
                     src={authorData.avatar}
-                    username={
-                        authorData.frameUsername ??
-                        (authorData.username === "unknown"
-                            ? ""
-                            : authorData.username)
-                    }
+
+                    username={frameUsername}
+
                     name={authorName}
 
                     statusConfig={config}
                 />
 
+
                 <AuthorInformation
+
                     author={authorData}
                 />
+
             </div>
 
-            {/* ======================================
-                STATUS
-            ====================================== */}
+
+            {/* ============================================ */}
+            {/* PROBLEM STATUS                               */}
+            {/* ============================================ */}
 
             <ProblemStatusBadge
+
                 config={config}
             />
+
         </header>
     );
 };
+
 
 // =========================================================
 // EXPORT
 // =========================================================
 
-export default React.memo(ProblemCardHeader);
+export default memo(ProblemCardHeader);

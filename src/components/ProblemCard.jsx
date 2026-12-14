@@ -1,27 +1,34 @@
 
+// src/components/ProblemCard.jsx
+
 import React, { memo } from "react";
+
 import { Link } from "react-router-dom";
 
-import {
-    Bug,
-} from "lucide-react";
+import { Bug } from "lucide-react";
 
 import { limitText } from "../utils/limitText";
+
 
 // =========================================================
 // PROBLEM CARD COMPONENTS
 // =========================================================
 
-import ProblemCardHeader from "./problem-card/ProblemCardHeader";
+import ProblemCardHeader
+    from "./problem-card/ProblemCardHeader";
 
-import ProblemCardPriority from "./problem-card/ProblemCardPriority";
+import ProblemCardPriority
+    from "./problem-card/ProblemCardPriority";
 
-import ProblemCardStack from "./problem-card/ProblemCardStack";
+import ProblemCardStack
+    from "./problem-card/ProblemCardStack";
 
-import ProblemCardFooter from "./problem-card/ProblemCardFooter";
+import ProblemCardFooter
+    from "./problem-card/ProblemCardFooter";
+
 
 // =========================================================
-// CONFIG & HELPERS
+// CONFIGURATION AND HELPERS
 // =========================================================
 
 import {
@@ -34,29 +41,6 @@ import {
     normalizeProblemCardData,
 } from "./problem-card/problemCardHelpers";
 
-// =========================================================
-// FSOCIETY — PROBLEM CARD
-//
-// Responsibilities:
-// - Normalize incoming problem data
-// - Build the card layout
-// - Connect modular components
-// - Handle navigation
-// - Apply status-aware decoration
-//
-// Supported interfaces:
-//
-// <ProblemCard problem={problem} />
-//
-// <ProblemCard
-//     id={1}
-//     name="Example"
-//     username="developer"
-// />
-//
-// No Redux.
-// No direct API requests.
-// =========================================================
 
 // =========================================================
 // PROBLEM TICKET LABEL
@@ -65,6 +49,7 @@ import {
 const ProblemTicketLabel = memo(({
     id = null,
 }) => {
+
     const hasId =
         id !== null &&
         id !== undefined &&
@@ -73,61 +58,50 @@ const ProblemTicketLabel = memo(({
     return (
         <div
             className="
-                mb-3
+                mb-2 flex w-full min-w-0
 
-                flex
-                w-full
-                min-w-0
-
-                flex-wrap
-                items-center
-                justify-between
-                gap-2
+                flex-wrap items-center
+                justify-between gap-1.5
             "
         >
+
             {/* TICKET TYPE */}
 
             <span
                 className="
-                    inline-flex
-                    min-h-7
+                    inline-flex min-h-6
 
-                    items-center
-                    justify-center
-                    gap-1.5
+                    items-center justify-center gap-1.5
 
-                    rounded-full
-                    border
-                    border-cyan-300/60
+                    rounded-md
+                    border border-cyan-200/80
 
-                    bg-cyan-50
+                    bg-cyan-50/80
 
-                    px-2.5
-                    py-1
+                    px-1.5 py-0.5
 
-                    font-mono
-                    text-[10px]
-                    font-bold
-                    uppercase
-                    tracking-[0.06em]
+                    font-mono text-[9px]
+                    font-bold uppercase
 
-                    text-cyan-800
+                    tracking-wider
 
-                    dark:border-cyan-400/20
-                    dark:bg-cyan-400/[0.08]
+                    text-cyan-700
+
+                    dark:border-cyan-400/15
+                    dark:bg-cyan-400/[0.07]
                     dark:text-cyan-300
                 "
             >
                 <Bug
-                    size={13}
+                    size={12}
                     strokeWidth={1.9}
                     aria-hidden="true"
-
                     className="shrink-0"
                 />
 
                 Problem ticket
             </span>
+
 
             {/* TICKET ID */}
 
@@ -136,29 +110,36 @@ const ProblemTicketLabel = memo(({
                     title={`Muammo ID: ${id}`}
 
                     className="
-                        max-w-[125px]
-                        min-w-0
+                        max-w-[120px] min-w-0
 
                         truncate
 
-                        font-mono
-                        text-[11px]
-                        font-bold
-                        tabular-nums
+                        rounded-md
 
-                        text-slate-400
+                        bg-slate-100
 
-                        sm:max-w-[160px]
+                        px-1.5 py-1
 
-                        dark:text-gray-500
+                        font-mono text-[10px]
+                        font-bold tabular-nums
+
+                        text-slate-500
+
+                        dark:bg-white/[0.04]
+                        dark:text-slate-400
                     "
                 >
                     #{id}
                 </span>
             )}
+
         </div>
     );
 });
+
+ProblemTicketLabel.displayName =
+    "ProblemTicketLabel";
+
 
 // =========================================================
 // PROBLEM TITLE
@@ -168,9 +149,12 @@ const ProblemCardTitle = memo(({
     title = "Nomsiz muammo",
     hasValidId = false,
 }) => {
+
     const safeTitle =
         typeof title === "string" && title.trim()
+
             ? title.trim()
+
             : "Nomsiz muammo";
 
     return (
@@ -178,28 +162,28 @@ const ProblemCardTitle = memo(({
             title={safeTitle}
 
             className={`
-                mb-4
+                mb-2.5 min-w-0
 
-                min-h-[3rem]
-                min-w-0
+                line-clamp-2
 
                 break-words
                 [overflow-wrap:anywhere]
 
                 font-display
-                text-[18px]
-                font-black
-                leading-[1.45]
+                text-base font-black
+
+                leading-snug
                 tracking-tight
 
                 text-slate-900
 
-                transition-colors
-                duration-200
+                transition-colors duration-200
 
-                sm:text-xl
+                sm:text-[17px]
 
                 dark:text-white
+
+                motion-reduce:transition-none
 
                 ${
                     hasValidId
@@ -220,19 +204,172 @@ const ProblemCardTitle = memo(({
     );
 });
 
+ProblemCardTitle.displayName =
+    "ProblemCardTitle";
+
+
 // =========================================================
-// MAIN COMPONENT
+// PROBLEM CARD BACKGROUND
+// =========================================================
+
+const ProblemCardBackground = memo(({
+    statusConfig,
+}) => (
+    <div
+        aria-hidden="true"
+
+        className="
+            pointer-events-none
+            absolute inset-0
+
+            overflow-hidden
+        "
+    >
+
+        {/* CYAN AMBIENT GLOW */}
+
+        <div
+            className="
+                absolute -left-20 -top-24
+
+                h-44 w-44 rounded-full
+
+                bg-cyan-500/[0.035]
+
+                blur-[60px]
+
+                transition-colors duration-300
+
+                group-hover:bg-cyan-500/[0.07]
+
+                dark:bg-cyan-400/[0.045]
+                dark:group-hover:bg-cyan-400/[0.08]
+
+                motion-reduce:transition-none
+            "
+        />
+
+
+        {/* INDIGO AMBIENT GLOW */}
+
+        <div
+            className="
+                absolute -bottom-24 -right-20
+
+                h-44 w-44 rounded-full
+
+                bg-indigo-500/[0.035]
+
+                blur-[60px]
+
+                transition-colors duration-300
+
+                group-hover:bg-indigo-500/[0.07]
+
+                dark:bg-indigo-400/[0.045]
+                dark:group-hover:bg-indigo-400/[0.08]
+
+                motion-reduce:transition-none
+            "
+        />
+
+
+        {/* DECORATIVE GRID */}
+
+        <div
+            className="
+                absolute right-0 top-0
+
+                h-24 w-28
+
+                opacity-25
+
+                dark:opacity-35
+            "
+
+            style={{
+                backgroundImage: `
+                    linear-gradient(
+                        to right,
+                        rgba(129,140,248,0.12) 1px,
+                        transparent 1px
+                    ),
+                    linear-gradient(
+                        to bottom,
+                        rgba(129,140,248,0.12) 1px,
+                        transparent 1px
+                    )
+                `,
+
+                backgroundSize: "15px 15px",
+
+                maskImage:
+                    "linear-gradient(to bottom left, black, transparent)",
+
+                WebkitMaskImage:
+                    "linear-gradient(to bottom left, black, transparent)",
+            }}
+        />
+
+
+        {/* STATUS ACCENT LINE */}
+
+        <div
+            className={`
+                absolute inset-x-0 top-0
+
+                h-[2px]
+
+                bg-gradient-to-r
+
+                ${statusConfig.line}
+            `}
+        />
+
+    </div>
+));
+
+ProblemCardBackground.displayName =
+    "ProblemCardBackground";
+
+
+// =========================================================
+// FSOCIETY — COMPACT PROBLEM CARD
+// =========================================================
+//
+// Supported interfaces:
+//
+// <ProblemCard problem={problem} />
+//
+// <ProblemCard
+//     id={1}
+//     name="Example"
+//     username="developer"
+// />
+//
+// Preserved:
+// - Data normalization
+// - Existing legacy props
+// - Author information
+// - Status configuration
+// - Urgent problems
+// - Deadline
+// - FCoin reward
+// - Programming languages
+// - Technologies
+// - Statistics
+// - Detail navigation
+//
 // =========================================================
 
 const ProblemCard = ({
-    // New contract
+
+    // NEW CONTRACT
+
     problem = null,
 
-    // ================================================
+
     // LEGACY PROPS
-    //
-    // Preserved for other existing usages.
-    // ================================================
 
     id,
 
@@ -259,7 +396,9 @@ const ProblemCard = ({
     isUrgent,
     deadline,
     offeredCoins,
+
 }) => {
+
     // =====================================================
     // NORMALIZE BACKEND / LEGACY DATA
     // =====================================================
@@ -295,6 +434,7 @@ const ProblemCard = ({
         }
     );
 
+
     // =====================================================
     // STATUS CONFIGURATION
     // =====================================================
@@ -305,16 +445,9 @@ const ProblemCard = ({
             data.solved
         );
 
+
     // =====================================================
-    // NAVIGATION
-    //
-    // Keep the original detail URL contract.
-    //
-    // Valid ID:
-    // /problem/:id/detail
-    //
-    // Missing ID:
-    // Render a non-interactive div.
+    // DETAIL NAVIGATION
     // =====================================================
 
     const hasValidId =
@@ -333,170 +466,100 @@ const ProblemCard = ({
         }
         : {};
 
+
     // =====================================================
     // CARD CLASSES
+    //
+    // The previous fixed 380px minimum height is removed.
+    //
+    // Existing shared style configuration is preserved.
     // =====================================================
 
     const cardClassName = `
         ${PROBLEM_CARD_STYLES.outer}
-
-        min-h-[380px]
 
         ${
             hasValidId
                 ? "cursor-pointer"
                 : `
                     cursor-default
+
                     opacity-90
 
                     hover:translate-y-0
                 `
         }
+
+        motion-reduce:transform-none
+        motion-reduce:transition-none
     `;
 
+
     // =====================================================
-    // JSX
+    // RENDER
     // =====================================================
 
     return (
         <article
             className="
-                h-full
-                w-full
-                min-w-0
-
-                animate-fade-in-up
-                motion-reduce:animate-none
+                h-full w-full min-w-0
             "
         >
-            {/* ======================================
-                CARD ROOT
-            ====================================== */}
 
             <CardRoot
                 {...cardRootProps}
 
                 className={cardClassName}
             >
-                {/* ==================================
-                    BACKGROUND ACCENTS
-                ================================== */}
 
-                <div
-                    aria-hidden="true"
+                {/* ======================================== */}
+                {/* BACKGROUND AND STATUS ACCENT             */}
+                {/* ======================================== */}
 
-                    className="
-                        pointer-events-none
-
-                        absolute
-                        -left-24
-                        -top-24
-
-                        h-52
-                        w-52
-
-                        rounded-full
-
-                        bg-cyan-500/[0.035]
-
-                        blur-3xl
-
-                        transition-colors
-                        duration-300
-
-                        group-hover:bg-cyan-500/[0.07]
-
-                        dark:bg-cyan-400/[0.045]
-                        dark:group-hover:bg-cyan-400/[0.09]
-                    "
+                <ProblemCardBackground
+                    statusConfig={statusConfig}
                 />
 
-                <div
-                    aria-hidden="true"
 
-                    className="
-                        pointer-events-none
-
-                        absolute
-                        -bottom-24
-                        -right-24
-
-                        h-52
-                        w-52
-
-                        rounded-full
-
-                        bg-indigo-500/[0.035]
-
-                        blur-3xl
-
-                        transition-colors
-                        duration-300
-
-                        group-hover:bg-indigo-500/[0.07]
-
-                        dark:bg-indigo-400/[0.045]
-                        dark:group-hover:bg-indigo-400/[0.08]
-                    "
-                />
-
-                {/* ==================================
-                    STATUS ACCENT LINE
-                ================================== */}
-
-                <div
-                    aria-hidden="true"
-
-                    className={`
-                        pointer-events-none
-
-                        absolute
-                        inset-x-0
-                        top-0
-
-                        h-[2px]
-
-                        bg-gradient-to-r
-
-                        ${statusConfig.line}
-                    `}
-                />
-
-                {/* ==================================
-                    CARD CONTENT
-                ================================== */}
+                {/* ======================================== */}
+                {/* MAIN CARD CONTENT                        */}
+                {/* ======================================== */}
 
                 <div
                     className={`
                         ${PROBLEM_CARD_STYLES.body}
 
-                        z-10
+                        relative z-10
                     `}
                 >
-                    {/* ==========================
-                        AUTHOR + STATUS
-                    ========================== */}
+
+                    {/* ==================================== */}
+                    {/* AUTHOR AND STATUS                    */}
+                    {/* ==================================== */}
 
                     <ProblemCardHeader
                         author={data.author}
 
                         status={data.status}
+
                         isSolved={data.solved}
 
                         statusConfig={statusConfig}
                     />
 
-                    {/* ==========================
-                        TICKET LABEL / ID
-                    ========================== */}
+
+                    {/* ==================================== */}
+                    {/* TICKET LABEL AND ID                  */}
+                    {/* ==================================== */}
 
                     <ProblemTicketLabel
                         id={data.id}
                     />
 
-                    {/* ==========================
-                        TITLE
-                    ========================== */}
+
+                    {/* ==================================== */}
+                    {/* PROBLEM TITLE                        */}
+                    {/* ==================================== */}
 
                     <ProblemCardTitle
                         title={data.title}
@@ -504,17 +567,19 @@ const ProblemCard = ({
                         hasValidId={hasValidId}
                     />
 
-                    {/* ==========================
-                        URGENT / FCOIN / DEADLINE
-                    ========================== */}
+
+                    {/* ==================================== */}
+                    {/* PRIORITY / FCOIN / DEADLINE           */}
+                    {/* ==================================== */}
 
                     <ProblemCardPriority
                         priority={data.priority}
                     />
 
-                    {/* ==========================
-                        LANGUAGES / TECHNOLOGIES
-                    ========================== */}
+
+                    {/* ==================================== */}
+                    {/* LANGUAGES AND TECHNOLOGIES           */}
+                    {/* ==================================== */}
 
                     <ProblemCardStack
                         languages={data.languages}
@@ -524,21 +589,23 @@ const ProblemCard = ({
                         }
                     />
 
-                    {/* ==========================
-                        FOOTER SPACING
-                    ========================== */}
+
+                    {/* ==================================== */}
+                    {/* FLEXIBLE FOOTER SPACING              */}
+                    {/* ==================================== */}
 
                     <div
                         aria-hidden="true"
+
                         className="
-                            min-h-3
-                            flex-1
+                            min-h-2 flex-1
                         "
                     />
 
-                    {/* ==========================
-                        STATS / CTA
-                    ========================== */}
+
+                    {/* ==================================== */}
+                    {/* STATISTICS AND ACTION                */}
+                    {/* ==================================== */}
 
                     <ProblemCardFooter
                         stats={data.stats}
@@ -548,15 +615,20 @@ const ProblemCard = ({
                         hasValidId={hasValidId}
 
                         status={data.status}
+
                         isSolved={data.solved}
 
                         statusConfig={statusConfig}
                     />
+
                 </div>
+
             </CardRoot>
+
         </article>
     );
 };
+
 
 // =========================================================
 // EXPORT

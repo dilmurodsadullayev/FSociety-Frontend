@@ -1,5 +1,8 @@
 
+// src/components/problem-card/ProblemCardPriority.jsx
+
 import React, {
+    memo,
     useEffect,
     useState,
 } from "react";
@@ -16,84 +19,125 @@ import {
     toBoolean,
 } from "./problemCardHelpers";
 
+
 // =========================================================
-// FSOCIETY — PROBLEM CARD PRIORITY
-//
-// Responsibilities:
-// - Urgent status
-// - FCoin bounty
-// - Deadline countdown
-//
-// Features:
-// - Light / Dark Mode
-// - Responsive badges
-// - Accessible labels
-// - Safe backend values
-// - Deadline auto-refresh
-// - Timer cleanup
-//
-// No API requests.
-// No Redux.
+// CONFIGURATION
 // =========================================================
+
+const DEADLINE_UPDATE_INTERVAL = 60 * 1000;
+
+
+// =========================================================
+// SHARED BADGE STYLES
+// =========================================================
+
+const BASE_BADGE_CLASS = `
+    inline-flex min-h-6 max-w-full min-w-0
+
+    items-center justify-center gap-1
+
+    rounded-md border
+
+    px-1.5 py-1
+
+    font-display text-[10px]
+    font-bold leading-tight
+
+    tabular-nums
+`;
+
+
+// =========================================================
+// PRIORITY COLORS
+// =========================================================
+
+const BADGE_STYLES = Object.freeze({
+    urgent: `
+        border-orange-200
+
+        bg-orange-50
+
+        text-orange-700
+
+        dark:border-orange-400/20
+        dark:bg-orange-400/[0.08]
+        dark:text-orange-300
+    `,
+
+    bounty: `
+        border-amber-200
+
+        bg-amber-50
+
+        text-amber-800
+
+        dark:border-amber-400/20
+        dark:bg-amber-400/[0.08]
+        dark:text-amber-300
+    `,
+
+    deadline: `
+        border-indigo-200
+
+        bg-indigo-50
+
+        text-indigo-700
+
+        dark:border-indigo-400/20
+        dark:bg-indigo-400/[0.08]
+        dark:text-indigo-300
+    `,
+
+    expired: `
+        border-rose-200
+
+        bg-rose-50
+
+        text-rose-700
+
+        dark:border-rose-400/20
+        dark:bg-rose-400/[0.08]
+        dark:text-rose-300
+    `,
+});
+
 
 // =========================================================
 // URGENT BADGE
 // =========================================================
 
-const UrgentBadge = React.memo(() => {
-    return (
-        <span
-            title="Tezkor muammo"
+const UrgentBadge = memo(() => (
+    <span
+        title="Tezkor muammo"
+
+        className={`
+            ${BASE_BADGE_CLASS}
+            ${BADGE_STYLES.urgent}
+        `}
+    >
+        <Zap
+            size={12}
+            strokeWidth={2}
+            aria-hidden="true"
 
             className="
-                inline-flex
-                min-h-8
-
-                items-center
-                justify-center
-                gap-1.5
-
-                rounded-xl
-                border
-                border-orange-300/70
-
-                bg-orange-50
-
-                px-3
-                py-1.5
-
-                font-display
-                text-[10px]
-                font-black
-
-                text-orange-800
-
-                dark:border-orange-400/25
-                dark:bg-orange-400/[0.09]
-                dark:text-orange-300
+                shrink-0
+                fill-orange-500/20
             "
-        >
-            <Zap
-                size={13}
-                strokeWidth={2}
-                aria-hidden="true"
+        />
 
-                className="
-                    shrink-0
-                    fill-orange-500/20
-                "
-            />
+        <span>Tezkor</span>
+    </span>
+));
 
-            Tezkor
-        </span>
-    );
-});
+UrgentBadge.displayName = "UrgentBadge";
+
 
 // =========================================================
 // FCOIN BOUNTY BADGE
 // =========================================================
 
-const BountyBadge = React.memo(({
+const BountyBadge = memo(({
     coins = 0,
 }) => {
     const amount = safeNumber(coins);
@@ -102,60 +146,45 @@ const BountyBadge = React.memo(({
         return null;
     }
 
+    const formattedAmount =
+        amount.toLocaleString("uz-UZ");
+
     return (
         <span
-            title={`Mukofot: ${amount} FCoin`}
+            title={`Mukofot: ${formattedAmount} FCoin`}
 
-            className="
-                inline-flex
-                min-h-8
-
-                items-center
-                justify-center
-                gap-1.5
-
-                rounded-xl
-                border
-                border-amber-300/70
-
-                bg-amber-50
-
-                px-3
-                py-1.5
-
-                font-display
-                text-[10px]
-                font-black
-
-                text-amber-800
-
-                dark:border-amber-400/25
-                dark:bg-amber-400/[0.09]
-                dark:text-amber-300
-            "
+            className={`
+                ${BASE_BADGE_CLASS}
+                ${BADGE_STYLES.bounty}
+            `}
         >
             <Coins
-                size={14}
+                size={12}
                 strokeWidth={1.9}
                 aria-hidden="true"
-
                 className="shrink-0"
             />
 
-            <span className="tabular-nums">
-                {amount.toLocaleString("uz-UZ")}
+            <span
+                className="
+                    min-w-0 break-words
+                    [overflow-wrap:anywhere]
+                "
+            >
+                {formattedAmount} FCoin
             </span>
-
-            <span>FCoin</span>
         </span>
     );
 });
+
+BountyBadge.displayName = "BountyBadge";
+
 
 // =========================================================
 // DEADLINE BADGE
 // =========================================================
 
-const DeadlineBadge = React.memo(({
+const DeadlineBadge = memo(({
     deadlineData,
 }) => {
     if (!deadlineData) {
@@ -167,105 +196,111 @@ const DeadlineBadge = React.memo(({
 
     const label =
         deadlineData.text ||
-        "Muddat noma'lum";
+        "Muddat noma’lum";
 
     return (
         <span
             title={`Deadline: ${label}`}
 
             className={`
-                inline-flex
-                min-h-8
-                max-w-full
-
-                items-center
-                justify-center
-                gap-1.5
-
-                rounded-xl
-                border
-
-                px-3
-                py-1.5
-
-                font-display
-                text-[10px]
-                font-black
+                ${BASE_BADGE_CLASS}
 
                 ${
                     expired
-                        ? `
-                            border-rose-300/70
-                            bg-rose-50
-                            text-rose-800
-
-                            dark:border-rose-400/25
-                            dark:bg-rose-400/[0.09]
-                            dark:text-rose-300
-                        `
-                        : `
-                            border-indigo-300/70
-                            bg-indigo-50
-                            text-indigo-800
-
-                            dark:border-indigo-400/25
-                            dark:bg-indigo-400/[0.09]
-                            dark:text-indigo-300
-                        `
+                        ? BADGE_STYLES.expired
+                        : BADGE_STYLES.deadline
                 }
             `}
         >
             <Clock3
-                size={13}
+                size={12}
                 strokeWidth={1.9}
                 aria-hidden="true"
-
                 className="shrink-0"
             />
 
-            <span className="break-words">
+            <span
+                className="
+                    min-w-0 break-words
+                    [overflow-wrap:anywhere]
+                "
+            >
                 {label}
             </span>
         </span>
     );
 });
 
+DeadlineBadge.displayName = "DeadlineBadge";
+
+
 // =========================================================
-// MAIN PRIORITY COMPONENT
+// DEADLINE TIMESTAMP HELPER
+// =========================================================
+
+const getDeadlineTimestamp = (value) => {
+    if (
+        value === null ||
+        value === undefined ||
+        value === ""
+    ) {
+        return null;
+    }
+
+    const timestamp =
+        new Date(value).getTime();
+
+    return Number.isFinite(timestamp)
+        ? timestamp
+        : null;
+};
+
+
+// =========================================================
+// FSOCIETY — COMPACT PROBLEM CARD PRIORITY
+// =========================================================
+//
+// Supports normalized priority and legacy props.
+//
+// Preserved:
+// - Urgent status
+// - FCoin bounty
+// - Deadline countdown
+// - Deadline auto-refresh
+// - Timer cleanup
+// - Light / Dark Mode
+//
 // =========================================================
 
 const ProblemCardPriority = ({
-    // Normalized priority from helper
     priority = null,
 
-    // Optional legacy props
     isUrgent = false,
     deadline = null,
     offeredCoins = 0,
 }) => {
+
     // =====================================================
     // NORMALIZED VALUES
     // =====================================================
 
     const urgent = toBoolean(
-        priority?.urgent ??
-        isUrgent
+        priority?.urgent ?? isUrgent
     );
 
     const coins = safeNumber(
-        priority?.offeredCoins ??
-        offeredCoins
+        priority?.offeredCoins ?? offeredCoins
     );
 
     const rawDeadline =
-        priority?.deadline ??
-        deadline;
+        priority?.deadline ?? deadline;
+
+    const deadlineTimestamp =
+        getDeadlineTimestamp(rawDeadline);
+
 
     // =====================================================
-    // CLOCK
-    //
-    // Only update periodically if a valid deadline
-    // exists.
+    // CURRENT TIME
     // =====================================================
 
     const [
@@ -273,66 +308,75 @@ const ProblemCardPriority = ({
         setCurrentTime,
     ] = useState(() => Date.now());
 
-    // =====================================================
-    // DEADLINE VALIDATION
-    // =====================================================
-
-    const parsedDeadline = rawDeadline
-        ? new Date(rawDeadline)
-        : null;
-
-    const hasValidDeadline =
-        Boolean(parsedDeadline) &&
-        !Number.isNaN(
-            parsedDeadline.getTime()
-        );
-
-    const deadlineTimestamp =
-        hasValidDeadline
-            ? parsedDeadline.getTime()
-            : null;
 
     // =====================================================
-    // REFRESH CLOCK
-    //
-    // The deadline label is recalculated every
-    // 60 seconds while this component is mounted.
+    // DEADLINE CLOCK
     // =====================================================
 
     useEffect(() => {
-        if (deadlineTimestamp == null) {
+        if (deadlineTimestamp === null) {
             return undefined;
         }
 
-        // Update immediately if deadline changed.
-        setCurrentTime(Date.now());
+        const now = Date.now();
 
-        const intervalId = window.setInterval(
-            () => {
-                setCurrentTime(Date.now());
-            },
-            60 * 1000
+        setCurrentTime(now);
+
+        // An expired deadline does not need a running timer.
+        if (now >= deadlineTimestamp) {
+            return undefined;
+        }
+
+        let timeoutId;
+
+        const updateClock = () => {
+            const nextTime = Date.now();
+
+            setCurrentTime(nextTime);
+
+            const remaining =
+                deadlineTimestamp - nextTime;
+
+            if (remaining > 0) {
+                timeoutId = window.setTimeout(
+                    updateClock,
+                    Math.min(
+                        remaining,
+                        DEADLINE_UPDATE_INTERVAL
+                    )
+                );
+            }
+        };
+
+        timeoutId = window.setTimeout(
+            updateClock,
+            Math.min(
+                deadlineTimestamp - now,
+                DEADLINE_UPDATE_INTERVAL
+            )
         );
 
         return () => {
-            window.clearInterval(intervalId);
+            window.clearTimeout(timeoutId);
         };
+
     }, [deadlineTimestamp]);
+
 
     // =====================================================
     // DEADLINE DATA
     // =====================================================
 
     const deadlineData =
-        deadlineTimestamp != null
+        deadlineTimestamp !== null
+
             ? getDeadlineData(
                 deadlineTimestamp,
                 currentTime
             )
-            : (
-                priority?.deadlineData ??
-                null
-            );
+
+            : priority?.deadlineData ?? null;
+
 
     // =====================================================
     // VISIBILITY
@@ -343,16 +387,13 @@ const ProblemCardPriority = ({
         coins > 0 ||
         Boolean(deadlineData);
 
-    // =====================================================
-    // EMPTY
-    // =====================================================
-
     if (!hasContent) {
         return null;
     }
 
+
     // =====================================================
-    // JSX
+    // RENDER
     // =====================================================
 
     return (
@@ -360,48 +401,46 @@ const ProblemCardPriority = ({
             aria-label="Muammo ustuvorligi va mukofoti"
 
             className="
-                mb-5
+                mb-2.5
 
-                flex
-                w-full
-                min-w-0
+                flex w-full min-w-0
 
-                flex-wrap
-                items-center
-                gap-2
+                flex-wrap items-center
+
+                gap-1.5
             "
         >
-            {/* ======================================
-                URGENT
-            ====================================== */}
+            {/* URGENT STATUS */}
 
             {urgent && (
                 <UrgentBadge />
             )}
 
-            {/* ======================================
-                FCOIN
-            ====================================== */}
+
+            {/* FCOIN BOUNTY */}
 
             {coins > 0 && (
-                <BountyBadge coins={coins} />
+                <BountyBadge
+                    coins={coins}
+                />
             )}
 
-            {/* ======================================
-                DEADLINE
-            ====================================== */}
+
+            {/* DEADLINE */}
 
             {deadlineData && (
                 <DeadlineBadge
                     deadlineData={deadlineData}
                 />
             )}
+
         </section>
     );
 };
+
 
 // =========================================================
 // EXPORT
 // =========================================================
 
-export default React.memo(ProblemCardPriority);
+export default memo(ProblemCardPriority);
