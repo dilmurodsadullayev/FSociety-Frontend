@@ -1,41 +1,40 @@
 
-import React from "react";
+// src/components/Users.jsx
 
-// =========================================================
-// FSOCIETY — SHARED BACKGROUND
-//
-// Global Winter Background is managed in App.jsx.
-//
-// This page uses the global background only.
-// No additional PageGridBackground or WinterBackground
-// instance is created locally.
-//
-// The page surface remains transparent so the global
-// Light / Dark Winter Background stays visible.
-// =========================================================
+import React, { memo } from "react";
 
 
 // =========================================================
 // USERS PAGE COMPONENTS
 // =========================================================
 
-import UsersHeader from "./users/UsersHeader";
-import UsersToolbar from "./users/UsersToolbar";
-import UsersPagination from "./users/UsersPagination";
+import UsersHeader
+    from "./users/UsersHeader";
+
+import UsersToolbar
+    from "./users/UsersToolbar";
+
+import UsersPagination
+    from "./users/UsersPagination";
 
 import {
     UsersEmptyState,
     UsersErrorState,
 } from "./users/UsersStates";
 
-import UserCard from "./users/users-card/UserCard";
+import UserCard
+    from "./users/users-card/UserCard";
+
+import UserCardSkeleton
+    from "./users/users-card/UserCardSkeleton";
 
 
 // =========================================================
-// USERS HOOK AND HELPERS
+// USERS DIRECTORY CONTROLLER
 // =========================================================
 
-import useUsersDirectory from "./users/useUsersDirectory";
+import useUsersDirectory
+    from "./users/useUsersDirectory";
 
 import {
     USERS_PER_PAGE,
@@ -43,28 +42,178 @@ import {
 
 
 // =========================================================
-// FSOCIETY — USERS DIRECTORY
+// SHARED USERS GRID
+// =========================================================
 //
-// Existing functionality preserved:
+// Mobile:  1 column
+// Tablet:  2 columns
+// Laptop:  3 columns
+// Desktop: 4 columns
 //
-// - Django REST API / Redux
-// - Search with debounce
-// - Reyting / Yangi / Faol
-// - User cards
-// - Rating and compact FCoin
-// - Profile navigation
-// - Pagination
-// - Loading skeletons
-// - API error and retry
-// - Empty state
+// Both loading skeletons and real cards use
+// the same grid layout.
 //
-// Background:
-// - Global Winter Background managed in App.jsx
-// - No local background instance
-// - Transparent page surface
-// - Light / Dark Mode
 // =========================================================
 
+const USERS_GRID_CLASS = `
+    grid min-w-0
+
+    grid-cols-1
+
+    items-stretch
+
+    gap-3
+
+    sm:grid-cols-2
+
+    lg:grid-cols-3
+
+    xl:grid-cols-4
+
+    xl:gap-4
+`;
+
+
+// =========================================================
+// LOADING GRID
+// =========================================================
+
+const UsersLoadingGrid = memo(() => (
+
+    <div className={USERS_GRID_CLASS}>
+
+        {Array.from(
+
+            {
+                length: USERS_PER_PAGE,
+            },
+
+            (_, index) => (
+
+                <UserCardSkeleton
+
+                    key={`user-skeleton-${index}`}
+                />
+            )
+        )}
+
+    </div>
+));
+
+UsersLoadingGrid.displayName =
+    "UsersLoadingGrid";
+
+
+// =========================================================
+// USERS RESULTS GRID
+// =========================================================
+
+const UsersResultsGrid = memo(({
+    users,
+    currentPage,
+    highlightRank = false,
+}) => {
+
+    // =====================================================
+    // GLOBAL PAGE OFFSET
+    //
+    // Page 1:  #01 — #08
+    // Page 2:  #09 — #16
+    // Page 3:  #17 — #24
+    //
+    // =====================================================
+
+    const safePage =
+
+        Number.isSafeInteger(currentPage) &&
+        currentPage > 0
+
+            ? currentPage
+
+            : 1;
+
+
+    const pageOffset =
+
+        (safePage - 1) *
+
+        USERS_PER_PAGE;
+
+
+    // =====================================================
+    // RENDER
+    // =====================================================
+
+    return (
+        <div className={USERS_GRID_CLASS}>
+
+            {users.map(
+
+                (profileUser, index) => (
+
+                    <UserCard
+
+                        key={
+                            profileUser?.id ??
+
+                            profileUser?.username ??
+
+                            `user-${pageOffset + index}`
+                        }
+
+                        user={profileUser}
+
+                        index={
+                            pageOffset + index
+                        }
+
+                        highlightRank={
+                            highlightRank
+                        }
+                    />
+                )
+            )}
+
+        </div>
+    );
+});
+
+UsersResultsGrid.displayName =
+    "UsersResultsGrid";
+
+
+// =========================================================
+// FSOCIETY — USERS DIRECTORY
+// =========================================================
+//
+// Features:
+//
+// - Django REST API
+// - Redux synchronization
+// - Server-side pagination
+// - Eight users per page
+// - Debounced search
+// - Sorting
+// - Compact user cards
+// - Global position numbers
+// - Top three rank highlighting
+// - Public avatar frames
+// - Rating and FCoin
+// - Problems and projects count
+// - Compact skills
+// - Matching loading skeletons
+// - Error / Retry
+// - Empty state
+// - Responsive pagination
+//
+// Background:
+//
+// - Global Winter Background only
+// - No duplicate local background
+// - Transparent page surface
+// - Light / Dark Mode
+//
+// =========================================================
 
 const Users = () => {
 
@@ -73,100 +222,176 @@ const Users = () => {
     // =====================================================
 
     const {
+
+        // QUERY
+
         searchTerm,
+
+        hasSearch,
+
         filter,
+
         currentPage,
+
         totalPages,
 
+
+        // DATA
+
         users,
+
         totalUsersCount,
-        next,
-        previous,
+
+        communityCount,
+
+
+        // PAGINATION
+
+        canGoPrevious,
+
+        canGoNext,
+
+
+        // VIEW STATE
+
         isLoading,
+
         error,
 
+
+        // ACTIONS
+
         handleSearchChange,
+
         handleFilterChange,
 
+        clearSearch,
+
         goToPage,
+
         previousPage,
+
         nextPage,
+
         retry,
+
     } = useUsersDirectory();
 
 
     // =====================================================
-    // SAFE DATA
+    // SAFE USERS DATA
     // =====================================================
 
     const safeUsers = Array.isArray(users)
+
         ? users
+
         : [];
 
 
     // =====================================================
-    // VIEW STATE
+    // VIEW STATES
     // =====================================================
 
     const hasUsers =
         safeUsers.length > 0;
 
-    const hasSearch =
-        Boolean(searchTerm.trim());
 
     const showLoading =
         Boolean(isLoading);
 
+
     const showError =
-        !isLoading &&
+
+        !showLoading &&
+
         Boolean(error);
 
+
     const showEmpty =
-        !isLoading &&
-        !error &&
+
+        !showLoading &&
+
+        !showError &&
+
         !hasUsers;
 
-    const showUsers =
-        !isLoading &&
-        !error &&
-        hasUsers;
 
-    const showPagination =
-        showUsers &&
-        Number(totalPages) > 1;
+    const showUsers =
+
+        !showLoading &&
+
+        !showError &&
+
+        hasUsers;
 
 
     // =====================================================
-    // JSX
+    // RANK HIGHLIGHTING
+    //
+    // Gold, silver and bronze are enabled only for
+    // the unfiltered rating directory.
+    //
+    // Search results and other sorting modes keep
+    // normal position styles.
+    // =====================================================
+
+    const highlightRank =
+
+        filter === "Reyting" &&
+
+        !hasSearch;
+
+
+    // =====================================================
+    // PAGINATION VISIBILITY
+    //
+    // Keep pagination visible during page loading.
+    // Navigation is disabled until the request finishes.
+    // =====================================================
+
+    const showPagination =
+
+        !showError &&
+
+        Number(totalPages) > 1 &&
+
+        (
+            showUsers ||
+
+            showLoading
+        );
+
+
+    // =====================================================
+    // RENDER
     // =====================================================
 
     return (
         <main
+
             id="users-directory"
 
             className="
-                relative
-                isolate
-                z-10
+                relative isolate z-10
 
                 min-h-screen
 
-                w-full
-                min-w-0
+                w-full min-w-0
 
                 overflow-x-clip
 
                 bg-transparent
+
+                px-3 py-4
+
                 text-slate-900
 
-                px-3
-                py-9
+                sm:px-4 sm:py-5
 
-                sm:px-5
-                sm:py-12
+                lg:px-6 lg:py-6
 
-                lg:px-8
-                lg:py-14
+                2xl:px-8
 
                 dark:bg-transparent
                 dark:text-white
@@ -174,253 +399,237 @@ const Users = () => {
 
             style={{
                 background: "transparent",
+
                 backgroundColor: "transparent",
+
                 backgroundImage: "none",
             }}
         >
 
-            {/* ======================================
-                GLOBAL WINTER BACKGROUND
+            {/* ============================================ */}
+            {/* GLOBAL WINTER BACKGROUND                    */}
+            {/* ============================================ */}
 
-                Winter Background is rendered globally
-                inside App.jsx.
+            {/*
 
-                This page must not create another
-                WinterBackground instance.
+                Winter Background is rendered globally.
 
-                No opaque background color or gradient
-                should cover the global winter image.
+                Do not create another WinterBackground
+                or PageGridBackground on this page.
 
-                Light / Dark image switching is handled
-                by the global ThemeProvider and
-                WinterBackground component.
-            ====================================== */}
+                The page remains transparent.
+
+            */}
 
 
-            {/* ======================================
-                PAGE CONTENT
-
-                Relative z-10 keeps cards,
-                links and buttons above the
-                global Winter Background.
-
-                All page content stays above
-                the global background layer.
-            ====================================== */}
+            {/* ============================================ */}
+            {/* PAGE CONTAINER                               */}
+            {/* ============================================ */}
 
             <div
                 className="
-                    relative
-                    z-10
+                    relative z-10
 
                     mx-auto
 
-                    w-full
-                    min-w-0
-                    max-w-[1440px]
+                    w-full min-w-0
+
+                    max-w-[1600px]
                 "
             >
 
-                {/* ==================================
-                    COMMUNITY HEADER
-                ================================== */}
+                {/* ======================================== */}
+                {/* COMMUNITY HEADER                         */}
+                {/* ======================================== */}
 
                 <UsersHeader
-                    totalUsersCount={totalUsersCount}
-                    isLoading={isLoading}
+
+                    totalUsersCount={
+                        communityCount ?? 0
+                    }
+
+                    isLoading={
+                        communityCount === null
+                    }
                 />
 
 
-                {/* ==================================
-                    SEARCH AND FILTERS
-                ================================== */}
+                {/* ======================================== */}
+                {/* SEARCH AND SORTING                       */}
+                {/* ======================================== */}
 
                 <UsersToolbar
-                    searchTerm={searchTerm}
 
-                    filter={filter}
+                    searchTerm={
+                        searchTerm
+                    }
 
-                    currentPage={currentPage}
+                    filter={
+                        filter
+                    }
 
-                    totalPages={totalPages}
+                    currentPage={
+                        currentPage
+                    }
 
-                    visibleCount={safeUsers.length}
+                    totalPages={
+                        totalPages
+                    }
 
-                    totalUsersCount={totalUsersCount}
+                    visibleCount={
+                        safeUsers.length
+                    }
 
-                    isLoading={isLoading}
+                    totalUsersCount={
+                        totalUsersCount
+                    }
 
-                    onSearchChange={handleSearchChange}
+                    isLoading={
+                        showLoading
+                    }
 
-                    onFilterChange={handleFilterChange}
+                    onSearchChange={
+                        handleSearchChange
+                    }
+
+                    onFilterChange={
+                        handleFilterChange
+                    }
                 />
 
 
-                {/* ==================================
-                    USERS LIST
-                ================================== */}
+                {/* ======================================== */}
+                {/* USERS DIRECTORY                          */}
+                {/* ======================================== */}
 
                 <section
+
                     aria-label="Hamjamiyat foydalanuvchilari"
 
-                    aria-busy={isLoading}
+                    aria-busy={
+                        showLoading
+                    }
 
                     className="
-                        relative
-                        z-10
+                        relative z-10
 
                         min-w-0
                     "
                 >
 
-                    {/* ==========================
-                        LOADING SKELETON
-                    ========================== */}
+                    {/* ==================================== */}
+                    {/* LOADING STATE                        */}
+                    {/* ==================================== */}
 
                     {showLoading && (
-                        <div
-                            className="
-                                grid
-                                grid-cols-1
 
-                                items-stretch
-
-                                gap-5
-
-                                sm:grid-cols-2
-
-                                lg:grid-cols-3
-
-                                xl:grid-cols-4
-                                xl:gap-6
-                            "
-                        >
-                            {Array.from({
-                                length: USERS_PER_PAGE,
-                            }).map((_, index) => (
-                                <UserCard
-                                    key={`user-skeleton-${index}`}
-
-                                    isLoading
-
-                                    index={index}
-                                />
-                            ))}
-                        </div>
+                        <UsersLoadingGrid />
                     )}
 
 
-                    {/* ==========================
-                        API ERROR / RETRY
-                    ========================== */}
+                    {/* ==================================== */}
+                    {/* ERROR STATE                          */}
+                    {/* ==================================== */}
 
                     {showError && (
+
                         <UsersErrorState
-                            error={error}
-                            onRetry={retry}
-                        />
-                    )}
 
+                            error={
+                                error
+                            }
 
-                    {/* ==========================
-                        EMPTY STATE
-                    ========================== */}
-
-                    {showEmpty && (
-                        <UsersEmptyState
-                            hasSearch={hasSearch}
-
-                            onClear={() =>
-                                handleSearchChange("")
+                            onRetry={
+                                retry
                             }
                         />
                     )}
 
 
-                    {/* ==========================
-                        USER CARDS
-                    ========================== */}
+                    {/* ==================================== */}
+                    {/* EMPTY STATE                          */}
+                    {/* ==================================== */}
+
+                    {showEmpty && (
+
+                        <UsersEmptyState
+
+                            hasSearch={
+                                hasSearch
+                            }
+
+                            onClear={
+                                clearSearch
+                            }
+                        />
+                    )}
+
+
+                    {/* ==================================== */}
+                    {/* REAL USER CARDS                      */}
+                    {/* ==================================== */}
 
                     {showUsers && (
-                        <div
-                            className="
-                                grid
-                                grid-cols-1
 
-                                items-stretch
+                        <UsersResultsGrid
 
-                                gap-5
+                            users={
+                                safeUsers
+                            }
 
-                                sm:grid-cols-2
+                            currentPage={
+                                currentPage
+                            }
 
-                                lg:grid-cols-3
-
-                                xl:grid-cols-4
-                                xl:gap-6
-                            "
-                        >
-                            {safeUsers.map(
-                                (profileUser, index) => (
-                                    <UserCard
-                                        key={
-                                            profileUser?.id ??
-                                            profileUser?.username ??
-                                            `user-${index}`
-                                        }
-
-                                        user={profileUser}
-
-                                        isLoading={false}
-
-                                        index={
-                                            (
-                                                (currentPage - 1) *
-                                                USERS_PER_PAGE
-                                            ) + index
-                                        }
-                                    />
-                                )
-                            )}
-                        </div>
+                            highlightRank={
+                                highlightRank
+                            }
+                        />
                     )}
 
                 </section>
 
 
-                {/* ==================================
-                    PAGINATION
-                ================================== */}
+                {/* ======================================== */}
+                {/* PAGINATION                               */}
+                {/* ======================================== */}
 
                 {showPagination && (
-                    <div
-                        className="
-                            relative
-                            z-20
 
-                            mt-8
+                    <UsersPagination
 
-                            w-full
-                            min-w-0
+                        currentPage={
+                            currentPage
+                        }
 
-                            sm:mt-10
-                        "
-                    >
-                        <UsersPagination
-                            currentPage={currentPage}
+                        totalPages={
+                            totalPages
+                        }
 
-                            totalPages={totalPages}
+                        hasPrevious={
+                            canGoPrevious
+                        }
 
-                            hasPrevious={Boolean(previous)}
+                        hasNext={
+                            canGoNext
+                        }
 
-                            hasNext={Boolean(next)}
+                        isLoading={
+                            showLoading
+                        }
 
-                            onPageChange={goToPage}
+                        onPageChange={
+                            goToPage
+                        }
 
-                            onPrevious={previousPage}
+                        onPrevious={
+                            previousPage
+                        }
 
-                            onNext={nextPage}
-                        />
-                    </div>
+                        onNext={
+                            nextPage
+                        }
+                    />
                 )}
 
             </div>

@@ -1,3 +1,6 @@
+
+// src/components/users/useUsersDirectory.js
+
 import {
     useCallback,
     useEffect,
@@ -25,222 +28,755 @@ import {
     normalizeUsersResponse,
 } from "./usersHelpers";
 
+
+// =========================================================
+// CONFIGURATION
+// =========================================================
+
 const DEBOUNCE_DELAY = 450;
+
+const DEFAULT_FILTER = "Reyting";
+
+
+// =========================================================
+// INITIAL VIEW
+// =========================================================
 
 const createInitialView = (key) => ({
     key,
+
     users: [],
+
     count: 0,
+
     next: null,
+
     previous: null,
+
     isLoading: true,
+
     loaded: false,
+
     error: "",
 });
 
+
+// =========================================================
+// SCROLL TO TOP
+// =========================================================
+
+const scrollToTop = () => {
+
+    if (typeof window === "undefined") {
+        return;
+    }
+
+    const reduceMotion = window.matchMedia?.(
+        "(prefers-reduced-motion: reduce)"
+    )?.matches;
+
+    window.scrollTo({
+
+        top: 0,
+
+        behavior: reduceMotion
+            ? "auto"
+            : "smooth",
+    });
+};
+
+
+// =========================================================
+// FSOCIETY — USERS DIRECTORY CONTROLLER
+// =========================================================
+//
+// Features:
+//
+// - Server-side pagination
+// - Eight users per page
+// - Debounced search
+// - Immediate page navigation
+// - Sorting
+// - Stale response protection
+// - Redux synchronization
+// - Error and retry
+// - Stable pagination metadata
+// - Separate community count
+//
+// =========================================================
+
 const useUsersDirectory = () => {
+
     const dispatch = useDispatch();
 
-    const [searchTerm, setSearchTerm] = useState("");
-    const [filter, setFilter] = useState("Reyting");
-    const [currentPage, setCurrentPage] = useState(1);
-    const [retryVersion, setRetryVersion] = useState(0);
+
+    // =====================================================
+    // QUERY STATE
+    // =====================================================
+
+    const [searchTerm, setSearchTerm] =
+        useState("");
+
+    const [filter, setFilter] =
+        useState(DEFAULT_FILTER);
+
+    const [currentPage, setCurrentPage] =
+        useState(1);
+
+    const [retryVersion, setRetryVersion] =
+        useState(0);
+
+
+    // =====================================================
+    // NORMALIZED SEARCH
+    // =====================================================
+
+    const normalizedSearch = searchTerm.trim();
+
+    const hasSearch = Boolean(
+        normalizedSearch
+    );
+
+
+    // =====================================================
+    // QUERY KEY
+    // =====================================================
 
     const queryKey = useMemo(
-        () =>
-            makeUsersQueryKey(
-                currentPage,
-                searchTerm,
-                filter
-            ),
-        [currentPage, searchTerm, filter]
+
+        () => makeUsersQueryKey(
+
+            currentPage,
+
+            normalizedSearch,
+
+            filter
+        ),
+
+        [
+            currentPage,
+            normalizedSearch,
+            filter,
+        ]
     );
 
-    const [view, setView] = useState(
-        () => createInitialView(queryKey)
+
+    // =====================================================
+    // REQUEST KEY
+    //
+    // Retry must produce a new request even if the
+    // original query has not changed.
+    // =====================================================
+
+    const requestKey = useMemo(
+
+        () => JSON.stringify([
+            queryKey,
+            retryVersion,
+        ]),
+
+        [
+            queryKey,
+            retryVersion,
+        ]
     );
+
+
+    // =====================================================
+    // VIEW STATE
+    // =====================================================
+
+    const [view, setView] = useState(
+
+        () => createInitialView(requestKey)
+    );
+
+
+    // =====================================================
+    // LAST SUCCESSFUL PAGINATION METADATA
+    //
+    // Keeps the pagination visible during page changes.
+    //
+    // Previous search results are never reused for a
+    // different search term.
+    // =====================================================
+
+    const [paginationMeta, setPaginationMeta] =
+        useState(null);
+
+
+    // =====================================================
+    // COMMUNITY COUNT
+    //
+    // The header displays the full community count,
+    // not the filtered search result count.
+    // =====================================================
+
+    const [communityCount, setCommunityCount] =
+        useState(null);
+
+
+    // =====================================================
+    // REQUEST REFERENCES
+    // =====================================================
 
     const requestVersionRef = useRef(0);
 
-    // Fetch users with debounce and stale-request protection.
+    const lastRequestedSearchRef = useRef("");
+
+
+    // =====================================================
+    // FETCH USERS
+    // =====================================================
+
     useEffect(() => {
+
         let active = true;
 
         const requestVersion =
             ++requestVersionRef.current;
 
-        const timer = setTimeout(async () => {
-            if (!active) return;
 
-            setView(createInitialView(queryKey));
+        // ================================================
+        // STALE REQUEST PROTECTION
+        // ================================================
+
+        const isCurrentRequest = () => (
+
+            active &&
+
+            requestVersion ===
+                requestVersionRef.current
+        );
+
+
+        // ================================================
+        // SEARCH DEBOUNCE
+        //
+        // Initial fetch, page navigation, sorting and
+        // retries do not require the search delay.
+        // ================================================
+
+        const searchChanged =
+
+            lastRequestedSearchRef.current !==
+            normalizedSearch;
+
+        const delay = searchChanged
+
+            ? DEBOUNCE_DELAY
+
+            : 0;
+
+
+        // ================================================
+        // INITIALIZE CURRENT VIEW
+        // ================================================
+
+        setView(
+            createInitialView(requestKey)
+        );
+
+
+        // ================================================
+        // REQUEST EXECUTION
+        // ================================================
+
+        const fetchUsers = async () => {
+
+            if (!isCurrentRequest()) {
+                return;
+            }
+
+            lastRequestedSearchRef.current =
+                normalizedSearch;
+
             dispatch(getUserStart());
 
             try {
-                // Existing backend service contract is unchanged.
-                const response = await UserService.getUsers(
-                    currentPage,
-                    USERS_PER_PAGE,
-                    searchTerm.trim(),
-                    filter
-                );
 
-                if (
-                    !active ||
-                    requestVersion !== requestVersionRef.current
-                ) {
+                // ========================================
+                // EXISTING API SERVICE CONTRACT
+                // ========================================
+
+                const response =
+                    await UserService.getUsers(
+
+                        currentPage,
+
+                        USERS_PER_PAGE,
+
+                        normalizedSearch,
+
+                        filter
+                    );
+
+
+                // ========================================
+                // IGNORE STALE RESPONSES
+                // ========================================
+
+                if (!isCurrentRequest()) {
                     return;
                 }
 
-                // Preserve the original Redux payload.
-                dispatch(getUserSuccess(response));
+
+                // ========================================
+                // NORMALIZE RESPONSE
+                // ========================================
 
                 const normalized =
                     normalizeUsersResponse(response);
 
+
+                // ========================================
+                // REDUX SYNCHRONIZATION
+                // ========================================
+
+                dispatch(
+                    getUserSuccess(response)
+                );
+
+
+                // ========================================
+                // SAVE PAGINATION METADATA
+                // ========================================
+
+                setPaginationMeta({
+
+                    search: normalizedSearch,
+
+                    count: normalized.count,
+                });
+
+
+                // ========================================
+                // UPDATE GLOBAL COMMUNITY COUNT
+                //
+                // Only unfiltered results can update
+                // the full community member count.
+                // ========================================
+
+                if (!normalizedSearch) {
+
+                    setCommunityCount(
+                        normalized.count
+                    );
+                }
+
+
+                // ========================================
+                // UPDATE CURRENT VIEW
+                // ========================================
+
                 setView({
-                    key: queryKey,
+
+                    key: requestKey,
+
                     ...normalized,
+
                     isLoading: false,
+
                     loaded: true,
+
                     error: "",
                 });
+
             } catch (error) {
-                if (
-                    !active ||
-                    requestVersion !== requestVersionRef.current
-                ) {
+
+                if (!isCurrentRequest()) {
                     return;
                 }
 
-                const message = getUsersErrorMessage(error);
 
-                dispatch(getUserFailure(message));
+                // ========================================
+                // ERROR NORMALIZATION
+                // ========================================
+
+                const message =
+                    getUsersErrorMessage(error);
+
+
+                // ========================================
+                // REDUX ERROR
+                // ========================================
+
+                dispatch(
+                    getUserFailure(message)
+                );
+
+
+                // ========================================
+                // ERROR VIEW
+                // ========================================
 
                 setView({
-                    ...createInitialView(queryKey),
+
+                    ...createInitialView(
+                        requestKey
+                    ),
+
                     isLoading: false,
+
                     loaded: true,
+
                     error: message,
                 });
             }
-        }, DEBOUNCE_DELAY);
+        };
+
+
+        // ================================================
+        // SCHEDULE REQUEST
+        // ================================================
+
+        const timer = setTimeout(
+
+            fetchUsers,
+
+            delay
+        );
+
+
+        // ================================================
+        // CLEANUP
+        // ================================================
 
         return () => {
+
             active = false;
+
             clearTimeout(timer);
+
             requestVersionRef.current += 1;
         };
+
     }, [
         dispatch,
         currentPage,
-        searchTerm,
+        normalizedSearch,
         filter,
-        queryKey,
-        retryVersion,
+        requestKey,
     ]);
 
-    // Only expose results belonging to the current query.
-    const currentView =
-        view.key === queryKey
-            ? view
-            : createInitialView(queryKey);
 
-    const totalPages = getTotalUserPages(
-        currentView.count
+    // =====================================================
+    // CURRENT VIEW
+    //
+    // Never display users belonging to another query.
+    // =====================================================
+
+    const currentView = useMemo(
+
+        () => (
+
+            view.key === requestKey
+
+                ? view
+
+                : createInitialView(requestKey)
+        ),
+
+        [
+            view,
+            requestKey,
+        ]
     );
 
-    const handleSearchChange = useCallback((value) => {
-        setSearchTerm(String(value ?? ""));
-        setCurrentPage(1);
-    }, []);
 
-    const handleFilterChange = useCallback((value) => {
-        if (!USER_FILTERS.includes(value)) return;
+    // =====================================================
+    // SAFE PAGINATION COUNT
+    // =====================================================
 
-        setFilter(value);
-        setCurrentPage(1);
-    }, []);
+    const hasMatchingMetadata =
 
-    const goToPage = useCallback(
-        (page) => {
-            const nextPage = Number(page);
+        paginationMeta !== null &&
+
+        paginationMeta.search ===
+            normalizedSearch;
+
+
+    const totalUsersCount =
+
+        currentView.loaded &&
+        !currentView.error
+
+            ? currentView.count
+
+            : hasMatchingMetadata
+
+                ? paginationMeta.count
+
+                : 0;
+
+
+    // =====================================================
+    // TOTAL PAGES
+    // =====================================================
+
+    const totalPages = getTotalUserPages(
+        totalUsersCount
+    );
+
+
+    // =====================================================
+    // NAVIGATION STATE
+    // =====================================================
+
+    const canGoPrevious =
+
+        !currentView.isLoading &&
+
+        !currentView.error &&
+
+        Boolean(currentView.previous) &&
+
+        currentPage > 1;
+
+
+    const canGoNext =
+
+        !currentView.isLoading &&
+
+        !currentView.error &&
+
+        Boolean(currentView.next) &&
+
+        currentPage < totalPages;
+
+
+    // =====================================================
+    // SEARCH CHANGE
+    // =====================================================
+
+    const handleSearchChange = useCallback(
+        (value) => {
+
+            setSearchTerm(
+                String(value ?? "")
+            );
+
+            setCurrentPage(1);
+
+        },
+        []
+    );
+
+
+    // =====================================================
+    // FILTER CHANGE
+    // =====================================================
+
+    const handleFilterChange = useCallback(
+        (value) => {
 
             if (
-                !Number.isSafeInteger(nextPage) ||
-                nextPage < 1 ||
-                nextPage > totalPages ||
-                nextPage === currentPage
+                !USER_FILTERS.includes(value) ||
+
+                value === filter
             ) {
+
                 return;
             }
 
-            setCurrentPage(nextPage);
+            setFilter(value);
 
-            if (typeof window !== "undefined") {
-                const reduceMotion = window.matchMedia?.(
-                    "(prefers-reduced-motion: reduce)"
-                )?.matches;
+            setCurrentPage(1);
 
-                window.scrollTo({
-                    top: 0,
-                    behavior: reduceMotion ? "auto" : "smooth",
-                });
-            }
         },
-        [currentPage, totalPages]
+        [filter]
     );
 
+
+    // =====================================================
+    // GO TO PAGE
+    // =====================================================
+
+    const goToPage = useCallback(
+
+        (page) => {
+
+            const targetPage = Number(page);
+
+            if (
+
+                currentView.isLoading ||
+
+                currentView.error ||
+
+                !Number.isSafeInteger(
+                    targetPage
+                ) ||
+
+                targetPage < 1 ||
+
+                targetPage > totalPages ||
+
+                targetPage === currentPage
+
+            ) {
+
+                return;
+            }
+
+
+            // UPDATE PAGE
+
+            setCurrentPage(targetPage);
+
+
+            // SCROLL TO TOP
+
+            scrollToTop();
+        },
+
+        [
+            currentPage,
+            totalPages,
+            currentView.isLoading,
+            currentView.error,
+        ]
+    );
+
+
+    // =====================================================
+    // PREVIOUS PAGE
+    // =====================================================
+
     const previousPage = useCallback(() => {
-        if (!currentView.previous || currentPage <= 1) {
+
+        if (!canGoPrevious) {
             return;
         }
 
         goToPage(currentPage - 1);
+
     }, [
-        currentView.previous,
+        canGoPrevious,
         currentPage,
         goToPage,
     ]);
 
+
+    // =====================================================
+    // NEXT PAGE
+    // =====================================================
+
     const nextPage = useCallback(() => {
-        if (!currentView.next || currentPage >= totalPages) {
+
+        if (!canGoNext) {
             return;
         }
 
         goToPage(currentPage + 1);
+
     }, [
-        currentView.next,
+        canGoNext,
         currentPage,
-        totalPages,
         goToPage,
     ]);
 
-    const retry = useCallback(() => {
-        setRetryVersion((version) => version + 1);
+
+    // =====================================================
+    // CLEAR SEARCH
+    // =====================================================
+
+    const clearSearch = useCallback(() => {
+
+        setSearchTerm("");
+
+        setCurrentPage(1);
+
     }, []);
 
+
+    // =====================================================
+    // RETRY REQUEST
+    // =====================================================
+
+    const retry = useCallback(() => {
+
+        setRetryVersion(
+
+            (version) => version + 1
+        );
+
+    }, []);
+
+
+    // =====================================================
+    // EXPOSE DIRECTORY STATE
+    // =====================================================
+
     return {
+
+        // QUERY
+
         searchTerm,
+
+        normalizedSearch,
+
+        hasSearch,
+
         filter,
+
         currentPage,
+
         totalPages,
 
+        pageSize: USERS_PER_PAGE,
+
+
+        // USER DATA
+
         users: currentView.users,
-        totalUsersCount: currentView.count,
+
+        totalUsersCount,
+
+        communityCount,
+
+
+        // PAGINATION
+
         next: currentView.next,
+
         previous: currentView.previous,
+
+        canGoNext,
+
+        canGoPrevious,
+
+
+        // VIEW STATE
+
         isLoading: currentView.isLoading,
+
         loaded: currentView.loaded,
+
         error: currentView.error,
 
+
+        // ACTIONS
+
         handleSearchChange,
+
         handleFilterChange,
 
+        clearSearch,
+
         goToPage,
+
         previousPage,
+
         nextPage,
+
         retry,
     };
 };
+
+
+// =========================================================
+// EXPORT
+// =========================================================
 
 export default useUsersDirectory;
