@@ -1,326 +1,922 @@
 
-import React from "react";
+// src/components/feedback/FeedbackCommunitySection.jsx
+
+import React, { memo } from "react";
 
 import {
     AlertCircle,
     RefreshCcw,
     ShieldCheck,
+    Loader2,
 } from "lucide-react";
 
+
+// =========================================================
+// COMPONENTS
+// =========================================================
+
 import FeedbackCard from "./FeedbackCard";
-
 import FeedbackEmptyState from "./FeedbackEmptyState";
-
 import FeedbackPagination from "./FeedbackPagination";
 
 import {
     FeedbackListSkeleton,
 } from "./FeedbackSkeleton";
 
+
 // =========================================================
-// FSOCIETY — FEEDBACK COMMUNITY SECTION
-//
-// Responsibilities:
-//
-// - Approved public feedbacks
-// - Community feedback counter
-// - Loading state
-// - Empty state
-// - Optional error / retry state
-// - Pagination
-// - Dark / Light Mode
-// - Responsive layout
-// - Winter glass panel
-// - Improved text contrast
-//
-// Existing FeedbackCard contract preserved.
-//
-// No Redux.
-// No direct API calls.
-//
-// Background is managed globally by App.jsx.
-//
+// SHARED PANEL STYLE
 // =========================================================
+
+const PANEL_CLASS = `
+    relative isolate
+
+    w-full min-w-0
+
+    rounded-2xl
+
+    border border-slate-200/90
+
+    bg-white/95
+
+    p-3
+
+    shadow-[0_4px_20px_rgba(15,23,42,0.04)]
+
+    backdrop-blur-xl
+
+    sm:p-3.5
+
+    dark:border-white/[0.09]
+
+    dark:bg-[#0e1625]/95
+
+    dark:shadow-[0_6px_24px_rgba(0,0,0,0.14)]
+`;
 
 
 // =========================================================
-// ERROR STATE
+// SHARED GRID STYLE
 // =========================================================
 
-const CommunityErrorState = ({
+const FEEDBACK_GRID_CLASS = `
+    grid w-full min-w-0
+
+    grid-cols-1
+
+    items-stretch
+
+    gap-3
+`;
+
+
+// =========================================================
+// COUNT HELPER
+// =========================================================
+
+const normalizePublicCount = (
+    value,
+    fallback = 0
+) => {
+    if (
+        value === null ||
+        value === undefined ||
+        (
+            typeof value !== "number" &&
+            typeof value !== "string"
+        ) ||
+        (
+            typeof value === "string" &&
+            !value.trim()
+        )
+    ) {
+        return fallback;
+    }
+
+    const number = Number(value);
+
+    if (
+        !Number.isFinite(number) ||
+        number < 0
+    ) {
+        return fallback;
+    }
+
+    return Math.min(
+        Number.MAX_SAFE_INTEGER,
+        Math.floor(number)
+    );
+};
+
+
+// =========================================================
+// ERROR MESSAGE HELPER
+// =========================================================
+
+const normalizeErrorMessage = (error) => {
+    if (typeof error === "string") {
+        return error.trim();
+    }
+
+    if (
+        error &&
+        typeof error.message === "string"
+    ) {
+        return error.message.trim();
+    }
+
+    return "";
+};
+
+
+// =========================================================
+// PUBLIC COUNT SKELETON
+// =========================================================
+
+const PublicCountSkeleton = memo(() => (
+    <span
+        aria-hidden="true"
+
+        className="
+            inline-block
+
+            h-3 w-10
+
+            animate-pulse
+
+            rounded-md
+
+            bg-emerald-200/80
+
+            dark:bg-emerald-400/[0.14]
+
+            motion-reduce:animate-none
+        "
+    />
+));
+
+PublicCountSkeleton.displayName =
+    "PublicCountSkeleton";
+
+
+// =========================================================
+// PUBLIC FEEDBACK COUNTER
+// =========================================================
+
+const PublicFeedbackCount = memo(({
+    count = 0,
+
+    isLoading = false,
+
+    isUnavailable = false,
+}) => (
+    <div
+        aria-live="polite"
+
+        aria-atomic="true"
+
+        aria-busy={isLoading}
+
+        className="
+            inline-flex min-h-8 max-w-full
+
+            shrink-0
+
+            items-center justify-center gap-1.5
+
+            rounded-lg
+
+            border border-emerald-200
+
+            bg-emerald-50
+
+            px-2.5 py-1.5
+
+            text-[11px] font-bold
+
+            tabular-nums
+
+            text-emerald-700
+
+            dark:border-emerald-400/20
+
+            dark:bg-emerald-400/[0.08]
+
+            dark:text-emerald-300
+        "
+    >
+        <ShieldCheck
+            size={14}
+            strokeWidth={1.9}
+            aria-hidden="true"
+            className="shrink-0"
+        />
+
+        {isLoading ? (
+            <>
+                <PublicCountSkeleton />
+
+                <span className="sr-only">
+                    Feedbacklar soni yuklanmoqda
+                </span>
+            </>
+        ) : isUnavailable ? (
+            <span title="Feedbacklar soni noma’lum">
+                —
+            </span>
+        ) : (
+            <span className="break-all">
+                {count.toLocaleString("uz-UZ")} ta
+            </span>
+        )}
+    </div>
+));
+
+PublicFeedbackCount.displayName =
+    "PublicFeedbackCount";
+
+
+// =========================================================
+// REFRESH INDICATOR
+// =========================================================
+
+const RefreshIndicator = memo(() => (
+    <span
+        role="status"
+
+        className="
+            inline-flex max-w-full
+
+            items-center gap-1.5
+
+            text-[10px] font-semibold
+
+            text-cyan-700
+
+            dark:text-cyan-300
+        "
+    >
+        <Loader2
+            size={13}
+
+            strokeWidth={2}
+
+            aria-hidden="true"
+
+            className="
+                shrink-0 animate-spin
+
+                motion-reduce:animate-none
+            "
+        />
+
+        Yangilanmoqda...
+    </span>
+));
+
+RefreshIndicator.displayName =
+    "RefreshIndicator";
+
+
+// =========================================================
+// COMMUNITY HEADER
+// =========================================================
+
+const CommunityHeader = memo(({
+    count = 0,
+
+    isInitialLoading = false,
+
+    isRefreshing = false,
+
+    isUnavailable = false,
+}) => (
+    <div className={PANEL_CLASS}>
+
+        {/* SECTION HEADER */}
+
+        <div
+            className="
+                flex min-w-0
+
+                flex-wrap items-center
+
+                justify-between gap-2
+            "
+        >
+
+            {/* HEADER IDENTITY */}
+
+            <div
+                className="
+                    flex min-w-0 flex-1
+
+                    items-center gap-2.5
+                "
+            >
+
+                {/* COMMUNITY ICON */}
+
+                <div
+                    className="
+                        flex h-9 w-9 shrink-0
+
+                        items-center justify-center
+
+                        rounded-xl
+
+                        border border-emerald-200
+
+                        bg-emerald-50
+
+                        text-emerald-600
+
+                        dark:border-emerald-400/15
+
+                        dark:bg-emerald-400/[0.08]
+
+                        dark:text-emerald-300
+                    "
+                >
+                    <ShieldCheck
+                        size={19}
+                        strokeWidth={1.9}
+                        aria-hidden="true"
+                    />
+                </div>
+
+
+                {/* HEADER TEXT */}
+
+                <div className="min-w-0">
+
+                    <p
+                        className="
+                            font-mono text-[9px]
+
+                            font-bold uppercase
+
+                            tracking-wider
+
+                            text-emerald-700
+
+                            dark:text-emerald-400
+                        "
+                    >
+                        Community feedback
+                    </p>
+
+                    <h2
+                        id="community-feedbacks-title"
+
+                        className="
+                            mt-0.5
+
+                            break-words
+
+                            font-display
+
+                            text-sm font-black
+
+                            text-slate-900
+
+                            sm:text-base
+
+                            dark:text-white
+                        "
+                    >
+                        Tasdiqlangan feedbacklar
+                    </h2>
+
+                </div>
+
+            </div>
+
+
+            {/* PUBLIC COUNTER */}
+
+            <PublicFeedbackCount
+                count={count}
+
+                isLoading={isInitialLoading}
+
+                isUnavailable={isUnavailable}
+            />
+
+        </div>
+
+
+        {/* COMMUNITY DESCRIPTION */}
+
+        <div
+            className="
+                mt-3 flex min-w-0
+
+                flex-wrap items-center
+
+                justify-between gap-2
+
+                border-t border-slate-200
+
+                pt-2.5
+
+                dark:border-white/[0.07]
+            "
+        >
+
+            <p
+                className="
+                    min-w-0 flex-1
+
+                    text-[11px]
+
+                    font-medium leading-relaxed
+
+                    text-slate-600
+
+                    dark:text-slate-400
+                "
+            >
+                Admin tomonidan tasdiqlangan foydali
+                fikrlar, takliflar va bug reportlar.
+            </p>
+
+
+            {/* BACKGROUND REFRESH */}
+
+            {isRefreshing && (
+                <RefreshIndicator />
+            )}
+
+        </div>
+
+    </div>
+));
+
+CommunityHeader.displayName =
+    "CommunityHeader";
+
+
+// =========================================================
+// COMMUNITY ERROR STATE
+// =========================================================
+
+const CommunityErrorState = memo(({
     error,
+
     onRetry,
 }) => {
     const message =
-        typeof error === "string" && error.trim()
-            ? error.trim()
-            : "Tasdiqlangan feedbacklarni yuklab bo‘lmadi.";
+        normalizeErrorMessage(error) ||
+        "Tasdiqlangan feedbacklarni yuklab bo‘lmadi.";
+
+    const canRetry =
+        typeof onRetry === "function";
 
     return (
         <div
             role="alert"
 
             className="
-                relative
-                isolate
+                relative isolate
+
+                w-full min-w-0
 
                 overflow-hidden
 
                 rounded-2xl
 
-                border
-                border-red-200/90
+                border border-rose-200
 
-                bg-red-50/[0.97]
+                bg-rose-50/95
 
-                px-4
-                py-8
+                p-4
 
-                text-center
+                dark:border-rose-400/20
 
-                shadow-sm
-
-                sm:px-6
-
-                dark:border-red-400/25
-                dark:bg-[#301923]/[0.97]
-                dark:shadow-none
+                dark:bg-[#261925]/95
             "
         >
-
-            {/* ======================================
-                ERROR DECORATION
-            ====================================== */}
-
             <div
-                aria-hidden="true"
-
                 className="
-                    pointer-events-none
+                    flex min-w-0
 
-                    absolute
-                    -right-12
-                    -top-12
-
-                    h-36
-                    w-36
-
-                    rounded-full
-
-                    bg-red-500/[0.08]
-
-                    blur-3xl
-
-                    dark:bg-red-400/[0.10]
+                    items-start gap-3
                 "
-            />
+            >
 
-            <div className="relative z-10">
+                {/* ERROR ICON */}
 
-                <AlertCircle
-                    size={28}
-                    aria-hidden="true"
-
+                <div
                     className="
-                        mx-auto
-                        text-red-600
+                        flex h-10 w-10 shrink-0
 
-                        dark:text-red-300
-                    "
-                />
+                        items-center justify-center
 
+                        rounded-xl
 
-                <h3
-                    className="
-                        mt-3
+                        border border-rose-200
 
-                        text-sm
-                        font-black
+                        bg-rose-100
 
-                        text-slate-900
+                        text-rose-600
 
-                        dark:text-white
+                        dark:border-rose-400/20
+
+                        dark:bg-rose-400/[0.08]
+
+                        dark:text-rose-300
                     "
                 >
-                    Feedbacklarni yuklashda xatolik
-                </h3>
+                    <AlertCircle
+                        size={21}
+                        strokeWidth={1.9}
+                        aria-hidden="true"
+                    />
+                </div>
 
 
-                <p
-                    className="
-                        mx-auto
-                        mt-2
-                        max-w-lg
+                {/* ERROR CONTENT */}
 
-                        break-words
-                        [overflow-wrap:anywhere]
+                <div className="min-w-0 flex-1">
 
-                        text-xs
-                        font-medium
-                        leading-6
-
-                        text-red-700
-
-                        dark:text-red-200
-                    "
-                >
-                    {message}
-                </p>
-
-
-                {typeof onRetry === "function" && (
-                    <button
-                        type="button"
-
-                        onClick={onRetry}
-
+                    <h3
                         className="
-                            mt-4
+                            text-sm font-black
 
-                            inline-flex
-                            min-h-10
+                            text-slate-900
 
-                            items-center
-                            justify-center
-                            gap-2
-
-                            rounded-xl
-
-                            border
-                            border-red-300
-
-                            bg-white
-
-                            px-4
-                            py-2.5
-
-                            text-xs
-                            font-bold
-
-                            text-red-700
-
-                            shadow-sm
-
-                            transition-colors
-
-                            hover:bg-red-100
-
-                            focus-visible:outline-none
-                            focus-visible:ring-2
-                            focus-visible:ring-red-500
-
-                            dark:border-red-400/30
-                            dark:bg-red-400/[0.09]
-                            dark:text-red-200
-
-                            dark:shadow-none
-
-                            dark:hover:bg-red-400/[0.16]
+                            dark:text-white
                         "
                     >
-                        <RefreshCcw
-                            size={15}
-                            aria-hidden="true"
-                        />
+                        Feedbacklarni yuklashda xatolik
+                    </h3>
 
-                        Qayta urinish
-                    </button>
-                )}
+                    <p
+                        className="
+                            mt-1.5
+
+                            break-words
+
+                            [overflow-wrap:anywhere]
+
+                            text-xs
+
+                            leading-relaxed
+
+                            text-rose-700
+
+                            dark:text-rose-300
+                        "
+                    >
+                        {message}
+                    </p>
+
+
+                    {/* RETRY BUTTON */}
+
+                    {canRetry && (
+                        <button
+                            type="button"
+
+                            onClick={() => onRetry()}
+
+                            className="
+                                mt-3 inline-flex min-h-9
+
+                                items-center justify-center
+
+                                gap-1.5
+
+                                rounded-lg
+
+                                border border-rose-300
+
+                                bg-white
+
+                                px-3 py-1.5
+
+                                text-xs font-bold
+
+                                text-rose-700
+
+                                transition-colors
+
+                                hover:bg-rose-100
+
+                                focus-visible:outline-none
+
+                                focus-visible:ring-2
+
+                                focus-visible:ring-rose-500
+
+                                dark:border-rose-400/25
+
+                                dark:bg-rose-400/[0.08]
+
+                                dark:text-rose-300
+
+                                dark:hover:bg-rose-400/[0.14]
+
+                                motion-reduce:transition-none
+                            "
+                        >
+                            <RefreshCcw
+                                size={14}
+                                strokeWidth={1.9}
+                                aria-hidden="true"
+                            />
+
+                            Qayta urinish
+
+                        </button>
+                    )}
+
+                </div>
 
             </div>
         </div>
     );
-};
+});
+
+CommunityErrorState.displayName =
+    "CommunityErrorState";
 
 
 // =========================================================
-// MAIN COMPONENT
+// COMMUNITY LOADING STATE
+//
+// Public feedback skeleton must not display:
+// - Status placeholder
+// - Edit button placeholder
+// - Delete button placeholder
+// - Forced screenshot placeholder
+// =========================================================
+
+const CommunityLoadingState = memo(() => (
+    <div
+        role="status"
+
+        className="w-full min-w-0"
+    >
+        <span className="sr-only">
+            Hamjamiyat feedbacklari yuklanmoqda...
+        </span>
+
+        <FeedbackListSkeleton
+
+            count={4}
+
+            showStatus={false}
+
+            showActions={false}
+
+            showScreenshot={false}
+
+            showAdminResponse={false}
+        />
+    </div>
+));
+
+CommunityLoadingState.displayName =
+    "CommunityLoadingState";
+
+
+// =========================================================
+// COMMUNITY FEEDBACK LIST
+// =========================================================
+
+const CommunityFeedbackList = memo(({
+    feedbacks = [],
+
+    isLoading = false,
+}) => (
+    <div
+        aria-busy={isLoading}
+
+        className={FEEDBACK_GRID_CLASS}
+    >
+        {feedbacks.map((
+            feedback,
+            index
+        ) => (
+            <FeedbackCard
+
+                key={
+                    feedback?.id ??
+                    `community-feedback-${index}`
+                }
+
+                feedback={feedback}
+
+                showStatus={false}
+
+                actionsDisabled
+            />
+        ))}
+    </div>
+));
+
+CommunityFeedbackList.displayName =
+    "CommunityFeedbackList";
+
+
+// =========================================================
+// COMMUNITY EMPTY STATE
+// =========================================================
+
+const CommunityEmptyState = memo(() => (
+    <div className={PANEL_CLASS}>
+
+        <FeedbackEmptyState
+
+            Icon={ShieldCheck}
+
+            title="Hozircha tasdiqlangan feedback yo‘q"
+
+            description="Birinchi foydali feedbackni siz yuborishingiz mumkin. Har bir fikringiz FSociety rivojiga yordam beradi."
+        />
+
+    </div>
+));
+
+CommunityEmptyState.displayName =
+    "CommunityEmptyState";
+
+
+// =========================================================
+// FSOCIETY — COMMUNITY FEEDBACK SECTION
+//
+// Feedback Dashboard V2
+//
+// Features:
+// - Compact header
+// - Approved public feedbacks
+// - Real feedback count
+// - Independent skeleton loading
+// - Background refresh indicator
+// - Read-only feedback cards
+// - Error and retry
+// - Empty state
+// - Single bottom pagination
+// - Responsive layout
+// - Light / Dark Mode
+// - Global Winter Background
+//
+// Existing props preserved.
+//
+// No Redux.
+// No direct API requests.
 // =========================================================
 
 const FeedbackCommunitySection = ({
+
+    // DATA
+
     publicFeedbacks = [],
 
     publicCount = 0,
 
     publicPagination = null,
 
+
+    // LOADING
+
     isPublicLoading = false,
 
     isInitialLoading = false,
+
+
+    // ERROR
 
     error = null,
 
     onRetry,
 
+
+    // PAGINATION
+
     onPageChange,
+
 }) => {
 
     // =====================================================
-    // SAFE VALUES
+    // NORMALIZED FEEDBACKS
     // =====================================================
 
-    const feedbacks = Array.isArray(
-        publicFeedbacks
-    )
-        ? publicFeedbacks
-        : [];
+    const feedbacks =
+        Array.isArray(publicFeedbacks)
+
+            ? publicFeedbacks
+
+            : [];
+
+
+    // =====================================================
+    // NORMALIZED PAGINATION
+    // =====================================================
 
     const pagination =
         publicPagination &&
-        typeof publicPagination === "object"
+        typeof publicPagination === "object" &&
+        !Array.isArray(publicPagination)
+
             ? publicPagination
+
             : {};
-
-    const loading = Boolean(
-        isPublicLoading
-    );
-
-    const initialLoading = Boolean(
-        isInitialLoading
-    );
 
 
     // =====================================================
     // PUBLIC COUNT
     // =====================================================
 
-    const numericCount = Number(
-        publicCount
+    const count = normalizePublicCount(
+
+        publicCount,
+
+        normalizePublicCount(
+            pagination.count,
+            feedbacks.length
+        )
     );
 
-    const count = Number.isFinite(numericCount)
-        ? Math.max(0, Math.floor(numericCount))
-        : feedbacks.length;
+
+    // =====================================================
+    // LOADING STATES
+    // =====================================================
+
+    const loading =
+        Boolean(isPublicLoading);
+
+    const initialLoading =
+        Boolean(isInitialLoading);
 
 
     // =====================================================
-    // ERROR STATE
+    // CONTENT VISIBILITY
+    // =====================================================
+
+    const showCards =
+        feedbacks.length > 0;
+
+
+    const showError = Boolean(
+
+        error &&
+
+        !showCards &&
+
+        !loading
+    );
+
+
+    const showSkeleton = Boolean(
+
+        !showCards &&
+
+        !showError &&
+
+        (initialLoading || loading)
+    );
+
+
+    const showRefreshIndicator = Boolean(
+
+        loading &&
+
+        showCards
+    );
+
+
+    const showEmpty = Boolean(
+
+        !showCards &&
+
+        !showSkeleton &&
+
+        !showError
+    );
+
+
+    // =====================================================
+    // PAGINATION VISIBILITY
     //
-    // Show the error panel only when no data
-    // is available.
-    //
+    // FeedbackPagination hides itself when only
+    // one page is available.
     // =====================================================
 
-    const showError =
-        Boolean(error) &&
-        feedbacks.length === 0 &&
-        !loading;
+    const showPagination = Boolean(
 
+        showCards &&
 
-    // =====================================================
-    // LOADING STATE
-    // =====================================================
+        !showSkeleton &&
 
-    const showSkeleton =
-        initialLoading ||
-        (
-            loading &&
-            feedbacks.length === 0
-        );
+        !showError
+    );
 
 
     // =====================================================
-    // JSX
+    // RENDER
     // =====================================================
 
     return (
@@ -329,445 +925,112 @@ const FeedbackCommunitySection = ({
 
             aria-labelledby="community-feedbacks-title"
 
-            aria-busy={loading}
+            aria-busy={loading || showSkeleton}
 
             className="
                 relative
-                isolate
 
-                mt-12
+                flex w-full min-w-0
 
-                w-full
-                min-w-0
-
-                overflow-hidden
-
-                rounded-[24px]
-
-                border
-                border-slate-200/90
-
-                bg-white/[0.92]
-
-                p-4
-
-                shadow-[0_20px_65px_rgba(15,23,42,0.075)]
-
-                backdrop-blur-xl
-
-                sm:mt-14
-                sm:rounded-[28px]
-                sm:p-6
-
-                lg:p-7
-
-                dark:border-white/[0.11]
-                dark:bg-[#071426]/[0.93]
-
-                dark:shadow-[0_24px_75px_rgba(0,0,0,0.25)]
+                flex-col gap-3
             "
         >
 
-            {/* ======================================
-                BACKGROUND DECORATION
-            ====================================== */}
+            {/* ============================================ */}
+            {/* COMMUNITY HEADER                             */}
+            {/* ============================================ */}
 
-            <div
-                aria-hidden="true"
+            <CommunityHeader
 
-                className="
-                    pointer-events-none
+                count={count}
 
-                    absolute
-                    -right-24
-                    -top-28
+                isInitialLoading={showSkeleton}
 
-                    h-64
-                    w-64
+                isRefreshing={showRefreshIndicator}
 
-                    rounded-full
-
-                    bg-emerald-500/[0.07]
-
-                    blur-[100px]
-
-                    dark:bg-emerald-400/[0.10]
-                "
-            />
-
-            <div
-                aria-hidden="true"
-
-                className="
-                    pointer-events-none
-
-                    absolute
-                    -bottom-28
-                    left-[20%]
-
-                    h-56
-                    w-56
-
-                    rounded-full
-
-                    bg-cyan-500/[0.06]
-
-                    blur-[100px]
-
-                    dark:bg-cyan-400/[0.09]
-                "
+                isUnavailable={showError}
             />
 
 
-            {/* ======================================
-                TOP ACCENT
-            ====================================== */}
+            {/* ============================================ */}
+            {/* COMMUNITY CONTENT                            */}
+            {/* ============================================ */}
 
-            <div
-                aria-hidden="true"
+            <div className="w-full min-w-0">
 
-                className="
-                    pointer-events-none
+                {showSkeleton ? (
 
-                    absolute
-                    inset-x-6
-                    top-0
+                    /* INITIAL LOADING */
 
-                    h-px
+                    <CommunityLoadingState />
 
-                    bg-gradient-to-r
-                    from-transparent
-                    via-emerald-500/40
-                    to-transparent
+                ) : showError ? (
 
-                    dark:via-cyan-400/35
-                "
-            />
+                    /* ERROR STATE */
 
+                    <CommunityErrorState
 
-            {/* ======================================
-                FOREGROUND CONTENT
-            ====================================== */}
+                        error={error}
 
-            <div
-                className="
-                    relative
-                    z-10
+                        onRetry={onRetry}
+                    />
 
-                    min-w-0
-                "
-            >
+                ) : showCards ? (
 
-                {/* ======================================
-                    SECTION HEADER
-                ====================================== */}
+                    /* PUBLIC FEEDBACK CARDS */
 
-                <div
-                    className="
-                        flex
-                        min-w-0
+                    <CommunityFeedbackList
 
-                        flex-col
-                        gap-4
-
-                        sm:flex-row
-                        sm:items-end
-                        sm:justify-between
-                        sm:gap-4
-                    "
-                >
-
-                    {/* ==================================
-                        HEADER INFORMATION
-                    ================================== */}
-
-                    <div className="min-w-0 flex-1">
-
-                        <div
-                            className="
-                                flex
-                                min-w-0
-
-                                items-center
-                                gap-2.5
-                            "
-                        >
-
-                            {/* ICON */}
-
-                            <div
-                                className="
-                                    grid
-                                    h-10
-                                    w-10
-                                    shrink-0
-
-                                    place-items-center
-
-                                    rounded-xl
-
-                                    border
-                                    border-emerald-400/35
-
-                                    bg-emerald-500/[0.10]
-
-                                    text-emerald-700
-
-                                    shadow-sm
-
-                                    dark:border-emerald-400/25
-                                    dark:bg-emerald-400/[0.10]
-                                    dark:text-emerald-300
-
-                                    dark:shadow-none
-                                "
-                            >
-                                <ShieldCheck
-                                    size={19}
-                                    strokeWidth={1.9}
-                                    aria-hidden="true"
-                                />
-                            </div>
-
-
-                            {/* TITLE */}
-
-                            <h2
-                                id="community-feedbacks-title"
-
-                                className="
-                                    min-w-0
-
-                                    break-words
-
-                                    font-display
-                                    text-xl
-                                    font-black
-                                    tracking-tight
-
-                                    text-slate-900
-
-                                    sm:text-2xl
-
-                                    dark:text-white
-                                "
-                            >
-                                Tasdiqlangan feedbacklar
-                            </h2>
-
-                        </div>
-
-
-                        {/* DESCRIPTION */}
-
-                        <p
-                            className="
-                                mt-3
-
-                                max-w-2xl
-
-                                text-[12px]
-                                font-medium
-                                leading-6
-
-                                text-slate-600
-
-                                sm:text-[13px]
-
-                                dark:text-slate-300
-                            "
-                        >
-                            Admin tomonidan tasdiqlangan
-                            hamjamiyat feedbacklari.
-                            Bu yerda boshqa foydalanuvchilar
-                            yuborgan foydali fikr va
-                            takliflarni ham ko‘rishingiz mumkin.
-                        </p>
-
-                    </div>
-
-
-                    {/* ==================================
-                        PUBLIC COUNT
-                    ================================== */}
-
-                    <div
-                        aria-live="polite"
-
-                        className="
-                            inline-flex
-                            min-h-10
-                            shrink-0
-
-                            items-center
-                            justify-center
-                            gap-2
-
-                            self-start
-
-                            rounded-full
-
-                            border
-                            border-emerald-400/30
-
-                            bg-emerald-50/[0.95]
-
-                            px-3.5
-                            py-2
-
-                            font-display
-                            text-[11px]
-                            font-bold
-                            tabular-nums
-
-                            text-emerald-800
-
-                            shadow-sm
-
-                            sm:self-auto
-
-                            dark:border-emerald-400/25
-                            dark:bg-[#123328]/95
-                            dark:text-emerald-300
-
-                            dark:shadow-none
-                        "
-                    >
-                        <ShieldCheck
-                            size={14}
-                            aria-hidden="true"
-                        />
-
-                        {initialLoading
-                            ? "Yuklanmoqda..."
-                            : `${count.toLocaleString("uz-UZ")} ta`
-                        }
-
-                    </div>
-
-                </div>
-
-
-                {/* ======================================
-                    HEADER DIVIDER
-                ====================================== */}
-
-                <div
-                    aria-hidden="true"
-
-                    className="
-                        my-6
-
-                        h-px
-                        w-full
-
-                        bg-gradient-to-r
-                        from-slate-200
-                        via-slate-300/60
-                        to-transparent
-
-                        dark:from-white/[0.12]
-                        dark:via-white/[0.07]
-                        dark:to-transparent
-
-                        sm:my-7
-                    "
-                />
-
-
-                {/* ======================================
-                    FEEDBACK CONTENT
-                ====================================== */}
-
-                <div className="min-w-0">
-
-                    {showSkeleton ? (
-                        <FeedbackListSkeleton
-                            count={4}
-                        />
-                    ) : showError ? (
-                        <CommunityErrorState
-                            error={error}
-                            onRetry={onRetry}
-                        />
-                    ) : feedbacks.length > 0 ? (
-                        <div
-                            className="
-                                grid
-                                w-full
-                                min-w-0
-
-                                grid-cols-1
-
-                                items-stretch
-
-                                gap-4
-
-                                lg:grid-cols-2
-                                lg:gap-5
-                            "
-                        >
-                            {feedbacks.map(
-                                (feedback, index) => (
-                                    <FeedbackCard
-                                        key={
-                                            feedback?.id ??
-                                            `community-feedback-${index}`
-                                        }
-
-                                        feedback={feedback}
-
-                                        showStatus={false}
-                                    />
-                                )
-                            )}
-                        </div>
-                    ) : (
-                        <FeedbackEmptyState
-                            title="Hozircha tasdiqlangan feedback yo‘q"
-
-                            description="Birinchi foydali feedbackni siz yuborishingiz mumkin."
-                        />
-                    )}
-
-                </div>
-
-
-                {/* ======================================
-                    PAGINATION
-                ====================================== */}
-
-                {!showSkeleton && !showError && (
-                    <FeedbackPagination
-                        page={
-                            pagination.page ?? 1
-                        }
-
-                        totalPages={
-                            pagination.totalPages ?? 1
-                        }
-
-                        count={
-                            pagination.count ?? count
-                        }
-
-                        hasPrevious={
-                            pagination.hasPrevious ?? false
-                        }
-
-                        hasNext={
-                            pagination.hasNext ?? false
-                        }
+                        feedbacks={feedbacks}
 
                         isLoading={loading}
-
-                        onPageChange={onPageChange}
-
-                        label="Tasdiqlangan feedbacklar sahifalari"
                     />
-                )}
+
+                ) : showEmpty ? (
+
+                    /* EMPTY STATE */
+
+                    <CommunityEmptyState />
+
+                ) : null}
 
             </div>
+
+
+            {/* ============================================ */}
+            {/* SINGLE BOTTOM PAGINATION                     */}
+            {/* ============================================ */}
+
+            {showPagination && (
+                <FeedbackPagination
+
+                    page={
+                        pagination.page ?? 1
+                    }
+
+                    totalPages={
+                        pagination.totalPages ?? 1
+                    }
+
+                    count={
+                        pagination.count ?? count
+                    }
+
+                    hasPrevious={
+                        pagination.hasPrevious
+                    }
+
+                    hasNext={
+                        pagination.hasNext
+                    }
+
+                    isLoading={loading}
+
+                    onPageChange={onPageChange}
+
+                    label="Tasdiqlangan feedbacklar sahifalari"
+                />
+            )}
 
         </section>
     );
@@ -778,6 +1041,4 @@ const FeedbackCommunitySection = ({
 // EXPORT
 // =========================================================
 
-export default React.memo(
-    FeedbackCommunitySection
-);
+export default memo(FeedbackCommunitySection);

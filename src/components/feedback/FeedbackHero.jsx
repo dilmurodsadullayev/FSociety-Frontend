@@ -1,82 +1,645 @@
 
-import React from "react";
+// src/components/feedback/FeedbackHero.jsx
+
+import React, { memo } from "react";
 
 import {
     Loader2,
     Plus,
     RefreshCcw,
+    MessageSquareText,
     Sparkles,
 } from "lucide-react";
 
+
 // =========================================================
-// FSOCIETY — FEEDBACK HERO
-//
-// Features:
-//
-// - Dark / Light Mode
-// - Mobile-first responsive design
-// - Feedback create button
-// - Refresh button
-// - Refresh loading state
-// - Accessible buttons
-// - Reduced-motion friendly animations
-// - Frosted glass surface
-// - Improved background contrast
-//
-// No Redux.
-// No direct API calls.
-//
-// Props:
-//
-// - isRefreshing
-// - onRefresh
-// - onCreate
-//
+// SHARED ACTION STYLE
 // =========================================================
 
-const FeedbackHero = ({
-    isRefreshing = false,
+const ACTION_CLASS = `
+    inline-flex min-h-11 min-w-0
+
+    items-center justify-center gap-2
+
+    rounded-xl border
+
+    px-3 py-2
+
+    font-display text-xs font-bold
+
+    transition-colors duration-200
+
+    focus-visible:outline-none
+    focus-visible:ring-2
+    focus-visible:ring-indigo-500
+
+    disabled:cursor-not-allowed
+    disabled:opacity-50
+
+    motion-reduce:transition-none
+`;
+
+
+// =========================================================
+// CYBER BACKGROUND
+// =========================================================
+
+const HeroBackground = memo(() => (
+    <div
+        aria-hidden="true"
+        className="
+            pointer-events-none
+            absolute inset-0 overflow-hidden
+        "
+    >
+        {/* GRID PATTERN */}
+
+        <div
+            className="
+                absolute inset-y-0 right-0
+                w-2/3
+
+                opacity-40
+                dark:opacity-60
+            "
+
+            style={{
+                backgroundImage: `
+                    linear-gradient(
+                        to right,
+                        rgba(129,140,248,0.12) 1px,
+                        transparent 1px
+                    ),
+                    linear-gradient(
+                        to bottom,
+                        rgba(129,140,248,0.12) 1px,
+                        transparent 1px
+                    )
+                `,
+
+                backgroundSize: "22px 22px",
+
+                maskImage:
+                    "linear-gradient(to right, transparent, black)",
+
+                WebkitMaskImage:
+                    "linear-gradient(to right, transparent, black)",
+            }}
+        />
+
+
+        {/* INDIGO GLOW */}
+
+        <div
+            className="
+                absolute -right-16 -top-36
+
+                h-72 w-72 rounded-full
+
+                bg-indigo-500/[0.08]
+
+                blur-[85px]
+
+                dark:bg-indigo-500/[0.15]
+            "
+        />
+
+
+        {/* CYAN GLOW */}
+
+        <div
+            className="
+                absolute -bottom-32 left-1/3
+
+                h-56 w-56 rounded-full
+
+                bg-cyan-500/[0.07]
+
+                blur-[75px]
+
+                dark:bg-cyan-400/[0.10]
+            "
+        />
+
+
+        {/* CIRCUIT DECORATIONS */}
+
+        <svg
+            viewBox="0 0 500 150"
+
+            preserveAspectRatio="xMaxYMid slice"
+
+            fill="none"
+
+            className="
+                absolute inset-y-0 right-0
+
+                hidden h-full w-1/2
+
+                text-indigo-500
+
+                opacity-20
+
+                lg:block
+
+                dark:text-indigo-400
+                dark:opacity-25
+            "
+        >
+            <g
+                stroke="currentColor"
+
+                strokeWidth="1"
+
+                strokeLinecap="round"
+
+                strokeLinejoin="round"
+            >
+                <path d="M120 0 V20 H180 V45 H230" />
+
+                <path d="M500 20 H450 V8 H390" />
+
+                <path d="M500 125 H440 V140 H350" />
+
+                <path d="M145 150 V122 H195 V95 H235" />
+
+                <path d="M300 0 V17 H330 V30 H380" />
+
+                <path d="M500 65 H480 V90 H440" />
+
+                <circle cx="230" cy="45" r="3" />
+
+                <circle cx="235" cy="95" r="3" />
+
+                <circle cx="380" cy="30" r="3" />
+
+                <circle cx="440" cy="90" r="3" />
+
+                <circle cx="350" cy="140" r="3" />
+
+                <circle cx="390" cy="8" r="3" />
+            </g>
+        </svg>
+
+
+        {/* LEFT NEON ACCENT */}
+
+        <div
+            className="
+                absolute inset-y-0 left-0
+
+                w-[3px]
+
+                bg-gradient-to-b
+
+                from-violet-500
+                via-indigo-500
+                to-cyan-400
+            "
+        />
+
+    </div>
+));
+
+HeroBackground.displayName = "HeroBackground";
+
+
+// =========================================================
+// FEEDBACK ICON
+// =========================================================
+
+const FeedbackIcon = memo(() => (
+    <div
+        aria-hidden="true"
+
+        className="
+            relative isolate
+
+            flex h-12 w-12 shrink-0
+
+            items-center justify-center
+
+            rounded-xl
+
+            border border-indigo-200
+
+            bg-gradient-to-br
+
+            from-indigo-50
+            to-violet-100
+
+            text-indigo-600
+
+            sm:h-14 sm:w-14
+
+            lg:h-16 lg:w-16
+
+            dark:border-indigo-400/25
+
+            dark:from-indigo-500/[0.15]
+            dark:to-violet-500/[0.08]
+
+            dark:text-indigo-300
+
+            dark:shadow-[0_0_24px_rgba(99,102,241,0.12)]
+        "
+    >
+
+        {/* INNER BORDER */}
+
+        <div
+            className="
+                absolute inset-1.5
+
+                rounded-lg
+
+                border border-indigo-300/40
+
+                dark:border-indigo-400/10
+            "
+        />
+
+
+        {/* TOP DETAIL */}
+
+        <span
+            className="
+                absolute left-1.5 top-1.5
+
+                h-2 w-2
+
+                rounded-tl-sm
+
+                border-l border-t
+
+                border-indigo-500/60
+
+                dark:border-cyan-400/60
+            "
+        />
+
+
+        {/* BOTTOM DETAIL */}
+
+        <span
+            className="
+                absolute bottom-1.5 right-1.5
+
+                h-2 w-2
+
+                rounded-br-sm
+
+                border-b border-r
+
+                border-indigo-500/60
+
+                dark:border-cyan-400/60
+            "
+        />
+
+        <MessageSquareText
+            size={28}
+
+            strokeWidth={1.7}
+
+            className="
+                relative h-6 w-6
+
+                sm:h-7 sm:w-7
+            "
+        />
+
+    </div>
+));
+
+FeedbackIcon.displayName = "FeedbackIcon";
+
+
+// =========================================================
+// SYSTEM LABEL
+// =========================================================
+
+const FeedbackSystemLabel = memo(() => (
+    <div
+        className="
+            mb-1 flex min-w-0
+
+            items-center gap-1.5
+
+            font-mono text-[9px]
+
+            font-bold uppercase
+
+            tracking-[0.12em]
+
+            text-cyan-700
+
+            sm:text-[10px]
+
+            dark:text-cyan-300
+        "
+    >
+
+        <span
+            aria-hidden="true"
+
+            className="
+                relative flex h-1.5 w-1.5
+
+                shrink-0
+            "
+        >
+            <span
+                className="
+                    absolute inset-0
+
+                    animate-ping
+
+                    rounded-full
+
+                    bg-emerald-500
+
+                    opacity-30
+
+                    motion-reduce:animate-none
+                "
+            />
+
+            <span
+                className="
+                    relative h-1.5 w-1.5
+
+                    rounded-full
+
+                    bg-emerald-500
+
+                    dark:bg-emerald-400
+                "
+            />
+        </span>
+
+        <span className="truncate">
+            fsociety://feedback
+        </span>
+
+        <Sparkles
+            size={12}
+
+            strokeWidth={1.8}
+
+            aria-hidden="true"
+
+            className="
+                hidden shrink-0 opacity-70
+
+                sm:block
+            "
+        />
+
+    </div>
+));
+
+FeedbackSystemLabel.displayName =
+    "FeedbackSystemLabel";
+
+
+// =========================================================
+// REFRESH BUTTON
+// =========================================================
+
+const RefreshButton = memo(({
+    refreshing = false,
+
     onRefresh,
-    onCreate,
 }) => {
-
-    // =====================================================
-    // STATE
-    // =====================================================
-
-    const refreshing = Boolean(isRefreshing);
 
     const canRefresh =
         !refreshing &&
         typeof onRefresh === "function";
 
+    return (
+        <button
+            type="button"
+
+            onClick={() => {
+                if (canRefresh) {
+                    onRefresh();
+                }
+            }}
+
+            disabled={!canRefresh}
+
+            aria-busy={refreshing}
+
+            aria-label={
+                refreshing
+                    ? "Feedbacklar yangilanmoqda"
+                    : "Feedbacklarni yangilash"
+            }
+
+            title={
+                refreshing
+                    ? "Yangilanmoqda..."
+                    : "Yangilash"
+            }
+
+            className={`
+                ${ACTION_CLASS}
+
+                group/refresh
+
+                flex-1
+
+                border-slate-200
+
+                bg-white/90
+
+                text-slate-600
+
+                hover:border-indigo-300
+                hover:bg-indigo-50
+                hover:text-indigo-700
+
+                sm:flex-none
+
+                dark:border-white/[0.10]
+
+                dark:bg-white/[0.05]
+
+                dark:text-slate-300
+
+                dark:hover:border-cyan-400/25
+                dark:hover:bg-cyan-400/[0.08]
+                dark:hover:text-cyan-300
+            `}
+        >
+
+            {refreshing ? (
+
+                <Loader2
+                    size={16}
+
+                    aria-hidden="true"
+
+                    className="
+                        shrink-0 animate-spin
+
+                        motion-reduce:animate-none
+                    "
+                />
+
+            ) : (
+
+                <RefreshCcw
+                    size={16}
+
+                    strokeWidth={1.9}
+
+                    aria-hidden="true"
+
+                    className="
+                        shrink-0
+
+                        transition-transform duration-300
+
+                        group-hover/refresh:rotate-45
+
+                        motion-reduce:transform-none
+                        motion-reduce:transition-none
+                    "
+                />
+
+            )}
+
+            <span>
+                {
+                    refreshing
+
+                        ? "Yangilanmoqda..."
+
+                        : "Yangilash"
+                }
+            </span>
+
+        </button>
+    );
+});
+
+RefreshButton.displayName = "RefreshButton";
+
+
+// =========================================================
+// CREATE FEEDBACK BUTTON
+// =========================================================
+
+const CreateFeedbackButton = memo(({
+    onCreate,
+}) => {
+
     const canCreate =
         typeof onCreate === "function";
 
+    return (
+        <button
+            type="button"
+
+            onClick={() => {
+                if (canCreate) {
+                    onCreate();
+                }
+            }}
+
+            disabled={!canCreate}
+
+            aria-haspopup="dialog"
+
+            className={`
+                ${ACTION_CLASS}
+
+                group/create
+
+                flex-1
+
+                border-indigo-500/40
+
+                bg-gradient-to-r
+
+                from-indigo-600
+                to-purple-600
+
+                text-white
+
+                shadow-sm shadow-indigo-500/20
+
+                hover:from-indigo-500
+                hover:to-purple-500
+
+                sm:flex-none sm:px-4
+
+                dark:border-indigo-400/30
+            `}
+        >
+
+            <Plus
+                size={17}
+
+                strokeWidth={2}
+
+                aria-hidden="true"
+
+                className="
+                    shrink-0
+
+                    transition-transform duration-200
+
+                    group-hover/create:rotate-90
+
+                    motion-reduce:transform-none
+                    motion-reduce:transition-none
+                "
+            />
+
+            <span>
+                Feedback yuborish
+            </span>
+
+        </button>
+    );
+});
+
+CreateFeedbackButton.displayName =
+    "CreateFeedbackButton";
+
+
+// =========================================================
+// FSOCIETY — FEEDBACK COMMAND CENTER
+//
+// Preserved:
+// - Existing props
+// - Feedback creation
+// - Refresh
+// - Refresh loading state
+// - Light / Dark Mode
+// - Global Winter Background
+//
+// No API requests.
+// No Redux.
+// =========================================================
+
+const FeedbackHero = ({
+    isRefreshing = false,
+
+    onRefresh,
+
+    onCreate,
+}) => {
+
+    const refreshing =
+        Boolean(isRefreshing);
+
 
     // =====================================================
-    // HANDLERS
-    // =====================================================
-
-    const handleRefresh = () => {
-        if (!canRefresh) {
-            return;
-        }
-
-        onRefresh();
-    };
-
-    const handleCreate = () => {
-        if (!canCreate) {
-            return;
-        }
-
-        onCreate();
-    };
-
-
-    // =====================================================
-    // JSX
+    // RENDER
     // =====================================================
 
     return (
@@ -84,513 +647,189 @@ const FeedbackHero = ({
             aria-labelledby="feedback-page-title"
 
             className="
-                relative
-                isolate
+                relative isolate
 
-                w-full
-                min-w-0
+                w-full min-w-0
 
                 overflow-hidden
 
-                rounded-[22px]
-                border
-                border-white/80
+                rounded-2xl
 
-                bg-white/90
+                border border-slate-200/90
 
-                px-4
-                py-7
+                bg-gradient-to-br
 
-                shadow-[0_20px_65px_rgba(15,23,42,0.09)]
+                from-white
+                via-slate-50
+                to-indigo-50/90
+
+                px-3.5 py-3.5
+
+                shadow-[0_8px_30px_rgba(15,23,42,0.045)]
 
                 backdrop-blur-xl
 
-                sm:rounded-[28px]
-                sm:px-7
-                sm:py-9
+                sm:px-5 sm:py-4
 
-                lg:rounded-[32px]
-                lg:px-9
-                lg:py-10
+                lg:px-6
 
-                dark:border-white/[0.12]
-                dark:bg-[#071426]/90
-                dark:shadow-[0_24px_80px_rgba(0,0,0,0.28)]
+                dark:border-indigo-400/[0.16]
+
+                dark:from-[#0e192d]
+                dark:via-[#0d1626]
+                dark:to-[#111326]
+
+                dark:shadow-[0_10px_35px_rgba(0,0,0,0.18)]
             "
         >
 
-            {/* ======================================
-                BACKGROUND DECORATION
-            ====================================== */}
+            {/* BACKGROUND */}
 
-            <div
-                aria-hidden="true"
+            <HeroBackground />
 
-                className="
-                    pointer-events-none
 
-                    absolute
-                    -right-20
-                    -top-20
-
-                    h-60
-                    w-60
-
-                    rounded-full
-
-                    bg-indigo-500/[0.10]
-
-                    blur-[90px]
-
-                    dark:bg-indigo-500/[0.13]
-                "
-            />
-
-            <div
-                aria-hidden="true"
-
-                className="
-                    pointer-events-none
-
-                    absolute
-                    -bottom-24
-                    left-1/4
-
-                    h-48
-                    w-48
-
-                    rounded-full
-
-                    bg-cyan-500/[0.07]
-
-                    blur-[85px]
-
-                    dark:bg-cyan-400/[0.10]
-                "
-            />
-
-            {/* ======================================
-                TOP ACCENT
-            ====================================== */}
-
-            <div
-                aria-hidden="true"
-
-                className="
-                    pointer-events-none
-
-                    absolute
-                    inset-x-0
-                    top-0
-
-                    h-px
-
-                    bg-gradient-to-r
-                    from-transparent
-                    via-indigo-500/45
-                    to-transparent
-
-                    dark:via-cyan-400/35
-                "
-            />
-
-            {/* ======================================
-                HERO CONTENT
-            ====================================== */}
+            {/* MAIN CONTENT */}
 
             <div
                 className="
-                    relative
-                    z-10
+                    relative z-10
 
-                    flex
-                    min-w-0
+                    flex min-w-0
 
-                    flex-col
-                    gap-7
+                    flex-col gap-3
 
                     lg:flex-row
                     lg:items-center
                     lg:justify-between
-                    lg:gap-8
+
+                    lg:gap-5
                 "
             >
 
-                {/* ==================================
-                    HERO TEXT
-                ================================== */}
+                {/* ======================================== */}
+                {/* LEFT — FEEDBACK IDENTITY                 */}
+                {/* ======================================== */}
 
                 <div
                     className="
-                        w-full
-                        min-w-0
-                        max-w-3xl
+                        flex min-w-0 flex-1
+
+                        items-center gap-3
+
+                        lg:gap-4
                     "
                 >
 
-                    {/* SECTION BADGE */}
-
-                    <div
-                        className="
-                            inline-flex
-                            max-w-full
-
-                            items-center
-                            gap-2
-
-                            rounded-full
-                            border
-                            border-indigo-400/30
-
-                            bg-indigo-500/[0.08]
-
-                            px-3
-                            py-1.5
-
-                            font-display
-                            text-[10px]
-                            font-bold
-                            uppercase
-                            tracking-[0.12em]
-
-                            text-indigo-700
-
-                            dark:border-cyan-400/[0.22]
-                            dark:bg-cyan-400/[0.08]
-                            dark:text-cyan-300
-                        "
-                    >
-                        <Sparkles
-                            size={13}
-                            strokeWidth={1.9}
-
-                            aria-hidden="true"
-
-                            className="shrink-0"
-                        />
-
-                        <span>
-                            Community Feedback
-                        </span>
-                    </div>
+                    <FeedbackIcon />
 
 
-                    {/* ==================================
-                        PAGE TITLE
-                    ================================== */}
+                    <div className="min-w-0 flex-1">
 
-                    <h1
-                        id="feedback-page-title"
+                        <FeedbackSystemLabel />
 
-                        className="
-                            mt-5
 
-                            break-words
-                            [overflow-wrap:anywhere]
+                        {/* TITLE */}
 
-                            font-display
+                        <h1
+                            id="feedback-page-title"
 
-                            text-[27px]
-                            font-black
-                            leading-[1.18]
-                            tracking-[-0.035em]
-
-                            text-slate-900
-
-                            sm:text-4xl
-                            sm:leading-tight
-
-                            lg:text-[44px]
-
-                            dark:text-white
-                        "
-                    >
-                        F.Society’ni{" "}
-
-                        <span
                             className="
-                                bg-gradient-to-r
-                                from-indigo-700
-                                via-sky-600
-                                to-indigo-700
+                                break-words
 
-                                bg-clip-text
-                                text-transparent
+                                font-display
 
-                                dark:from-indigo-400
-                                dark:via-cyan-300
-                                dark:to-indigo-400
+                                text-xl font-black
+
+                                leading-tight tracking-tight
+
+                                text-slate-950
+
+                                sm:text-2xl
+
+                                lg:text-3xl
+
+                                dark:text-white
                             "
                         >
-                            birga yaxshilaymiz.
-                        </span>
-                    </h1>
+                            Birgalikda{" "}
+
+                            <span
+                                className="
+                                    bg-gradient-to-r
+
+                                    from-violet-700
+                                    via-indigo-600
+                                    to-cyan-700
+
+                                    bg-clip-text
+                                    text-transparent
+
+                                    dark:from-violet-400
+                                    dark:via-indigo-300
+                                    dark:to-cyan-300
+                                "
+                            >
+                                yaxshilaymiz.
+                            </span>
+
+                        </h1>
 
 
-                    {/* ==================================
-                        DESCRIPTION
-                    ================================== */}
+                        {/* DESCRIPTION */}
 
-                    <p
-                        className="
-                            mt-4
+                        <p
+                            className="
+                                mt-1
 
-                            max-w-2xl
+                                text-xs font-medium
 
-                            text-[12px]
-                            font-medium
-                            leading-6
+                                leading-relaxed
 
-                            text-slate-600
+                                text-slate-600
 
-                            sm:text-sm
-                            sm:leading-7
+                                lg:text-sm
 
-                            dark:text-slate-300
-                        "
-                    >
-                        Bug topdingizmi, yangi feature
-                        g‘oyangiz bormi yoki platforma
-                        haqida fikringizni aytmoqchimisiz?
+                                dark:text-slate-400
+                            "
+                        >
+                            Sizning fikringiz —
+                            platformamizning kelajagi.
+                        </p>
 
-                        {" "}
-
-                        Feedback yuboring. Admin uni
-                        ko‘rib chiqadi, ishlashga oladi
-                        va foydali feedbacklar uchun
-                        FCoin mukofoti berilishi mumkin.
-                    </p>
+                    </div>
 
                 </div>
 
 
-                {/* ==================================
-                    ACTION BUTTONS
-                ================================== */}
+                {/* ======================================== */}
+                {/* RIGHT — ACTIONS                          */}
+                {/* ======================================== */}
 
                 <div
                     className="
-                        flex
-                        w-full
-                        min-w-0
-                        shrink-0
+                        flex w-full min-w-0
 
-                        flex-col
-                        gap-3
+                        flex-wrap items-center
+
+                        gap-2
 
                         sm:w-auto
-                        sm:flex-row
-                        sm:flex-wrap
 
+                        lg:shrink-0
                         lg:justify-end
                     "
                 >
 
-                    {/* ==============================
-                        REFRESH BUTTON
-                    ============================== */}
+                    <RefreshButton
+                        refreshing={refreshing}
 
-                    <button
-                        type="button"
-
-                        onClick={handleRefresh}
-
-                        disabled={!canRefresh}
-
-                        aria-label={
-                            refreshing
-                                ? "Feedbacklar yangilanmoqda"
-                                : "Feedbacklarni yangilash"
-                        }
-
-                        aria-busy={refreshing}
-
-                        className="
-                            group/refresh
-
-                            inline-flex
-                            min-h-11
-                            w-full
-                            min-w-0
-
-                            items-center
-                            justify-center
-                            gap-2
-
-                            rounded-xl
-                            border
-                            border-slate-200
-
-                            bg-white/90
-
-                            px-4
-                            py-3
-
-                            font-display
-                            text-[12px]
-                            font-bold
-
-                            text-slate-700
-
-                            shadow-sm
-
-                            transition-colors
-                            duration-150
-
-                            hover:border-indigo-400/50
-                            hover:bg-indigo-50
-                            hover:text-indigo-700
-
-                            focus-visible:outline-none
-                            focus-visible:ring-2
-                            focus-visible:ring-indigo-500
-                            focus-visible:ring-offset-2
-
-                            disabled:cursor-not-allowed
-                            disabled:opacity-50
-
-                            sm:w-auto
-
-                            dark:border-white/[0.12]
-                            dark:bg-white/[0.06]
-                            dark:text-slate-200
-                            dark:shadow-none
-
-                            dark:hover:border-cyan-400/30
-                            dark:hover:bg-cyan-400/[0.09]
-                            dark:hover:text-cyan-300
-
-                            dark:focus-visible:ring-offset-[#071426]
-                        "
-                    >
-                        {refreshing ? (
-                            <Loader2
-                                size={16}
-                                aria-hidden="true"
-
-                                className="
-                                    shrink-0
-                                    animate-spin
-
-                                    motion-reduce:animate-none
-                                "
-                            />
-                        ) : (
-                            <RefreshCcw
-                                size={16}
-                                strokeWidth={2}
-                                aria-hidden="true"
-
-                                className="
-                                    shrink-0
-
-                                    transition-transform
-                                    duration-300
-
-                                    group-hover/refresh:rotate-45
-
-                                    motion-reduce:transform-none
-                                "
-                            />
-                        )}
-
-                        <span>
-                            {refreshing
-                                ? "Yangilanmoqda..."
-                                : "Yangilash"}
-                        </span>
-                    </button>
+                        onRefresh={onRefresh}
+                    />
 
 
-                    {/* ==============================
-                        CREATE FEEDBACK BUTTON
-                    ============================== */}
-
-                    <button
-                        type="button"
-
-                        onClick={handleCreate}
-
-                        disabled={!canCreate}
-
-                        aria-haspopup="dialog"
-
-                        className="
-                            group/create
-
-                            inline-flex
-                            min-h-11
-                            w-full
-                            min-w-0
-
-                            items-center
-                            justify-center
-                            gap-2
-
-                            rounded-xl
-                            border
-                            border-indigo-500
-
-                            bg-indigo-600
-
-                            px-5
-                            py-3
-
-                            font-display
-                            text-[12px]
-                            font-bold
-
-                            text-white
-
-                            shadow-[0_8px_24px_rgba(79,70,229,0.24)]
-
-                            transition-colors
-                            duration-150
-
-                            hover:border-indigo-700
-                            hover:bg-indigo-700
-
-                            focus-visible:outline-none
-                            focus-visible:ring-2
-                            focus-visible:ring-indigo-500
-                            focus-visible:ring-offset-2
-
-                            disabled:cursor-not-allowed
-                            disabled:opacity-50
-
-                            sm:w-auto
-
-                            dark:border-indigo-400
-                            dark:bg-indigo-600
-
-                            dark:hover:border-cyan-400
-                            dark:hover:bg-indigo-500
-
-                            dark:focus-visible:ring-offset-[#071426]
-                        "
-                    >
-                        <Plus
-                            size={18}
-                            strokeWidth={2.2}
-
-                            aria-hidden="true"
-
-                            className="
-                                shrink-0
-
-                                transition-transform
-                                duration-200
-
-                                group-hover/create:rotate-90
-
-                                motion-reduce:transform-none
-                            "
-                        />
-
-                        <span>
-                            Feedback yuborish
-                        </span>
-                    </button>
+                    <CreateFeedbackButton
+                        onCreate={onCreate}
+                    />
 
                 </div>
 
@@ -605,6 +844,4 @@ const FeedbackHero = ({
 // EXPORT
 // =========================================================
 
-export default React.memo(
-    FeedbackHero
-);
+export default memo(FeedbackHero);

@@ -1,4 +1,6 @@
 
+// src/components/feedback/createModal/useFeedbackCreate.js
+
 import {
     useCallback,
     useEffect,
@@ -25,33 +27,21 @@ import {
     getFeedbackErrorMessage,
 } from "../feedbackHelpers";
 
+
 // =========================================================
-// FSOCIETY — FEEDBACK CREATE CONTROLLER
-//
-// Keeps the original API contract:
-//
-// FeedbackService.createFeedback({
-//     feedbackType,
-//     title,
-//     message,
-//     screenshot,
-// });
-//
-// Parent props:
-// - isOpen
-// - onClose
-// - onCreated
+// DEFAULT ERRORS
 // =========================================================
 
-const EMPTY_ERRORS = {
+const EMPTY_ERRORS = Object.freeze({
     feedbackType: "",
     title: "",
     message: "",
     screenshot: "",
-};
+});
+
 
 // =========================================================
-// VALIDATION
+// VALIDATE FEEDBACK FORM
 // =========================================================
 
 const validateForm = ({
@@ -71,20 +61,31 @@ const validateForm = ({
             "Feedback turini to‘g‘ri tanlang.";
     }
 
-    const cleanTitle = String(title ?? "").trim();
-    const cleanMessage = String(message ?? "").trim();
+    const cleanTitle =
+        String(title ?? "").trim();
 
-    if (cleanTitle.length < FEEDBACK_TITLE_MIN_LENGTH) {
+    const cleanMessage =
+        String(message ?? "").trim();
+
+    // TITLE VALIDATION
+
+    if (
+        cleanTitle.length <
+        FEEDBACK_TITLE_MIN_LENGTH
+    ) {
         errors.title =
             `Sarlavha kamida ${FEEDBACK_TITLE_MIN_LENGTH} ` +
             "ta belgidan iborat bo‘lishi kerak.";
     } else if (
-        cleanTitle.length > FEEDBACK_TITLE_MAX_LENGTH
+        cleanTitle.length >
+        FEEDBACK_TITLE_MAX_LENGTH
     ) {
         errors.title =
             `Sarlavha ${FEEDBACK_TITLE_MAX_LENGTH} ` +
             "ta belgidan oshmasligi kerak.";
     }
+
+    // MESSAGE VALIDATION
 
     if (
         cleanMessage.length <
@@ -95,78 +96,186 @@ const validateForm = ({
             "ta belgidan iborat bo‘lishi kerak.";
     }
 
+    // SCREENSHOT VALIDATION
+
     const fileValidation =
         validateFeedbackFile(screenshot);
 
     if (!fileValidation.valid) {
-        errors.screenshot = fileValidation.error;
+        errors.screenshot =
+            fileValidation.error;
     }
 
     return errors;
 };
 
-const getFirstError = (errors) =>
+
+// =========================================================
+// FIRST VALIDATION ERROR
+// =========================================================
+
+const getFirstError = (errors) => (
     errors.feedbackType ||
     errors.title ||
     errors.message ||
     errors.screenshot ||
-    "";
+    ""
+);
+
 
 // =========================================================
-// HOOK
+// POSSIBLE REWARD NORMALIZATION
+//
+// The configured reward is not an actual payment.
+// =========================================================
+
+const normalizePossibleReward = (value) => {
+    if (
+        value === null ||
+        value === undefined ||
+        (
+            typeof value !== "number" &&
+            typeof value !== "string"
+        ) ||
+        (
+            typeof value === "string" &&
+            !value.trim()
+        )
+    ) {
+        return null;
+    }
+
+    const number = Number(value);
+
+    return (
+        Number.isFinite(number) &&
+        number > 0
+    )
+        ? number
+        : null;
+};
+
+
+// =========================================================
+// FSOCIETY — FEEDBACK CREATE CONTROLLER
+//
+// Existing API contract:
+//
+// FeedbackService.createFeedback({
+//     feedbackType,
+//     title,
+//     message,
+//     screenshot,
+// });
+//
+// Existing props:
+// - isOpen
+// - onClose
+// - onCreated
+//
+// New optional prop:
+// - showSuccessScreen
+//
+// Backward-compatible default:
+// - Success toast
+// - Close modal automatically
+//
+// When showSuccessScreen is enabled:
+// - Expose success information
+// - Keep modal open
+// - Prevent duplicate submissions
 // =========================================================
 
 const useFeedbackCreate = ({
     isOpen = false,
+
     onClose,
     onCreated,
+
+    showSuccessScreen = false,
 } = {}) => {
+
     // =====================================================
     // FORM STATE
     // =====================================================
 
-    const [feedbackType, setFeedbackType] = useState(
-        FEEDBACK_DEFAULT_TYPE
-    );
+    const [
+        feedbackType,
+        setFeedbackType,
+    ] = useState(FEEDBACK_DEFAULT_TYPE);
 
     const [title, setTitle] = useState("");
+
     const [message, setMessage] = useState("");
-    const [screenshot, setScreenshot] = useState(null);
+
+    const [
+        screenshot,
+        setScreenshot,
+    ] = useState(null);
 
     // =====================================================
     // REQUEST STATE
     // =====================================================
 
-    const [isSubmitting, setIsSubmitting] =
-        useState(false);
+    const [
+        isSubmitting,
+        setIsSubmitting,
+    ] = useState(false);
 
     const [error, setError] = useState("");
 
-    const [fieldErrors, setFieldErrors] = useState({
+    const [
+        fieldErrors,
+        setFieldErrors,
+    ] = useState({
         ...EMPTY_ERRORS,
     });
 
     // =====================================================
-    // REFS
+    // SUCCESS STATE
+    // =====================================================
+
+    const [success, setSuccess] =
+        useState(null);
+
+    // =====================================================
+    // LIFECYCLE AND REQUEST REFS
     // =====================================================
 
     const mountedRef = useRef(false);
+
     const submitLockRef = useRef(false);
 
+    const successLockRef = useRef(false);
+
     const isOpenRef = useRef(isOpen);
+
     const onCloseRef = useRef(onClose);
+
     const onCreatedRef = useRef(onCreated);
 
-    isOpenRef.current = Boolean(isOpen);
+    const showSuccessScreenRef =
+        useRef(showSuccessScreen);
+
+    isOpenRef.current =
+        Boolean(isOpen);
+
     onCloseRef.current = onClose;
+
     onCreatedRef.current = onCreated;
 
+    showSuccessScreenRef.current =
+        Boolean(showSuccessScreen);
+
     // =====================================================
-    // TYPE CONFIG
+    // SELECTED FEEDBACK TYPE
     // =====================================================
 
     const selectedType = useMemo(
-        () => getFeedbackTypeConfig(feedbackType),
+        () => getFeedbackTypeConfig(
+            feedbackType
+        ),
+
         [feedbackType]
     );
 
@@ -183,45 +292,76 @@ const useFeedbackCreate = ({
     }, []);
 
     // =====================================================
-    // RESET FORM
+    // RESET FORM FIELDS
     // =====================================================
 
-    const resetForm = useCallback(() => {
-        setFeedbackType(FEEDBACK_DEFAULT_TYPE);
+    const resetFields = useCallback(() => {
+        setFeedbackType(
+            FEEDBACK_DEFAULT_TYPE
+        );
 
         setTitle("");
         setMessage("");
         setScreenshot(null);
 
         setError("");
-        setFieldErrors({ ...EMPTY_ERRORS });
+
+        setFieldErrors({
+            ...EMPTY_ERRORS,
+        });
     }, []);
 
-    // Handle external modal closing.
+    // =====================================================
+    // RESET COMPLETE FORM
+    // =====================================================
+
+    const resetForm = useCallback(() => {
+        if (submitLockRef.current) {
+            return;
+        }
+
+        successLockRef.current = false;
+
+        setSuccess(null);
+
+        resetFields();
+    }, [resetFields]);
+
+    // =====================================================
+    // EXTERNAL MODAL CLOSE
+    // =====================================================
+
     useEffect(() => {
-        if (!isOpen && !submitLockRef.current) {
+        if (
+            !isOpen &&
+            !submitLockRef.current
+        ) {
             resetForm();
         }
     }, [isOpen, resetForm]);
 
     // =====================================================
-    // CLEAR FIELD ERROR
+    // FIELD ERROR CLEAR
     // =====================================================
 
-    const clearFieldError = useCallback((field) => {
-        setFieldErrors((previous) => {
-            if (!previous[field]) {
-                return previous;
-            }
+    const clearFieldError = useCallback(
+        (field) => {
+            setFieldErrors((previous) => {
+                if (!previous[field]) {
+                    return previous;
+                }
 
-            return {
-                ...previous,
-                [field]: "",
-            };
-        });
+                return {
+                    ...previous,
 
-        setError("");
-    }, []);
+                    [field]: "",
+                };
+            });
+
+            setError("");
+        },
+        []
+    );
 
     // =====================================================
     // TYPE CHANGE
@@ -229,31 +369,42 @@ const useFeedbackCreate = ({
 
     const handleTypeChange = useCallback(
         (nextType) => {
-            if (submitLockRef.current) {
+            if (
+                submitLockRef.current ||
+                successLockRef.current
+            ) {
                 return;
             }
 
-            const validType = FEEDBACK_TYPES.some(
-                (item) => item.value === nextType
-            );
+            const validType =
+                FEEDBACK_TYPES.some(
+                    (item) =>
+                        item.value === nextType
+                );
 
             if (!validType) {
-                const message =
+                const validationMessage =
                     "Feedback turi noto‘g‘ri.";
 
-                setError(message);
+                setError(validationMessage);
 
                 setFieldErrors((previous) => ({
                     ...previous,
-                    feedbackType: message,
+
+                    feedbackType:
+                        validationMessage,
                 }));
 
                 return;
             }
 
             setFeedbackType(nextType);
-            clearFieldError("feedbackType");
+
+            clearFieldError(
+                "feedbackType"
+            );
         },
+
         [clearFieldError]
     );
 
@@ -263,13 +414,20 @@ const useFeedbackCreate = ({
 
     const handleTitleChange = useCallback(
         (value) => {
-            if (submitLockRef.current) {
+            if (
+                submitLockRef.current ||
+                successLockRef.current
+            ) {
                 return;
             }
 
-            setTitle(String(value ?? ""));
+            setTitle(
+                String(value ?? "")
+            );
+
             clearFieldError("title");
         },
+
         [clearFieldError]
     );
 
@@ -279,13 +437,20 @@ const useFeedbackCreate = ({
 
     const handleMessageChange = useCallback(
         (value) => {
-            if (submitLockRef.current) {
+            if (
+                submitLockRef.current ||
+                successLockRef.current
+            ) {
                 return;
             }
 
-            setMessage(String(value ?? ""));
+            setMessage(
+                String(value ?? "")
+            );
+
             clearFieldError("message");
         },
+
         [clearFieldError]
     );
 
@@ -295,13 +460,20 @@ const useFeedbackCreate = ({
 
     const handleScreenshotChange = useCallback(
         (file) => {
-            if (submitLockRef.current) {
+            if (
+                submitLockRef.current ||
+                successLockRef.current
+            ) {
                 return;
             }
 
             if (!file) {
                 setScreenshot(null);
-                clearFieldError("screenshot");
+
+                clearFieldError(
+                    "screenshot"
+                );
+
                 return;
             }
 
@@ -309,20 +481,31 @@ const useFeedbackCreate = ({
                 validateFeedbackFile(file);
 
             if (!validation.valid) {
-                setError(validation.error);
+                setError(
+                    validation.error
+                );
 
                 setFieldErrors((previous) => ({
                     ...previous,
-                    screenshot: validation.error,
+
+                    screenshot:
+                        validation.error,
                 }));
 
-                siteToast.warning(validation.error);
+                siteToast.warning(
+                    validation.error
+                );
+
                 return;
             }
 
             setScreenshot(file);
-            clearFieldError("screenshot");
+
+            clearFieldError(
+                "screenshot"
+            );
         },
+
         [clearFieldError]
     );
 
@@ -330,34 +513,39 @@ const useFeedbackCreate = ({
     // SCREENSHOT VALIDATION ERROR
     // =====================================================
 
-    const handleScreenshotValidationError = useCallback(
-        (validationMessage) => {
-            if (submitLockRef.current) {
-                return;
-            }
+    const handleScreenshotValidationError =
+        useCallback(
+            (validationMessage) => {
+                if (
+                    submitLockRef.current ||
+                    successLockRef.current
+                ) {
+                    return;
+                }
 
-            const text = String(
-                validationMessage ?? ""
-            ).trim();
+                const text = String(
+                    validationMessage ?? ""
+                ).trim();
 
-            if (!text) {
-                return;
-            }
+                if (!text) {
+                    return;
+                }
 
-            setError(text);
+                setError(text);
 
-            setFieldErrors((previous) => ({
-                ...previous,
-                screenshot: text,
-            }));
+                setFieldErrors((previous) => ({
+                    ...previous,
 
-            siteToast.warning(text);
-        },
-        []
-    );
+                    screenshot: text,
+                }));
+
+                siteToast.warning(text);
+            },
+            []
+        );
 
     // =====================================================
-    // CLOSE
+    // CLOSE MODAL
     // =====================================================
 
     const handleClose = useCallback(() => {
@@ -368,14 +556,73 @@ const useFeedbackCreate = ({
         resetForm();
 
         if (
-            typeof onCloseRef.current === "function"
+            typeof onCloseRef.current ===
+            "function"
         ) {
             onCloseRef.current();
         }
     }, [resetForm]);
 
     // =====================================================
-    // SUBMIT
+    // NOTIFY PARENT
+    //
+    // Parent callback errors must not convert
+    // a successful API response into a failed creation.
+    // =====================================================
+
+    const notifyCreated = useCallback(
+        (createdFeedback) => {
+            if (
+                typeof onCreatedRef.current !==
+                "function"
+            ) {
+                return;
+            }
+
+            try {
+                const result =
+                    onCreatedRef.current(
+                        createdFeedback
+                    );
+
+                if (
+                    result &&
+                    typeof result.catch === "function"
+                ) {
+                    result.catch((callbackError) => {
+                        console.error(
+                            "Feedback onCreated error:",
+                            callbackError
+                        );
+                    });
+                }
+            } catch (callbackError) {
+                console.error(
+                    "Feedback onCreated error:",
+                    callbackError
+                );
+            }
+        },
+        []
+    );
+
+    // =====================================================
+    // CLOSE AFTER LEGACY SUCCESS
+    // =====================================================
+
+    const closeAfterSuccess = useCallback(() => {
+        try {
+            onCloseRef.current?.();
+        } catch (closeError) {
+            console.error(
+                "Feedback onClose error:",
+                closeError
+            );
+        }
+    }, []);
+
+    // =====================================================
+    // CREATE FEEDBACK
     // =====================================================
 
     const handleSubmit = useCallback(
@@ -387,8 +634,10 @@ const useFeedbackCreate = ({
             // ============================================
 
             if (
+                !mountedRef.current ||
                 !isOpenRef.current ||
-                submitLockRef.current
+                submitLockRef.current ||
+                successLockRef.current
             ) {
                 return false;
             }
@@ -412,29 +661,51 @@ const useFeedbackCreate = ({
             if (validationMessage) {
                 setError(validationMessage);
 
-                siteToast.warning(validationMessage);
+                siteToast.warning(
+                    validationMessage
+                );
 
                 return false;
             }
+
+            // ============================================
+            // SUBMISSION SNAPSHOT
+            // ============================================
+
+            const submittedType =
+                feedbackType;
+
+            const submittedTitle =
+                title.trim();
+
+            const submittedMessage =
+                message.trim();
+
+            const submittedScreenshot =
+                screenshot;
+
+            const possibleReward =
+                normalizePossibleReward(
+                    getFeedbackTypeConfig(
+                        submittedType
+                    ).reward
+                );
 
             // ============================================
             // LOCK REQUEST
             // ============================================
 
             submitLockRef.current = true;
+
             setIsSubmitting(true);
             setError("");
-
-            const reward =
-                getFeedbackTypeConfig(
-                    feedbackType
-                ).reward;
 
             const toastId = siteToast.loading(
                 "Feedback yuborilmoqda..."
             );
 
             let createdFeedback;
+
             let requestSucceeded = false;
 
             // ============================================
@@ -444,21 +715,35 @@ const useFeedbackCreate = ({
             try {
                 const response =
                     await FeedbackService.createFeedback({
-                        feedbackType,
-                        title: title.trim(),
-                        message: message.trim(),
-                        screenshot,
+                        feedbackType:
+                            submittedType,
+
+                        title:
+                            submittedTitle,
+
+                        message:
+                            submittedMessage,
+
+                        screenshot:
+                            submittedScreenshot,
                     });
 
                 createdFeedback =
-                    response?.feedback ?? response;
+                    response?.feedback ??
+                    response;
 
                 requestSucceeded = true;
+
+                // Lock the successful form before
+                // releasing the request lock.
+
+                successLockRef.current = true;
 
             } catch (requestError) {
                 const errorMessage =
                     getFeedbackErrorMessage(
                         requestError,
+
                         "Feedback yuborishda xatolik yuz berdi."
                     );
 
@@ -493,110 +778,151 @@ const useFeedbackCreate = ({
 
             siteToast.update(
                 toastId,
+
                 "success",
-                (
-                    "Feedback yuborildi. " +
-                    "Admin tasdiqlasa " +
-                    `${reward} FCoin beriladi.`
-                )
+
+                "Feedbackingiz yuborildi. Fikringiz uchun rahmat!"
             );
 
-            if (mountedRef.current) {
-                resetForm();
+            // The request succeeded even if
+            // the user has left this page.
+
+            if (!mountedRef.current) {
+                return true;
+            }
+
+            const modalStillOpen =
+                isOpenRef.current;
+
+            const shouldShowSuccess =
+                modalStillOpen &&
+                showSuccessScreenRef.current;
+
+            // ============================================
+            // SUCCESS INFORMATION
+            //
+            // Reward remains a possible reward.
+            // Actual FCoin balance is never changed here.
+            // ============================================
+
+            const successData = {
+                id:
+                    createdFeedback?.id ??
+                    null,
+
+                feedbackType:
+                    submittedType,
+
+                title:
+                    submittedTitle,
+
+                reward:
+                    possibleReward,
+            };
+
+            // ============================================
+            // CLEAR SENSITIVE FORM CONTENT
+            // ============================================
+
+            resetFields();
+
+            // ============================================
+            // SHOW SUCCESS OR KEEP LEGACY BEHAVIOR
+            // ============================================
+
+            if (shouldShowSuccess) {
+                setSuccess(successData);
+            } else {
+                setSuccess(null);
             }
 
             // ============================================
             // PARENT CALLBACK
             //
-            // A callback error must not be treated
-            // as a failed feedback creation.
+            // Refresh feedback list and statistics
+            // using the existing parent controller.
             // ============================================
 
-            if (
-                mountedRef.current &&
-                isOpenRef.current
-            ) {
-                if (
-                    typeof onCreatedRef.current ===
-                    "function"
-                ) {
-                    try {
-                        const result =
-                            onCreatedRef.current(
-                                createdFeedback
-                            );
+            if (modalStillOpen) {
+                notifyCreated(
+                    createdFeedback
+                );
+            }
 
-                        if (
-                            result &&
-                            typeof result.catch === "function"
-                        ) {
-                            result.catch((callbackError) => {
-                                console.error(
-                                    "Feedback onCreated error:",
-                                    callbackError
-                                );
-                            });
-                        }
-                    } catch (callbackError) {
-                        console.error(
-                            "Feedback onCreated error:",
-                            callbackError
-                        );
-                    }
-                }
+            // ============================================
+            // CLOSE ONLY IN LEGACY MODE
+            // ============================================
 
-                // ========================================
-                // CLOSE MODAL
-                // ========================================
-
-                try {
-                    onCloseRef.current?.();
-                } catch (closeError) {
-                    console.error(
-                        "Feedback onClose error:",
-                        closeError
-                    );
+            if (!shouldShowSuccess) {
+                if (modalStillOpen) {
+                    closeAfterSuccess();
+                } else {
+                    successLockRef.current = false;
                 }
             }
 
             return true;
         },
+
         [
             feedbackType,
             title,
             message,
             screenshot,
-            resetForm,
+            resetFields,
+            notifyCreated,
+            closeAfterSuccess,
         ]
     );
 
     // =====================================================
-    // PUBLIC API
+    // PUBLIC CONTROLLER API
     // =====================================================
 
     return {
-        // Values
+        // FORM VALUES
+
         feedbackType,
         title,
         message,
         screenshot,
         selectedType,
 
-        // Request
+        // REQUEST STATE
+
         isSubmitting,
         error,
         fieldErrors,
 
-        // Handlers
+        // SUCCESS STATE
+
+        success,
+
+        isSuccess: Boolean(success),
+
+        // FORM HANDLERS
+
         handleTypeChange,
+
         handleTitleChange,
+
         handleMessageChange,
+
         handleScreenshotChange,
+
         handleScreenshotValidationError,
+
         handleSubmit,
+
         handleClose,
+
         resetForm,
     };
 };
+
+
+// =========================================================
+// EXPORT
+// =========================================================
 
 export default useFeedbackCreate;

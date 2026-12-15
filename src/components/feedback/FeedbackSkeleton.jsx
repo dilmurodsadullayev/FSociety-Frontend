@@ -1,666 +1,1123 @@
+
 // src/components/feedback/FeedbackSkeleton.jsx
 
-import React from "react";
+import React, { memo } from "react";
+
+import FeedbackStatsSection from "./FeedbackStatsSection";
 
 
 // =========================================================
-// SKELETON BLOCK
+// SHARED SKELETON SURFACE
 // =========================================================
 
-const SkeletonBlock = ({
+const SKELETON_SURFACE = `
+    relative isolate
+
+    w-full min-w-0
+
+    overflow-hidden
+
+    rounded-2xl
+
+    border border-slate-200/90
+
+    bg-white/95
+
+    shadow-[0_4px_20px_rgba(15,23,42,0.04)]
+
+    backdrop-blur-xl
+
+    dark:border-white/[0.09]
+
+    dark:bg-[#0e1625]/95
+
+    dark:shadow-[0_6px_24px_rgba(0,0,0,0.14)]
+`;
+
+
+// =========================================================
+// SHARED SKELETON BLOCK
+// =========================================================
+
+const SkeletonBlock = memo(({
     className = "",
+
+    variant = "default",
 }) => {
+    const background =
+        variant === "strong"
+
+            ? `
+                bg-slate-300/80
+
+                dark:bg-white/[0.10]
+            `
+
+            : variant === "subtle"
+
+                ? `
+                    bg-slate-200/60
+
+                    dark:bg-white/[0.045]
+                `
+
+                : `
+                    bg-slate-200
+
+                    dark:bg-white/[0.07]
+                `;
+
     return (
         <div
             aria-hidden="true"
+
             className={`
+                max-w-full shrink-0
+
+                rounded-md
+
                 animate-pulse
-                rounded-xl
-                bg-white/[0.055]
+
+                motion-reduce:animate-none
+
+                ${background}
+
                 ${className}
             `}
         />
     );
-};
+});
+
+SkeletonBlock.displayName = "SkeletonBlock";
+
+
+// =========================================================
+// CARD HEADER SKELETON
+// =========================================================
+
+const CardHeaderSkeleton = memo(({
+    showStatus = true,
+}) => (
+    <div
+        className="
+            flex min-w-0
+
+            flex-wrap items-start
+
+            justify-between gap-2
+        "
+    >
+        {/* TYPE AND STATUS */}
+
+        <div
+            className="
+                flex min-w-0 flex-1
+
+                flex-wrap items-center
+
+                gap-1.5
+            "
+        >
+            <SkeletonBlock
+                className="h-6 w-24"
+            />
+
+            {showStatus && (
+                <SkeletonBlock
+                    className="h-6 w-[88px]"
+                />
+            )}
+        </div>
+
+        {/* RELATIVE DATE */}
+
+        <div
+            className="
+                flex min-h-6
+
+                items-center gap-1.5
+            "
+        >
+            <SkeletonBlock
+                className="h-3 w-3 rounded-full"
+
+                variant="subtle"
+            />
+
+            <SkeletonBlock
+                className="h-2.5 w-16"
+            />
+        </div>
+    </div>
+));
+
+CardHeaderSkeleton.displayName =
+    "CardHeaderSkeleton";
+
+
+// =========================================================
+// CARD MESSAGE SKELETON
+// =========================================================
+
+const CardMessageSkeleton = memo(() => (
+    <div className="min-w-0">
+        {/* TITLE */}
+
+        <SkeletonBlock
+            className="h-[17px] w-[65%]"
+
+            variant="strong"
+        />
+
+        {/* MESSAGE */}
+
+        <div
+            className="
+                mt-3
+
+                flex min-w-0
+
+                flex-col gap-2
+            "
+        >
+            <SkeletonBlock
+                className="h-2.5 w-full"
+            />
+
+            <SkeletonBlock
+                className="h-2.5 w-[88%]"
+            />
+
+            <SkeletonBlock
+                className="h-2.5 w-[56%]"
+
+                variant="subtle"
+            />
+        </div>
+    </div>
+));
+
+CardMessageSkeleton.displayName =
+    "CardMessageSkeleton";
+
+
+// =========================================================
+// OPTIONAL SCREENSHOT SKELETON
+// =========================================================
+
+const ScreenshotSkeleton = memo(() => (
+    <div
+        className="
+            overflow-hidden
+
+            rounded-xl
+
+            border border-slate-200
+
+            dark:border-white/[0.07]
+        "
+    >
+        <div
+            className="
+                flex min-h-[120px]
+
+                items-center justify-center
+
+                bg-slate-100/70
+
+                p-2
+
+                dark:bg-[#090f1b]
+            "
+        >
+            <SkeletonBlock
+                className="
+                    h-28 w-full
+
+                    max-w-sm
+
+                    rounded-lg
+                "
+            />
+        </div>
+
+        <div
+            className="
+                flex min-w-0
+
+                items-center justify-between gap-2
+
+                border-t border-slate-200
+
+                px-3 py-2
+
+                dark:border-white/[0.07]
+            "
+        >
+            <SkeletonBlock
+                className="h-3 w-32"
+            />
+
+            <SkeletonBlock
+                className="h-3 w-3"
+            />
+        </div>
+    </div>
+));
+
+ScreenshotSkeleton.displayName =
+    "ScreenshotSkeleton";
+
+
+// =========================================================
+// OPTIONAL ADMIN RESPONSE SKELETON
+// =========================================================
+
+const AdminResponseSkeleton = memo(() => (
+    <div
+        className="
+            min-w-0
+
+            rounded-xl
+
+            border border-indigo-100
+
+            bg-indigo-50/70
+
+            p-3
+
+            dark:border-indigo-400/10
+
+            dark:bg-indigo-400/[0.035]
+        "
+    >
+        <div
+            className="
+                flex min-w-0
+
+                items-center gap-1.5
+            "
+        >
+            <SkeletonBlock
+                className="h-4 w-4"
+            />
+
+            <SkeletonBlock
+                className="h-2.5 w-24"
+            />
+        </div>
+
+        <div className="mt-3 space-y-2">
+            <SkeletonBlock
+                className="h-2.5 w-full"
+            />
+
+            <SkeletonBlock
+                className="h-2.5 w-[60%]"
+
+                variant="subtle"
+            />
+        </div>
+    </div>
+));
+
+AdminResponseSkeleton.displayName =
+    "AdminResponseSkeleton";
+
+
+// =========================================================
+// CARD FOOTER SKELETON
+// =========================================================
+
+const CardFooterSkeleton = memo(({
+    showActions = true,
+}) => (
+    <div
+        className="
+            flex w-full min-w-0
+
+            flex-wrap items-center
+
+            justify-between gap-2.5
+
+            border-t border-slate-200
+
+            pt-3
+
+            dark:border-white/[0.07]
+        "
+    >
+        {/* AUTHOR */}
+
+        <div
+            className="
+                flex min-w-0 flex-1
+
+                items-center gap-2
+            "
+        >
+            <SkeletonBlock
+                className="
+                    h-8 w-8
+
+                    rounded-lg
+                "
+            />
+
+            <div
+                className="
+                    flex min-w-0
+
+                    flex-col gap-1.5
+                "
+            >
+                <SkeletonBlock
+                    className="h-2.5 w-20"
+
+                    variant="strong"
+                />
+
+                <SkeletonBlock
+                    className="h-2 w-28"
+
+                    variant="subtle"
+                />
+            </div>
+        </div>
+
+        {/* ACTIONS */}
+
+        {showActions && (
+            <div
+                className="
+                    flex min-w-0
+
+                    flex-wrap items-center
+
+                    gap-1.5
+                "
+            >
+                <SkeletonBlock
+                    className="h-9 w-20 rounded-lg"
+                />
+
+                <SkeletonBlock
+                    className="h-9 w-20 rounded-lg"
+                />
+            </div>
+        )}
+    </div>
+));
+
+CardFooterSkeleton.displayName =
+    "CardFooterSkeleton";
 
 
 // =========================================================
 // FEEDBACK CARD SKELETON
+//
+// Default:
+// - Compact card
+// - No forced screenshot space
+// - No forced minimum height
+//
+// Optional:
+// - Screenshot placeholder
+// - Admin response placeholder
+// - Status and action visibility
 // =========================================================
 
-const FeedbackCardSkeleton = () => {
-    return (
+const FeedbackCardSkeleton = memo(({
+    showStatus = true,
+
+    showActions = true,
+
+    showScreenshot = false,
+
+    showAdminResponse = false,
+}) => (
+    <div
+        aria-hidden="true"
+
+        className={`
+            ${SKELETON_SURFACE}
+
+            flex h-full flex-col
+        `}
+    >
+        {/* TOP ACCENT */}
+
         <div
-            aria-hidden="true"
             className="
-                overflow-hidden
-                rounded-[24px]
-                border
-                border-white/[0.06]
-                bg-white/[0.022]
-                p-5
-                sm:p-6
+                pointer-events-none
+
+                absolute inset-x-0 top-0
+
+                h-[2px]
+
+                bg-gradient-to-r
+
+                from-indigo-400/30
+
+                via-cyan-400/15
+
+                to-transparent
+            "
+        />
+
+        {/* CARD BODY */}
+
+        <div
+            className="
+                relative
+
+                flex min-w-0 flex-1
+
+                flex-col gap-3
+
+                p-3.5
+
+                sm:p-4
             "
         >
-            {/* BADGES + DATE */}
-
-            <div
-                className="
-                    flex
-                    items-start
-                    justify-between
-                    gap-4
-                "
-            >
-                <div
-                    className="
-                        flex
-                        flex-wrap
-                        gap-2
-                    "
-                >
-                    <SkeletonBlock
-                        className="
-                            h-6
-                            w-20
-                            rounded-full
-                        "
-                    />
-
-                    <SkeletonBlock
-                        className="
-                            h-6
-                            w-24
-                            rounded-full
-                        "
-                    />
-                </div>
-
-                <SkeletonBlock
-                    className="
-                        h-3
-                        w-20
-                    "
-                />
-            </div>
-
-            {/* TITLE */}
-
-            <SkeletonBlock
-                className="
-                    mt-4
-                    h-5
-                    w-2/3
-                "
+            <CardHeaderSkeleton
+                showStatus={showStatus}
             />
 
-            {/* TEXT */}
+            <CardMessageSkeleton />
 
-            <div
-                className="
-                    mt-5
-                    space-y-2.5
-                "
-            >
-                <SkeletonBlock
-                    className="
-                        h-3
-                        w-full
-                    "
+            {showScreenshot && (
+                <ScreenshotSkeleton />
+            )}
+
+            {showAdminResponse && (
+                <AdminResponseSkeleton />
+            )}
+
+            <div className="mt-auto min-w-0">
+                <CardFooterSkeleton
+                    showActions={showActions}
                 />
-
-                <SkeletonBlock
-                    className="
-                        h-3
-                        w-[92%]
-                    "
-                />
-
-                <SkeletonBlock
-                    className="
-                        h-3
-                        w-3/4
-                    "
-                />
-            </div>
-
-            {/* OPTIONAL IMAGE SHAPE */}
-
-            <SkeletonBlock
-                className="
-                    mt-5
-                    h-36
-                    w-full
-                    rounded-2xl
-                "
-            />
-
-            {/* FOOTER */}
-
-            <div
-                className="
-                    mt-5
-                    flex
-                    items-center
-                    justify-between
-                    gap-4
-                    border-t
-                    border-white/[0.05]
-                    pt-4
-                "
-            >
-                <SkeletonBlock
-                    className="
-                        h-3
-                        w-24
-                    "
-                />
-
-                <div
-                    className="
-                        flex
-                        gap-2
-                    "
-                >
-                    <SkeletonBlock
-                        className="
-                            h-8
-                            w-20
-                        "
-                    />
-
-                    <SkeletonBlock
-                        className="
-                            h-8
-                            w-20
-                        "
-                    />
-                </div>
             </div>
         </div>
-    );
+    </div>
+));
+
+FeedbackCardSkeleton.displayName =
+    "FeedbackCardSkeleton";
+
+
+// =========================================================
+// SAFE SKELETON COUNT
+// =========================================================
+
+const normalizeSkeletonCount = (value) => {
+    const number = Number(value);
+
+    if (
+        !Number.isSafeInteger(number) ||
+        number < 0
+    ) {
+        return 4;
+    }
+
+    return Math.min(number, 50);
 };
 
 
 // =========================================================
 // FEEDBACK LIST SKELETON
+//
+// Existing named export preserved.
+//
+// Existing prop:
+// - count
+//
+// New optional props:
+// - showStatus
+// - showActions
+// - showScreenshot
+// - showAdminResponse
 // =========================================================
 
-export const FeedbackListSkeleton = ({
+export const FeedbackListSkeleton = memo(({
     count = 4,
+
+    showStatus = true,
+
+    showActions = true,
+
+    showScreenshot = false,
+
+    showAdminResponse = false,
 }) => {
+    const safeCount =
+        normalizeSkeletonCount(count);
+
     return (
         <div
             aria-busy="true"
+
             aria-label="Feedbacklar yuklanmoqda"
+
             className="
-                grid
+                grid w-full min-w-0
+
                 grid-cols-1
-                gap-4
-                lg:grid-cols-2
+
+                items-stretch
+
+                gap-3
             "
         >
-            {Array.from({
-                length: count,
-            }).map(
-                (
-                    _,
-                    index
-                ) => (
+            {Array.from(
+                { length: safeCount },
+
+                (_, index) => (
                     <FeedbackCardSkeleton
-                        key={
-                            index
-                        }
+                        key={`feedback-skeleton-${index}`}
+
+                        showStatus={showStatus}
+
+                        showActions={showActions}
+
+                        showScreenshot={showScreenshot}
+
+                        showAdminResponse={showAdminResponse}
                     />
                 )
             )}
         </div>
     );
-};
+});
+
+FeedbackListSkeleton.displayName =
+    "FeedbackListSkeleton";
 
 
 // =========================================================
-// STAT SKELETON
+// FEEDBACK HERO SKELETON
 // =========================================================
 
-const StatSkeleton = () => {
-    return (
+const FeedbackHeroSkeleton = memo(() => (
+    <div
+        aria-hidden="true"
+
+        className={`
+            ${SKELETON_SURFACE}
+
+            px-3.5 py-3.5
+
+            sm:px-5 sm:py-4
+
+            lg:px-6
+        `}
+    >
+        {/* LEFT ACCENT */}
+
+        <span
+            className="
+                pointer-events-none
+
+                absolute inset-y-0 left-0
+
+                w-[3px]
+
+                bg-gradient-to-b
+
+                from-indigo-500/40
+
+                to-cyan-400/30
+            "
+        />
+
         <div
             className="
-                relative
-                overflow-hidden
-                rounded-2xl
-                border
-                border-white/[0.06]
-                bg-white/[0.025]
-                p-5
+                flex min-w-0
+
+                flex-col gap-3
+
+                lg:flex-row
+
+                lg:items-center
+
+                lg:justify-between
             "
         >
+            {/* HERO IDENTITY */}
+
             <div
                 className="
-                    flex
-                    items-start
-                    justify-between
-                    gap-4
+                    flex min-w-0 flex-1
+
+                    items-center gap-3
+
+                    lg:gap-4
                 "
             >
+                <SkeletonBlock
+                    className="
+                        h-12 w-12
+
+                        rounded-xl
+
+                        sm:h-14 sm:w-14
+
+                        lg:h-16 lg:w-16
+                    "
+
+                    variant="strong"
+                />
+
                 <div
                     className="
-                        flex-1
-                        space-y-3
+                        flex min-w-0 flex-1
+
+                        flex-col gap-2
                     "
                 >
                     <SkeletonBlock
                         className="
-                            h-2.5
-                            w-16
+                            h-2.5 w-36
                         "
                     />
 
                     <SkeletonBlock
                         className="
-                            h-7
-                            w-14
+                            h-6 w-[80%]
+
+                            max-w-[380px]
+
+                            rounded-lg
+
+                            sm:h-7
                         "
+
+                        variant="strong"
                     />
 
                     <SkeletonBlock
                         className="
-                            h-2.5
-                            w-24
+                            h-3 w-[65%]
+
+                            max-w-[300px]
                         "
+
+                        variant="subtle"
                     />
                 </div>
+            </div>
+
+            {/* HERO ACTIONS */}
+
+            <div
+                className="
+                    flex w-full min-w-0
+
+                    items-center gap-2
+
+                    sm:w-auto
+                "
+            >
+                <SkeletonBlock
+                    className="
+                        h-11 min-w-0 flex-1
+
+                        rounded-xl
+
+                        sm:w-28 sm:flex-none
+                    "
+                />
 
                 <SkeletonBlock
                     className="
-                        h-10
-                        w-10
-                        shrink-0
+                        h-11 min-w-0 flex-[1.4]
+
+                        rounded-xl
+
+                        sm:w-40 sm:flex-none
                     "
+
+                    variant="strong"
                 />
             </div>
         </div>
-    );
-};
+    </div>
+));
+
+FeedbackHeroSkeleton.displayName =
+    "FeedbackHeroSkeleton";
 
 
 // =========================================================
-// FEEDBACK PAGE SKELETON
+// FEEDBACK TAB SKELETON
 // =========================================================
 
-const FeedbackSkeleton = ({
-    showPrivate = false,
-}) => {
-    return (
-        <main
-            aria-busy="true"
-            aria-label="Feedback sahifasi yuklanmoqda"
+const FeedbackTabsSkeleton = memo(() => (
+    <div
+        aria-hidden="true"
+
+        className={`
+            ${SKELETON_SURFACE}
+
+            flex items-center gap-1.5
+
+            p-1.5
+        `}
+    >
+        {Array.from(
+            { length: 2 },
+
+            (_, index) => (
+                <div
+                    key={`feedback-tab-${index}`}
+
+                    className="
+                        flex min-h-10 min-w-0 flex-1
+
+                        items-center justify-center gap-2
+
+                        rounded-lg
+
+                        bg-slate-50
+
+                        px-2
+
+                        dark:bg-white/[0.025]
+                    "
+                >
+                    <SkeletonBlock
+                        className="h-3.5 w-3.5"
+                    />
+
+                    <SkeletonBlock
+                        className="h-2.5 w-28"
+                    />
+                </div>
+            )
+        )}
+    </div>
+));
+
+FeedbackTabsSkeleton.displayName =
+    "FeedbackTabsSkeleton";
+
+
+// =========================================================
+// SECTION HEADER SKELETON
+// =========================================================
+
+const SectionHeaderSkeleton = memo(({
+    showFilters = false,
+}) => (
+    <div
+        aria-hidden="true"
+
+        className={`
+            ${SKELETON_SURFACE}
+
+            p-3 sm:p-3.5
+        `}
+    >
+        {/* SECTION TITLE */}
+
+        <div
             className="
-                relative
-                min-h-screen
-                overflow-hidden
-                bg-[#06080d]
-                pb-24
-                font-sans
+                flex min-w-0
+
+                items-center gap-2.5
             "
         >
-            {/* BACKGROUND */}
-
-            <div
-                aria-hidden="true"
+            <SkeletonBlock
                 className="
-                    pointer-events-none
-                    absolute
-                    left-1/2
-                    top-0
-                    h-[500px]
-                    w-[700px]
-                    -translate-x-1/2
-                    rounded-full
-                    bg-indigo-600/[0.06]
-                    blur-[140px]
+                    h-9 w-9
+
+                    rounded-xl
                 "
             />
 
             <div
                 className="
-                    relative
-                    z-10
-                    mx-auto
-                    w-full
-                    max-w-7xl
-                    px-4
-                    py-10
-                    sm:px-6
-                    lg:px-8
+                    flex min-w-0 flex-1
+
+                    flex-col gap-1.5
                 "
             >
-                {/* =====================================
-                    HERO
-                ====================================== */}
+                <SkeletonBlock
+                    className="h-2 w-24"
 
-                <section
-                    className="
-                        rounded-[32px]
-                        border
-                        border-white/[0.06]
-                        bg-white/[0.02]
-                        px-6
-                        py-8
-                        sm:px-8
-                        sm:py-10
-                    "
-                >
+                    variant="subtle"
+                />
+
+                <SkeletonBlock
+                    className="h-4 w-48"
+
+                    variant="strong"
+                />
+            </div>
+
+            {!showFilters && (
+                <SkeletonBlock
+                    className="h-8 w-16 rounded-lg"
+                />
+            )}
+        </div>
+
+        {/* FILTERS / DESCRIPTION */}
+
+        <div
+            className="
+                mt-3
+
+                border-t border-slate-200
+
+                pt-3
+
+                dark:border-white/[0.07]
+            "
+        >
+            {showFilters ? (
+                <>
+                    <SkeletonBlock
+                        className="mb-2 h-2.5 w-32"
+                    />
+
                     <div
                         className="
-                            flex
-                            flex-col
-                            gap-8
-                            lg:flex-row
-                            lg:items-center
-                            lg:justify-between
+                            flex min-w-0
+
+                            flex-wrap items-center
+
+                            gap-1.5
+                        "
+                    >
+                        {Array.from(
+                            { length: 5 },
+
+                            (_, index) => (
+                                <SkeletonBlock
+                                    key={`status-filter-${index}`}
+
+                                    className="
+                                        h-9 w-[82px]
+
+                                        rounded-lg
+                                    "
+                                />
+                            )
+                        )}
+                    </div>
+
+                    <div
+                        className="
+                            mt-3
+
+                            rounded-lg
+
+                            border border-slate-200/70
+
+                            p-2.5
+
+                            dark:border-white/[0.05]
                         "
                     >
                         <div
                             className="
-                                w-full
-                                max-w-3xl
+                                flex min-w-0
+
+                                items-start gap-2
                             "
                         >
                             <SkeletonBlock
-                                className="
-                                    h-7
-                                    w-44
-                                    rounded-full
-                                "
-                            />
-
-                            <SkeletonBlock
-                                className="
-                                    mt-5
-                                    h-10
-                                    w-[80%]
-                                    max-w-xl
-                                "
-                            />
-
-                            <SkeletonBlock
-                                className="
-                                    mt-3
-                                    h-10
-                                    w-[55%]
-                                    max-w-md
-                                "
+                                className="h-4 w-4"
                             />
 
                             <div
                                 className="
-                                    mt-5
-                                    space-y-2.5
+                                    min-w-0 flex-1
+
+                                    space-y-2
                                 "
                             >
                                 <SkeletonBlock
-                                    className="
-                                        h-3
-                                        w-full
-                                        max-w-2xl
-                                    "
+                                    className="h-2.5 w-full"
                                 />
 
                                 <SkeletonBlock
-                                    className="
-                                        h-3
-                                        w-[88%]
-                                        max-w-xl
-                                    "
-                                />
-
-                                <SkeletonBlock
-                                    className="
-                                        h-3
-                                        w-[66%]
-                                        max-w-lg
-                                    "
+                                    className="h-2.5 w-[60%]"
                                 />
                             </div>
-                        </div>
-
-                        <div
-                            className="
-                                flex
-                                gap-3
-                            "
-                        >
-                            <SkeletonBlock
-                                className="
-                                    h-11
-                                    w-28
-                                "
-                            />
-
-                            <SkeletonBlock
-                                className="
-                                    h-11
-                                    w-40
-                                "
-                            />
                         </div>
                     </div>
-                </section>
+                </>
+            ) : (
+                <SkeletonBlock
+                    className="h-2.5 w-[85%]"
+                />
+            )}
+        </div>
+    </div>
+));
 
-                {/* =====================================
-                    PRIVATE STATS
-                ====================================== */}
+SectionHeaderSkeleton.displayName =
+    "SectionHeaderSkeleton";
 
-                {showPrivate && (
-                    <section
-                        className="
-                            mt-8
-                        "
-                    >
-                        <div
-                            className="
-                                mb-4
-                                flex
-                                items-center
-                                justify-between
-                            "
-                        >
-                            <div
-                                className="
-                                    space-y-2
-                                "
-                            >
-                                <SkeletonBlock
-                                    className="
-                                        h-5
-                                        w-40
-                                    "
-                                />
 
-                                <SkeletonBlock
-                                    className="
-                                        h-3
-                                        w-56
-                                    "
-                                />
-                            </div>
+// =========================================================
+// FULL FEEDBACK PAGE SKELETON
+//
+// Existing default export preserved.
+//
+// Existing prop:
+// - showPrivate
+//
+// Matches the planned Dashboard V2 layout:
+// - Compact hero
+// - 320px sidebar
+// - Main content
+// - Tabs
+// - Single-column card list
+//
+// No local background.
+// Global Winter Background is managed by App.jsx.
+// =========================================================
 
-                            <SkeletonBlock
-                                className="
-                                    h-7
-                                    w-7
-                                "
-                            />
-                        </div>
+const FeedbackSkeleton = ({
+    showPrivate = false,
+}) => {
+    const privateVisible =
+        Boolean(showPrivate);
 
-                        <div
-                            className="
-                                grid
-                                grid-cols-2
-                                gap-3
-                                md:grid-cols-3
-                                xl:grid-cols-6
-                            "
-                        >
-                            {Array.from({
-                                length: 6,
-                            }).map(
-                                (
-                                    _,
-                                    index
-                                ) => (
-                                    <StatSkeleton
-                                        key={
-                                            index
-                                        }
-                                    />
-                                )
-                            )}
-                        </div>
-                    </section>
-                )}
+    return (
+        <main
+            aria-busy="true"
 
-                {/* =====================================
-                    MY FEEDBACKS
-                ====================================== */}
+            aria-label="Feedback sahifasi yuklanmoqda"
 
-                {showPrivate && (
-                    <section
-                        className="
-                            mt-12
-                        "
-                    >
-                        <div
-                            className="
-                                flex
-                                flex-col
-                                gap-4
-                                sm:flex-row
-                                sm:items-end
-                                sm:justify-between
-                            "
-                        >
-                            <div
-                                className="
-                                    space-y-2
-                                "
-                            >
-                                <SkeletonBlock
-                                    className="
-                                        h-6
-                                        w-48
-                                    "
-                                />
+            className="
+                relative isolate z-10
 
-                                <SkeletonBlock
-                                    className="
-                                        h-3
-                                        w-72
-                                        max-w-full
-                                    "
-                                />
-                            </div>
+                min-h-screen
 
-                            <div
-                                className="
-                                    flex
-                                    flex-wrap
-                                    gap-2
-                                "
-                            >
-                                {Array.from({
-                                    length: 4,
-                                }).map(
-                                    (
-                                        _,
-                                        index
-                                    ) => (
-                                        <SkeletonBlock
-                                            key={
-                                                index
-                                            }
-                                            className="
-                                                h-9
-                                                w-20
-                                            "
-                                        />
-                                    )
-                                )}
-                            </div>
-                        </div>
+                w-full min-w-0
 
-                        <div
-                            className="
-                                mt-5
-                            "
-                        >
-                            <FeedbackListSkeleton
-                                count={4}
-                            />
-                        </div>
-                    </section>
-                )}
+                overflow-x-clip
 
-                {/* =====================================
-                    COMMUNITY
-                ====================================== */}
+                bg-transparent
 
-                <section
-                    className="
-                        mt-14
-                    "
+                px-3 pt-3 pb-8
+
+                font-sans
+
+                sm:px-4 sm:pt-4 sm:pb-10
+
+                lg:px-6 lg:pt-5
+
+                2xl:px-8
+
+                dark:bg-transparent
+            "
+        >
+            <div
+                className="
+                    relative
+
+                    mx-auto
+
+                    flex w-full min-w-0
+
+                    max-w-7xl
+
+                    flex-col gap-3
+
+                    lg:gap-4
+                "
+            >
+                {/* ======================================== */}
+                {/* HERO LOADING                             */}
+                {/* ======================================== */}
+
+                <FeedbackHeroSkeleton />
+
+
+                {/* ======================================== */}
+                {/* DASHBOARD LAYOUT                         */}
+                {/* ======================================== */}
+
+                <div
+                    className={`
+                        grid w-full min-w-0
+
+                        grid-cols-1
+
+                        items-start gap-3
+
+                        lg:gap-4
+
+                        ${
+                            privateVisible
+                                ? "lg:grid-cols-[320px_minmax(0,1fr)]"
+                                : ""
+                        }
+                    `}
                 >
-                    <div
-                        className="
-                            flex
-                            items-end
-                            justify-between
-                            gap-4
-                        "
-                    >
-                        <div
+                    {/* ==================================== */}
+                    {/* PERSONAL STATISTICS                  */}
+                    {/* ==================================== */}
+
+                    {privateVisible && (
+                        <aside
+                            aria-label="Feedback statistikasi"
+
                             className="
-                                space-y-2
+                                w-full min-w-0
                             "
                         >
-                            <SkeletonBlock
-                                className="
-                                    h-6
-                                    w-60
-                                    max-w-full
-                                "
-                            />
+                            <FeedbackStatsSection
+                                stats={null}
 
-                            <SkeletonBlock
-                                className="
-                                    h-3
-                                    w-72
-                                    max-w-full
-                                "
+                                isLoading
                             />
-                        </div>
+                        </aside>
+                    )}
 
-                        <SkeletonBlock
-                            className="
-                                h-7
-                                w-14
-                                rounded-full
-                            "
+
+                    {/* ==================================== */}
+                    {/* MAIN FEEDBACK CONTENT                */}
+                    {/* ==================================== */}
+
+                    <section
+                        aria-label="Feedback ro‘yxati yuklanmoqda"
+
+                        className="
+                            flex w-full min-w-0
+
+                            flex-col gap-3
+                        "
+                    >
+                        {/* TABS */}
+
+                        {privateVisible && (
+                            <FeedbackTabsSkeleton />
+                        )}
+
+                        {/* SECTION HEADER */}
+
+                        <SectionHeaderSkeleton
+                            showFilters={privateVisible}
                         />
-                    </div>
 
-                    <div
-                        className="
-                            mt-5
-                        "
-                    >
+                        {/* FEEDBACK CARDS */}
+
                         <FeedbackListSkeleton
                             count={4}
+
+                            showStatus={privateVisible}
+
+                            showActions={privateVisible}
                         />
-                    </div>
-                </section>
+                    </section>
+                </div>
             </div>
         </main>
     );
@@ -671,4 +1128,4 @@ const FeedbackSkeleton = ({
 // EXPORT
 // =========================================================
 
-export default FeedbackSkeleton;
+export default memo(FeedbackSkeleton);

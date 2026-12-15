@@ -1,5 +1,7 @@
 
-import React, { useState } from "react";
+// src/components/feedback/FeedbackCard.jsx
+
+import React, { memo, useState } from "react";
 
 import {
     motion,
@@ -19,24 +21,22 @@ import {
     Trash2,
 } from "lucide-react";
 
+
 // =========================================================
-// EXISTING UTILITIES
+// UTILITIES
 // =========================================================
 
 import formatPrettyDate from "../../utils/formatPrettyDate";
 import timeAgo from "../../utils/timeAgo";
 
+
 // =========================================================
-// FEEDBACK CONFIG
+// CONFIGURATION AND HELPERS
 // =========================================================
 
 import {
     getFeedbackTypeConfig,
 } from "./feedbackConfig";
-
-// =========================================================
-// FEEDBACK HELPERS
-// =========================================================
 
 import {
     canModifyFeedback,
@@ -47,197 +47,360 @@ import {
     isFeedbackRewarded,
 } from "./feedbackHelpers";
 
+
 // =========================================================
-// FSOCIETY — FEEDBACK CARD
-//
-// Features:
-//
-// - Dark / Light Mode
-// - Responsive layout
-// - Feedback type badge
-// - Feedback status badge
-// - Actual FCoin reward
-// - Relative and full date
-// - Screenshot preview
-// - Broken screenshot fallback
-// - Admin response
-// - Author username
-// - Edit / Delete actions
-// - Loading indicators
-// - Backend permission awareness
-// - Reduced motion support
-// - Winter glass card design
-// - Improved readability and contrast
-//
-// Existing props preserved.
-// No direct API calls.
-//
-// Background is managed globally by App.jsx.
-//
+// SHARED BADGE STYLE
 // =========================================================
+
+const BADGE_CLASS = `
+    inline-flex min-h-6 max-w-full min-w-0
+    items-center gap-1.5
+
+    rounded-md border
+
+    px-2 py-0.5
+
+    font-display text-[10px]
+    font-bold leading-4
+
+    tracking-wide
+`;
 
 
 // =========================================================
-// TYPE BADGE
+// STATUS ACCENT COLORS
 // =========================================================
 
-const TypeBadge = React.memo(({ type }) => {
+const STATUS_ACCENTS = Object.freeze({
+    pending: `
+        from-amber-500
+        via-orange-400/60
+        to-transparent
+    `,
+
+    in_progress: `
+        from-indigo-500
+        via-blue-400/60
+        to-transparent
+    `,
+
+    approved: `
+        from-emerald-500
+        via-cyan-400/60
+        to-transparent
+    `,
+
+    rejected: `
+        from-rose-500
+        via-red-400/60
+        to-transparent
+    `,
+});
+
+const DEFAULT_ACCENT = `
+    from-indigo-500
+    via-cyan-400/60
+    to-transparent
+`;
+
+
+// =========================================================
+// SHARED ACTION STYLE
+// =========================================================
+
+const ACTION_CLASS = `
+    inline-flex min-h-9 min-w-0
+
+    flex-1 items-center justify-center gap-1.5
+
+    rounded-lg border
+
+    px-2.5 py-1.5
+
+    text-[11px] font-bold
+
+    transition-colors duration-200
+
+    focus-visible:outline-none
+    focus-visible:ring-2
+
+    disabled:cursor-not-allowed
+    disabled:opacity-40
+
+    sm:flex-none
+
+    motion-reduce:transition-none
+`;
+
+
+// =========================================================
+// FEEDBACK TYPE BADGE
+// =========================================================
+
+const TypeBadge = memo(({ type }) => {
     const config = getFeedbackTypeConfig(type);
     const Icon = config.Icon;
 
     return (
         <span
             className={`
-                inline-flex
-                min-h-6
-                max-w-full
-
-                items-center
-                gap-1.5
-
-                rounded-full
-                border
-
-                px-2.5
-                py-1
-
-                font-display
-                text-[10px]
-                font-bold
-                leading-4
+                ${BADGE_CLASS}
                 uppercase
-                tracking-[0.06em]
-
                 ${config.activeClass}
             `}
         >
             <Icon
                 size={12}
-                strokeWidth={2}
+                strokeWidth={1.9}
                 aria-hidden="true"
                 className="shrink-0"
             />
 
-            <span className="break-words">
+            <span className="min-w-0 break-words">
                 {config.label}
             </span>
         </span>
     );
 });
 
+TypeBadge.displayName = "TypeBadge";
+
 
 // =========================================================
-// STATUS BADGE
+// FEEDBACK STATUS BADGE
 // =========================================================
 
-const StatusBadge = React.memo(({ status }) => {
+const StatusBadge = memo(({ status }) => {
     const config = getFeedbackStatusConfig(status);
     const Icon = config.Icon;
 
     return (
         <span
+            title={config.description}
+
             className={`
-                inline-flex
-                min-h-6
-                max-w-full
-
-                items-center
-                gap-1.5
-
-                rounded-full
-                border
-
-                px-2.5
-                py-1
-
-                font-display
-                text-[10px]
-                font-bold
-                leading-4
+                ${BADGE_CLASS}
                 uppercase
-                tracking-[0.06em]
-
                 ${config.className}
             `}
-            title={config.description}
         >
             <Icon
                 size={12}
-                strokeWidth={2}
+                strokeWidth={1.9}
                 aria-hidden="true"
                 className="shrink-0"
             />
 
-            <span className="break-words">
+            <span className="min-w-0 break-words">
                 {config.label}
             </span>
         </span>
     );
 });
 
+StatusBadge.displayName = "StatusBadge";
+
 
 // =========================================================
-// REWARD BADGE
+// FCOIN REWARD BADGE
 //
-// Only display an actual reward returned by the API.
+// Only actual API rewards are displayed.
 // =========================================================
 
-const RewardBadge = React.memo(({ amount }) => {
+const RewardBadge = memo(({ amount }) => {
+    const numericAmount = Number(amount);
+
+    if (
+        !Number.isFinite(numericAmount) ||
+        numericAmount <= 0
+    ) {
+        return null;
+    }
+
+    const formattedAmount =
+        numericAmount.toLocaleString("uz-UZ");
+
     return (
         <span
-            className="
-                inline-flex
-                min-h-6
-                max-w-full
+            title={`Berilgan mukofot: ${formattedAmount} FCoin`}
 
-                items-center
-                gap-1.5
+            className={`
+                ${BADGE_CLASS}
 
-                rounded-full
-                border
-                border-amber-400/40
+                border-amber-200
 
-                bg-amber-500/[0.12]
+                bg-amber-50
 
-                px-2.5
-                py-1
-
-                font-display
-                text-[10px]
-                font-bold
-                leading-4
                 tabular-nums
 
                 text-amber-800
 
-                dark:border-amber-400/25
-                dark:bg-amber-400/[0.12]
+                dark:border-amber-400/20
+
+                dark:bg-amber-400/[0.09]
+
                 dark:text-amber-300
-            "
-            title="Berilgan FCoin mukofoti"
+            `}
         >
             <Coins
-                size={12}
-                strokeWidth={2}
+                size={13}
+                strokeWidth={1.9}
                 aria-hidden="true"
                 className="shrink-0"
             />
 
-            <span>
-                +{amount} FCoin
+            <span className="min-w-0 break-words">
+                +{formattedAmount} FCoin
             </span>
         </span>
     );
 });
 
+RewardBadge.displayName = "RewardBadge";
+
+
+// =========================================================
+// FEEDBACK DATE
+// =========================================================
+
+const FeedbackDate = memo(({
+    createdAt,
+    relativeDate,
+    fullDate,
+}) => {
+    if (!createdAt) {
+        return null;
+    }
+
+    return (
+        <time
+            dateTime={String(createdAt)}
+            title={fullDate || undefined}
+
+            className="
+                inline-flex max-w-full min-w-0
+
+                items-center gap-1.5
+
+                text-[11px] font-medium
+
+                text-slate-500
+
+                dark:text-slate-400
+            "
+        >
+            <Clock3
+                size={13}
+                strokeWidth={1.9}
+                aria-hidden="true"
+
+                className="
+                    shrink-0
+
+                    text-indigo-500
+
+                    dark:text-indigo-400
+                "
+            />
+
+            <span className="min-w-0 break-words">
+                {relativeDate || fullDate}
+            </span>
+        </time>
+    );
+});
+
+FeedbackDate.displayName = "FeedbackDate";
+
+
+// =========================================================
+// BROKEN SCREENSHOT FALLBACK
+// =========================================================
+
+const BrokenScreenshot = memo(() => (
+    <div
+        role="status"
+
+        className="
+            flex w-full min-w-0
+
+            items-start gap-2.5
+
+            rounded-xl
+
+            border border-dashed border-slate-300
+
+            bg-slate-50
+
+            p-3
+
+            dark:border-white/[0.10]
+
+            dark:bg-white/[0.025]
+        "
+    >
+        <div
+            className="
+                flex h-9 w-9 shrink-0
+
+                items-center justify-center
+
+                rounded-lg
+
+                bg-slate-200
+
+                text-slate-500
+
+                dark:bg-white/[0.06]
+
+                dark:text-slate-400
+            "
+        >
+            <ImageOff
+                size={18}
+                aria-hidden="true"
+            />
+        </div>
+
+        <div className="min-w-0">
+            <p
+                className="
+                    text-xs font-bold
+
+                    text-slate-800
+
+                    dark:text-slate-200
+                "
+            >
+                Skrinshotni ko‘rsatib bo‘lmadi
+            </p>
+
+            <p
+                className="
+                    mt-1
+
+                    text-[11px] leading-relaxed
+
+                    text-slate-500
+
+                    dark:text-slate-400
+                "
+            >
+                Rasm o‘chirilgan yoki unga kirish
+                imkoni bo‘lmasligi mumkin.
+            </p>
+        </div>
+    </div>
+));
+
+BrokenScreenshot.displayName = "BrokenScreenshot";
+
 
 // =========================================================
 // FEEDBACK SCREENSHOT
-//
-// Handles broken links without showing a broken-image icon.
 // =========================================================
 
-const FeedbackScreenshot = React.memo(({
+const FeedbackScreenshot = memo(({
     screenshot,
     title,
 }) => {
@@ -254,90 +417,7 @@ const FeedbackScreenshot = React.memo(({
         failedScreenshot === screenshot;
 
     if (isBroken) {
-        return (
-            <div
-                role="status"
-
-                className="
-                    mt-5
-
-                    flex
-                    min-w-0
-
-                    items-center
-                    gap-3
-
-                    rounded-2xl
-                    border
-                    border-dashed
-                    border-slate-300
-
-                    bg-slate-50/95
-
-                    p-4
-
-                    dark:border-white/[0.12]
-                    dark:bg-[#10243a]/95
-                "
-            >
-                <div
-                    className="
-                        grid
-                        h-10
-                        w-10
-                        shrink-0
-
-                        place-items-center
-
-                        rounded-xl
-
-                        bg-slate-200/90
-
-                        text-slate-500
-
-                        dark:bg-white/[0.08]
-                        dark:text-gray-300
-                    "
-                >
-                    <ImageOff
-                        size={19}
-                        aria-hidden="true"
-                    />
-                </div>
-
-                <div className="min-w-0">
-                    <p
-                        className="
-                            text-xs
-                            font-bold
-
-                            text-slate-800
-
-                            dark:text-gray-100
-                        "
-                    >
-                        Skrinshotni ko‘rsatib bo‘lmadi
-                    </p>
-
-                    <p
-                        className="
-                            mt-1
-
-                            text-[11px]
-                            font-medium
-                            leading-5
-
-                            text-slate-600
-
-                            dark:text-slate-300
-                        "
-                    >
-                        Rasm o‘chirilgan yoki unga
-                        kirish imkoni bo‘lmasligi mumkin.
-                    </p>
-                </div>
-            </div>
-        );
+        return <BrokenScreenshot />;
     }
 
     return (
@@ -351,19 +431,15 @@ const FeedbackScreenshot = React.memo(({
             className="
                 group/image
 
-                mt-5
-
-                block
-                w-full
-                min-w-0
+                block w-full min-w-0
 
                 overflow-hidden
 
-                rounded-2xl
-                border
-                border-slate-200
+                rounded-xl
 
-                bg-slate-100/95
+                border border-slate-200
+
+                bg-slate-50
 
                 transition-colors
 
@@ -373,38 +449,34 @@ const FeedbackScreenshot = React.memo(({
                 focus-visible:ring-2
                 focus-visible:ring-indigo-500
 
-                dark:border-white/[0.12]
-                dark:bg-[#081525]
+                dark:border-white/[0.08]
 
-                dark:hover:border-cyan-400/35
+                dark:bg-[#090f1b]
+
+                dark:hover:border-cyan-400/30
+
+                motion-reduce:transition-none
             "
         >
             {/* IMAGE PREVIEW */}
 
             <div
                 className="
-                    flex
-                    min-h-[110px]
-                    max-h-[320px]
+                    flex w-full min-w-0
 
-                    w-full
-                    min-w-0
-
-                    items-center
-                    justify-center
+                    items-center justify-center
 
                     overflow-hidden
 
-                    bg-slate-100
+                    bg-slate-100/80
 
-                    sm:max-h-[380px]
+                    px-2 py-2
 
-                    dark:bg-[#081525]
+                    dark:bg-[#090f1b]
                 "
             >
                 <img
                     src={screenshot}
-
                     alt={`${title} skrinshoti`}
 
                     loading="lazy"
@@ -416,19 +488,15 @@ const FeedbackScreenshot = React.memo(({
 
                     className="
                         block
-                        max-h-[320px]
+
+                        max-h-[180px]
                         max-w-full
+
+                        rounded-md
 
                         object-contain
 
-                        transition-transform
-                        duration-300
-
-                        group-hover/image:scale-[1.01]
-
-                        sm:max-h-[380px]
-
-                        motion-reduce:transform-none
+                        sm:max-h-[220px]
                     "
                 />
             </div>
@@ -437,34 +505,26 @@ const FeedbackScreenshot = React.memo(({
 
             <div
                 className="
-                    flex
-                    min-w-0
+                    flex min-w-0
 
-                    items-center
-                    justify-between
-                    gap-3
+                    items-center justify-between gap-2
 
-                    border-t
-                    border-slate-200
+                    border-t border-slate-200
 
-                    bg-white/95
+                    bg-white
 
-                    px-3
-                    py-3
+                    px-3 py-2
 
-                    sm:px-4
+                    dark:border-white/[0.07]
 
-                    dark:border-white/[0.10]
-                    dark:bg-[#10243a]/95
+                    dark:bg-white/[0.025]
                 "
             >
                 <div
                     className="
-                        flex
-                        min-w-0
+                        flex min-w-0
 
-                        items-center
-                        gap-2
+                        items-center gap-1.5
                     "
                 >
                     <ImageIcon
@@ -482,21 +542,16 @@ const FeedbackScreenshot = React.memo(({
 
                     <span
                         className="
-                            min-w-0
+                            min-w-0 break-words
 
-                            break-words
+                            text-[11px] font-semibold
 
-                            font-display
-                            text-[10px]
-                            font-bold
-
-                            text-slate-700
-
-                            transition-colors
+                            text-slate-600
 
                             group-hover/image:text-indigo-700
 
                             dark:text-slate-300
+
                             dark:group-hover/image:text-cyan-300
                         "
                     >
@@ -505,15 +560,15 @@ const FeedbackScreenshot = React.memo(({
                 </div>
 
                 <ExternalLink
-                    size={14}
+                    size={13}
                     aria-hidden="true"
 
                     className="
                         shrink-0
 
-                        text-slate-500
+                        text-slate-400
 
-                        dark:text-slate-400
+                        dark:text-slate-500
                     "
                 />
             </div>
@@ -521,132 +576,525 @@ const FeedbackScreenshot = React.memo(({
     );
 });
 
+FeedbackScreenshot.displayName = "FeedbackScreenshot";
+
 
 // =========================================================
 // ADMIN RESPONSE
 // =========================================================
 
-const FeedbackAdminResponse = React.memo(({
+const FeedbackAdminResponse = memo(({
     comment,
 }) => {
-    if (!comment) {
+    if (!comment || !comment.trim()) {
         return null;
     }
 
     return (
-        <div
+        <section
+            aria-label="Admin javobi"
+
             className="
-                relative
-                isolate
+                relative isolate
 
-                mt-5
+                min-w-0 overflow-hidden
 
-                min-w-0
-                overflow-hidden
+                rounded-xl
 
-                rounded-2xl
-                border
-                border-indigo-200/90
+                border border-indigo-200/80
 
-                bg-indigo-50/95
+                bg-indigo-50/80
 
-                p-4
+                p-3
 
-                shadow-sm
+                dark:border-indigo-400/15
 
-                dark:border-indigo-400/[0.23]
-                dark:bg-[#142441]/95
-
-                dark:shadow-none
+                dark:bg-indigo-400/[0.055]
             "
         >
-            {/* BACKGROUND DECORATION */}
+            {/* LEFT ACCENT */}
 
-            <div
+            <span
                 aria-hidden="true"
 
                 className="
                     pointer-events-none
 
-                    absolute
-                    -right-8
-                    -top-8
+                    absolute inset-y-0 left-0
 
-                    h-20
-                    w-20
+                    w-[2px]
 
-                    rounded-full
+                    bg-gradient-to-b
 
-                    bg-indigo-500/[0.10]
-
-                    blur-2xl
-
-                    dark:bg-indigo-400/[0.12]
+                    from-indigo-500
+                    to-cyan-400
                 "
             />
 
-            <div className="relative z-10">
-                {/* LABEL */}
+            {/* ADMIN LABEL */}
 
-                <div
-                    className="
-                        flex
-                        items-center
-                        gap-2
+            <div
+                className="
+                    flex min-w-0
 
-                        font-display
-                        text-[10px]
-                        font-black
-                        uppercase
-                        tracking-[0.10em]
+                    items-center gap-1.5
 
-                        text-indigo-800
+                    font-mono text-[10px]
 
-                        dark:text-cyan-300
-                    "
-                >
-                    <ShieldCheck
-                        size={15}
-                        strokeWidth={2}
-                        aria-hidden="true"
-                    />
+                    font-bold uppercase
 
-                    Admin javobi
-                </div>
+                    tracking-wider
 
-                {/* MESSAGE */}
+                    text-indigo-700
 
-                <p
-                    className="
-                        mt-2
+                    dark:text-indigo-300
+                "
+            >
+                <ShieldCheck
+                    size={15}
+                    strokeWidth={1.9}
+                    aria-hidden="true"
+                    className="shrink-0"
+                />
 
-                        min-w-0
-
-                        whitespace-pre-wrap
-                        break-words
-                        [overflow-wrap:anywhere]
-
-                        text-[12px]
-                        font-medium
-                        leading-6
-
-                        text-slate-800
-
-                        sm:text-[13px]
-
-                        dark:text-slate-200
-                    "
-                >
-                    {comment}
-                </p>
+                Admin javobi
             </div>
-        </div>
+
+            {/* FULL ADMIN MESSAGE */}
+
+            <p
+                className="
+                    mt-2 min-w-0
+
+                    whitespace-pre-wrap
+
+                    break-words
+                    [overflow-wrap:anywhere]
+
+                    text-xs font-medium
+
+                    leading-relaxed
+
+                    text-slate-700
+
+                    sm:text-[13px]
+
+                    dark:text-slate-200
+                "
+            >
+                {comment}
+            </p>
+        </section>
     );
 });
 
+FeedbackAdminResponse.displayName =
+    "FeedbackAdminResponse";
+
 
 // =========================================================
-// MAIN FEEDBACK CARD
+// PROCESSING INDICATOR
+// =========================================================
+
+const ProcessingBar = memo(({
+    reduceMotion = false,
+}) => (
+    <div
+        aria-hidden="true"
+
+        className="
+            pointer-events-none
+
+            absolute inset-x-0 top-0 z-20
+
+            h-[3px] overflow-hidden
+
+            bg-indigo-100
+
+            dark:bg-indigo-400/[0.10]
+        "
+    >
+        {reduceMotion ? (
+            <div
+                className="
+                    h-full w-full
+
+                    bg-indigo-500/60
+
+                    dark:bg-cyan-400/60
+                "
+            />
+        ) : (
+            <motion.div
+                initial={{
+                    x: "-100%",
+                }}
+
+                animate={{
+                    x: "350%",
+                }}
+
+                transition={{
+                    duration: 1,
+                    repeat: Infinity,
+                    ease: "linear",
+                }}
+
+                className="
+                    h-full w-1/3
+
+                    bg-gradient-to-r
+
+                    from-transparent
+                    via-indigo-500
+                    to-transparent
+
+                    dark:via-cyan-400
+                "
+            />
+        )}
+    </div>
+));
+
+ProcessingBar.displayName = "ProcessingBar";
+
+
+// =========================================================
+// EDIT BUTTON
+// =========================================================
+
+const EditFeedbackButton = memo(({
+    title,
+    loading = false,
+    disabled = false,
+    onClick,
+}) => (
+    <button
+        type="button"
+
+        onClick={onClick}
+        disabled={disabled || loading}
+
+        aria-busy={loading}
+
+        aria-label={`${title} feedbackini tahrirlash`}
+
+        className={`
+            ${ACTION_CLASS}
+
+            border-cyan-200
+
+            bg-cyan-50
+
+            text-cyan-800
+
+            hover:border-cyan-300
+            hover:bg-cyan-100
+
+            focus-visible:ring-cyan-500
+
+            dark:border-cyan-400/20
+
+            dark:bg-cyan-400/[0.065]
+
+            dark:text-cyan-300
+
+            dark:hover:border-cyan-400/35
+
+            dark:hover:bg-cyan-400/[0.12]
+        `}
+    >
+        {loading ? (
+            <Loader2
+                size={14}
+                aria-hidden="true"
+
+                className="
+                    shrink-0 animate-spin
+
+                    motion-reduce:animate-none
+                "
+            />
+        ) : (
+            <Pencil
+                size={13}
+                aria-hidden="true"
+                className="shrink-0"
+            />
+        )}
+
+        <span>
+            {loading ? "Saqlanmoqda..." : "Tahrirlash"}
+        </span>
+    </button>
+));
+
+EditFeedbackButton.displayName = "EditFeedbackButton";
+
+
+// =========================================================
+// DELETE BUTTON
+// =========================================================
+
+const DeleteFeedbackButton = memo(({
+    title,
+    loading = false,
+    disabled = false,
+    onClick,
+}) => (
+    <button
+        type="button"
+
+        onClick={onClick}
+        disabled={disabled || loading}
+
+        aria-busy={loading}
+
+        aria-label={`${title} feedbackini o‘chirish`}
+
+        className={`
+            ${ACTION_CLASS}
+
+            border-rose-200
+
+            bg-rose-50
+
+            text-rose-700
+
+            hover:border-rose-300
+            hover:bg-rose-100
+
+            focus-visible:ring-rose-500
+
+            dark:border-rose-400/20
+
+            dark:bg-rose-400/[0.065]
+
+            dark:text-rose-300
+
+            dark:hover:border-rose-400/35
+
+            dark:hover:bg-rose-400/[0.12]
+        `}
+    >
+        {loading ? (
+            <Loader2
+                size={14}
+                aria-hidden="true"
+
+                className="
+                    shrink-0 animate-spin
+
+                    motion-reduce:animate-none
+                "
+            />
+        ) : (
+            <Trash2
+                size={13}
+                aria-hidden="true"
+                className="shrink-0"
+            />
+        )}
+
+        <span>
+            {loading ? "O‘chirilmoqda..." : "O‘chirish"}
+        </span>
+    </button>
+));
+
+DeleteFeedbackButton.displayName = "DeleteFeedbackButton";
+
+
+// =========================================================
+// FEEDBACK CARD FOOTER
+// =========================================================
+
+const FeedbackFooter = memo(({
+    username,
+    fullDate,
+    title,
+
+    canEdit = false,
+    canDelete = false,
+
+    isUpdating = false,
+    isDeleting = false,
+
+    busy = false,
+
+    onEdit,
+    onDelete,
+}) => {
+    const showUsername =
+        Boolean(username) &&
+        username !== "unknown";
+
+    // Keep the active mutation indicator visible even
+    // if the permission changes during the request.
+
+    const showEdit = canEdit || isUpdating;
+    const showDelete = canDelete || isDeleting;
+
+    const hasActions = showEdit || showDelete;
+
+    return (
+        <footer
+            className="
+                flex w-full min-w-0
+
+                flex-wrap items-center
+
+                justify-between gap-2.5
+
+                border-t border-slate-200
+
+                pt-3
+
+                dark:border-white/[0.07]
+            "
+        >
+            {/* AUTHOR INFORMATION */}
+
+            <div
+                className="
+                    flex min-w-0 flex-1
+
+                    items-center gap-2
+                "
+            >
+                <span
+                    aria-hidden="true"
+
+                    className="
+                        flex h-8 w-8 shrink-0
+
+                        items-center justify-center
+
+                        rounded-lg
+
+                        bg-indigo-50
+
+                        text-indigo-600
+
+                        dark:bg-indigo-400/[0.08]
+
+                        dark:text-indigo-300
+                    "
+                >
+                    <MessageSquareText
+                        size={15}
+                        strokeWidth={1.9}
+                    />
+                </span>
+
+                <div className="min-w-0">
+                    <p
+                        title={
+                            showUsername
+                                ? `@${username}`
+                                : undefined
+                        }
+
+                        className="
+                            truncate
+
+                            text-[11px] font-bold
+
+                            text-indigo-700
+
+                            dark:text-indigo-300
+                        "
+                    >
+                        {showUsername
+                            ? `@${username}`
+                            : "Foydalanuvchi"}
+                    </p>
+
+                    {fullDate && (
+                        <p
+                            className="
+                                mt-0.5
+
+                                break-words
+
+                                text-[10px]
+
+                                text-slate-500
+
+                                dark:text-slate-400
+                            "
+                        >
+                            {fullDate}
+                        </p>
+                    )}
+                </div>
+            </div>
+
+            {/* EDIT / DELETE ACTIONS */}
+
+            {hasActions && (
+                <div
+                    role="group"
+                    aria-label="Feedback amallari"
+
+                    className="
+                        flex min-w-0
+
+                        flex-wrap items-center
+
+                        gap-1.5
+                    "
+                >
+                    {showEdit && (
+                        <EditFeedbackButton
+                            title={title}
+
+                            loading={isUpdating}
+
+                            disabled={busy || !canEdit}
+
+                            onClick={onEdit}
+                        />
+                    )}
+
+                    {showDelete && (
+                        <DeleteFeedbackButton
+                            title={title}
+
+                            loading={isDeleting}
+
+                            disabled={busy || !canDelete}
+
+                            onClick={onDelete}
+                        />
+                    )}
+                </div>
+            )}
+        </footer>
+    );
+});
+
+FeedbackFooter.displayName = "FeedbackFooter";
+
+
+// =========================================================
+// FSOCIETY — COMPACT FEEDBACK CARD
+//
+// Preserved:
+// - Feedback type and status
+// - Actual FCoin rewards
+// - Complete feedback message
+// - Screenshot and fallback
+// - Admin response
+// - Author and dates
+// - Backend permission checks
+// - Edit and delete callbacks
+// - Mutation loading
+// - Reduced motion
+// - Light / Dark Mode
+//
+// No Redux.
+// No direct API requests.
 // =========================================================
 
 const FeedbackCard = ({
@@ -664,7 +1112,7 @@ const FeedbackCard = ({
 }) => {
 
     // =====================================================
-    // ACCESSIBILITY
+    // REDUCED MOTION
     // =====================================================
 
     const shouldReduceMotion =
@@ -677,14 +1125,15 @@ const FeedbackCard = ({
 
     if (
         !feedback ||
-        typeof feedback !== "object"
+        typeof feedback !== "object" ||
+        Array.isArray(feedback)
     ) {
         return null;
     }
 
 
     // =====================================================
-    // DATA
+    // NORMALIZED DATA
     // =====================================================
 
     const screenshot =
@@ -704,29 +1153,7 @@ const FeedbackCard = ({
 
 
     // =====================================================
-    // BUSY STATE
-    // =====================================================
-
-    const busy = Boolean(
-        isUpdating ||
-        isDeleting ||
-        actionsDisabled
-    );
-
-    const canEdit =
-        editable &&
-        typeof onEdit === "function";
-
-    const canDelete =
-        editable &&
-        typeof onDelete === "function";
-
-    const hasActions =
-        canEdit || canDelete;
-
-
-    // =====================================================
-    // TEXT
+    // TEXT VALUES
     // =====================================================
 
     const title =
@@ -746,51 +1173,65 @@ const FeedbackCard = ({
 
 
     // =====================================================
-    // DATE
+    // DATE VALUES
     // =====================================================
 
     const createdAt =
         feedback.created_at || null;
 
-    const relativeDate =
-        createdAt
-            ? timeAgo(createdAt)
+    const relativeDate = createdAt
+        ? timeAgo(createdAt)
+        : "";
+
+    const fullDate = createdAt
+        ? formatPrettyDate(createdAt)
+        : "";
+
+
+    // =====================================================
+    // PERMISSIONS AND BUSY STATE
+    // =====================================================
+
+    const updating = Boolean(isUpdating);
+
+    const deleting = Boolean(isDeleting);
+
+    const processing =
+        updating || deleting;
+
+    const busy = Boolean(
+        processing || actionsDisabled
+    );
+
+    const canEdit =
+        editable &&
+        typeof onEdit === "function";
+
+    const canDelete =
+        editable &&
+        typeof onDelete === "function";
+
+
+    // =====================================================
+    // STATUS ACCENT
+    // =====================================================
+
+    const normalizedStatus =
+        typeof feedback.status === "string"
+            ? feedback.status.trim().toLowerCase()
             : "";
 
-    const fullDate =
-        createdAt
-            ? formatPrettyDate(createdAt)
-            : "";
+    const accentClass =
+        STATUS_ACCENTS[normalizedStatus] ??
+        DEFAULT_ACCENT;
 
 
     // =====================================================
-    // AUTHOR
-    // =====================================================
-
-    const showUsername =
-        Boolean(username) &&
-        username !== "unknown";
-
-
-    // =====================================================
-    // ANIMATION
-    // =====================================================
-
-    const hoverAnimation =
-        shouldReduceMotion || busy
-            ? undefined
-            : { y: -2 };
-
-
-    // =====================================================
-    // HANDLERS
+    // ACTION HANDLERS
     // =====================================================
 
     const handleEdit = () => {
-        if (
-            !canEdit ||
-            busy
-        ) {
+        if (!canEdit || busy) {
             return;
         }
 
@@ -798,20 +1239,17 @@ const FeedbackCard = ({
     };
 
     const handleDelete = () => {
-        if (
-            !canDelete ||
-            busy
-        ) {
+        if (!canDelete || busy) {
             return;
         }
 
-        // Confirmation is handled by Feedback.jsx.
+        // Confirmation remains in the parent page.
         onDelete(feedback);
     };
 
 
     // =====================================================
-    // JSX
+    // RENDER
     // =====================================================
 
     return (
@@ -823,7 +1261,7 @@ const FeedbackCard = ({
                     ? false
                     : {
                         opacity: 0,
-                        y: 10,
+                        y: 6,
                     }
             }
 
@@ -837,708 +1275,286 @@ const FeedbackCard = ({
                     ? undefined
                     : {
                         opacity: 0,
-                        y: -8,
-                        scale: 0.98,
+                        y: -4,
+                        scale: 0.99,
                     }
             }
 
-            whileHover={hoverAnimation}
+            whileHover={
+                shouldReduceMotion || busy
+                    ? undefined
+                    : { y: -1 }
+            }
 
             transition={{
-                duration: 0.2,
+                duration: shouldReduceMotion
+                    ? 0
+                    : 0.18,
             }}
 
-            aria-busy={
-                isUpdating || isDeleting
-            }
+            aria-busy={processing}
 
             className="
                 group/feedback
 
-                relative
-                isolate
+                relative isolate
 
-                flex
-                h-full
-                w-full
-                min-w-0
+                flex h-full w-full min-w-0
 
                 flex-col
 
                 overflow-hidden
 
-                rounded-[22px]
+                rounded-2xl
 
-                border
-                border-slate-200/90
+                border border-slate-200/90
 
                 bg-white/[0.97]
 
                 font-sans
 
-                shadow-[0_14px_42px_rgba(15,23,42,0.075)]
+                shadow-[0_4px_20px_rgba(15,23,42,0.04)]
 
                 backdrop-blur-xl
 
-                transition-colors
-                duration-200
+                transition-colors duration-200
 
-                hover:border-indigo-400/45
+                hover:border-indigo-300/80
 
-                sm:rounded-[24px]
+                dark:border-white/[0.09]
 
-                dark:border-white/[0.12]
-                dark:bg-[#0b1b2e]/[0.97]
+                dark:bg-[#0e1625]/95
 
-                dark:shadow-[0_18px_55px_rgba(0,0,0,0.24)]
+                dark:shadow-[0_6px_24px_rgba(0,0,0,0.14)]
 
-                dark:hover:border-cyan-400/[0.30]
-                dark:hover:bg-[#10243a]/[0.98]
+                dark:hover:border-cyan-400/20
+
+                motion-reduce:transition-none
             "
         >
-
-            {/* ======================================
-                DECORATIVE GLOW
-            ====================================== */}
-
-            <div
-                aria-hidden="true"
-
-                className="
-                    pointer-events-none
-
-                    absolute
-                    -right-20
-                    -top-20
-
-                    h-44
-                    w-44
-
-                    rounded-full
-
-                    bg-indigo-500/[0.05]
-
-                    opacity-0
-                    blur-[70px]
-
-                    transition-opacity
-                    duration-300
-
-                    group-hover/feedback:opacity-100
-
-                    dark:bg-indigo-400/[0.10]
-                "
-            />
-
-            {/* ======================================
-                TOP ACCENT
-            ====================================== */}
+            {/* ============================================ */}
+            {/* STATUS ACCENT                                */}
+            {/* ============================================ */}
 
             <div
                 aria-hidden="true"
 
-                className="
+                className={`
                     pointer-events-none
 
-                    absolute
-                    inset-x-5
-                    top-0
-                    z-10
+                    absolute inset-x-0 top-0 z-10
 
-                    h-px
+                    h-[2px]
 
                     bg-gradient-to-r
-                    from-transparent
-                    via-indigo-500/35
-                    to-transparent
 
-                    dark:via-cyan-400/35
+                    ${accentClass}
+                `}
+            />
+
+
+            {/* ============================================ */}
+            {/* DECORATIVE GLOW                              */}
+            {/* ============================================ */}
+
+            <div
+                aria-hidden="true"
+
+                className="
+                    pointer-events-none
+
+                    absolute -right-16 -top-20
+
+                    h-36 w-36 rounded-full
+
+                    bg-indigo-500/[0.035]
+
+                    blur-[55px]
+
+                    dark:bg-indigo-400/[0.055]
                 "
             />
 
 
-            {/* ======================================
-                PROCESSING BAR
-            ====================================== */}
+            {/* ============================================ */}
+            {/* MUTATION LOADING                             */}
+            {/* ============================================ */}
 
-            {(isUpdating || isDeleting) && (
-                <div
-                    aria-hidden="true"
-
-                    className="
-                        absolute
-                        inset-x-0
-                        top-0
-                        z-20
-
-                        h-[3px]
-
-                        overflow-hidden
-
-                        bg-indigo-100
-
-                        dark:bg-indigo-400/[0.12]
-                    "
-                >
-                    {!shouldReduceMotion ? (
-                        <motion.div
-                            initial={{
-                                x: "-100%",
-                            }}
-
-                            animate={{
-                                x: "350%",
-                            }}
-
-                            transition={{
-                                duration: 1,
-                                repeat: Infinity,
-                                ease: "linear",
-                            }}
-
-                            className="
-                                h-full
-                                w-1/3
-
-                                bg-gradient-to-r
-                                from-transparent
-                                via-indigo-500
-                                to-transparent
-
-                                dark:via-cyan-400
-                            "
-                        />
-                    ) : (
-                        <div
-                            className="
-                                h-full
-                                w-full
-
-                                bg-indigo-500/60
-
-                                dark:bg-cyan-400/60
-                            "
-                        />
-                    )}
-                </div>
+            {processing && (
+                <ProcessingBar
+                    reduceMotion={Boolean(shouldReduceMotion)}
+                />
             )}
 
 
-            {/* ======================================
-                CONTENT
-            ====================================== */}
+            {/* ============================================ */}
+            {/* CARD CONTENT                                 */}
+            {/* ============================================ */}
 
             <div
                 className="
-                    relative
-                    z-10
+                    relative z-10
 
-                    flex
-                    min-w-0
-                    flex-1
+                    flex min-w-0 flex-1
 
-                    flex-col
+                    flex-col gap-3
 
-                    p-4
+                    p-3.5
 
-                    sm:p-5
-                    lg:p-6
+                    sm:p-4
                 "
             >
+                {/* ======================================== */}
+                {/* BADGES AND DATE                          */}
+                {/* ======================================== */}
 
-                {/* ==================================
-                    HEADER
-                ================================== */}
-
-                <div
+                <header
                     className="
-                        flex
-                        min-w-0
+                        flex min-w-0
 
-                        flex-col
-                        gap-3
+                        flex-wrap items-start
 
-                        sm:flex-row
-                        sm:items-start
-                        sm:justify-between
+                        justify-between gap-2
                     "
                 >
-
-                    {/* ==============================
-                        BADGES AND TITLE
-                    ============================== */}
-
                     <div
                         className="
-                            min-w-0
-                            flex-1
+                            flex min-w-0 flex-1
+
+                            flex-wrap items-center
+
+                            gap-1.5
                         "
                     >
+                        <TypeBadge
+                            type={feedback.feedback_type}
+                        />
 
-                        {/* BADGES */}
-
-                        <div
-                            className="
-                                flex
-                                min-w-0
-
-                                flex-wrap
-                                items-center
-                                gap-2
-                            "
-                        >
-                            <TypeBadge
-                                type={feedback.feedback_type}
+                        {showStatus && (
+                            <StatusBadge
+                                status={feedback.status}
                             />
+                        )}
 
-                            {showStatus && (
-                                <StatusBadge
-                                    status={feedback.status}
+                        {rewarded &&
+                            rewardAmount > 0 && (
+                                <RewardBadge
+                                    amount={rewardAmount}
                                 />
                             )}
-
-                            {rewarded &&
-                                rewardAmount > 0 && (
-                                    <RewardBadge
-                                        amount={rewardAmount}
-                                    />
-                                )}
-                        </div>
-
-
-                        {/* TITLE */}
-
-                        <h3
-                            className="
-                                mt-3
-
-                                min-w-0
-
-                                whitespace-normal
-                                break-words
-                                [overflow-wrap:anywhere]
-
-                                font-display
-                                text-base
-                                font-black
-                                leading-6
-                                tracking-tight
-
-                                text-slate-900
-
-                                sm:text-lg
-                                sm:leading-7
-
-                                dark:text-white
-                            "
-                        >
-                            {title}
-                        </h3>
-
                     </div>
 
+                    <FeedbackDate
+                        createdAt={createdAt}
 
-                    {/* ==============================
-                        DATE
-                    ============================== */}
+                        relativeDate={relativeDate}
 
-                    {createdAt && (
-                        <div
-                            className="
-                                min-w-0
-
-                                shrink-0
-
-                                text-left
-
-                                sm:text-right
-                            "
-                        >
-                            <time
-                                dateTime={String(createdAt)}
-                                title={fullDate || undefined}
-
-                                className="
-                                    inline-flex
-
-                                    items-center
-                                    gap-1.5
-
-                                    text-[11px]
-                                    font-medium
-
-                                    text-slate-600
-
-                                    dark:text-slate-300
-                                "
-                            >
-                                <Clock3
-                                    size={13}
-                                    strokeWidth={1.9}
-                                    aria-hidden="true"
-
-                                    className="
-                                        shrink-0
-
-                                        text-indigo-600
-
-                                        dark:text-cyan-400
-                                    "
-                                />
-
-                                {relativeDate}
-                            </time>
-
-                            {fullDate && (
-                                <p
-                                    className="
-                                        mt-1
-
-                                        text-[10px]
-                                        font-medium
-
-                                        text-slate-500
-
-                                        dark:text-slate-400
-                                    "
-                                >
-                                    {fullDate}
-                                </p>
-                            )}
-                        </div>
-                    )}
-
-                </div>
+                        fullDate={fullDate}
+                    />
+                </header>
 
 
-                {/* ==================================
-                    FEEDBACK MESSAGE
-                ================================== */}
+                {/* ======================================== */}
+                {/* TITLE AND MESSAGE                        */}
+                {/* ======================================== */}
 
-                {message && (
-                    <p
+                <div className="min-w-0">
+                    <h3
                         className="
-                            mt-4
-
                             min-w-0
 
-                            whitespace-pre-wrap
                             break-words
                             [overflow-wrap:anywhere]
 
-                            text-[13px]
-                            font-medium
-                            leading-6
+                            font-display
 
-                            text-slate-700
+                            text-base font-black
 
-                            sm:text-sm
-                            sm:leading-7
+                            leading-snug tracking-tight
 
-                            dark:text-slate-200
+                            text-slate-900
+
+                            sm:text-[17px]
+
+                            dark:text-white
                         "
                     >
-                        {message}
-                    </p>
-                )}
+                        {title}
+                    </h3>
+
+                    {message.trim() && (
+                        <p
+                            className="
+                                mt-2 min-w-0
+
+                                whitespace-pre-wrap
+
+                                break-words
+                                [overflow-wrap:anywhere]
+
+                                text-[13px] font-medium
+
+                                leading-relaxed
+
+                                text-slate-700
+
+                                dark:text-slate-300
+                            "
+                        >
+                            {message}
+                        </p>
+                    )}
+                </div>
 
 
-                {/* ==================================
-                    SCREENSHOT
-                ================================== */}
+                {/* ======================================== */}
+                {/* SCREENSHOT                               */}
+                {/* ======================================== */}
 
                 <FeedbackScreenshot
                     screenshot={screenshot}
+
                     title={title}
                 />
 
 
-                {/* ==================================
-                    ADMIN COMMENT
-                ================================== */}
+                {/* ======================================== */}
+                {/* ADMIN RESPONSE                           */}
+                {/* ======================================== */}
 
                 <FeedbackAdminResponse
                     comment={adminComment}
                 />
 
 
-                {/* ==================================
-                    FOOTER
-                ================================== */}
+                {/* ======================================== */}
+                {/* FOOTER                                   */}
+                {/* ======================================== */}
 
-                <div
-                    className="
-                        mt-auto
+                <div className="mt-auto min-w-0">
+                    <FeedbackFooter
+                        username={username}
 
-                        flex
-                        min-w-0
+                        fullDate={fullDate}
 
-                        flex-col
-                        gap-3
+                        title={title}
 
-                        border-t
-                        border-slate-200
+                        canEdit={canEdit}
 
-                        pt-4
+                        canDelete={canDelete}
 
-                        sm:flex-row
-                        sm:items-center
-                        sm:justify-between
+                        isUpdating={updating}
 
-                        dark:border-white/[0.11]
+                        isDeleting={deleting}
 
-                        [&:first-child]:border-0
-                    "
-                    style={{
-                        marginTop: "auto",
-                    }}
-                >
+                        busy={busy}
 
-                    {/* ==========================
-                        AUTHOR
-                    ========================== */}
+                        onEdit={handleEdit}
 
-                    <div
-                        className="
-                            flex
-                            min-w-0
-
-                            items-center
-                            gap-2
-
-                            text-[11px]
-                            font-medium
-
-                            text-slate-600
-
-                            dark:text-slate-300
-                        "
-                    >
-                        <MessageSquareText
-                            size={14}
-                            strokeWidth={1.9}
-                            aria-hidden="true"
-
-                            className="
-                                shrink-0
-
-                                text-indigo-600
-
-                                dark:text-cyan-400
-                            "
-                        />
-
-                        <span
-                            className="
-                                min-w-0
-
-                                truncate
-                            "
-                        >
-                            {showUsername
-                                ? `@${username}`
-                                : "Foydalanuvchi"}
-                        </span>
-                    </div>
-
-
-                    {/* ==========================
-                        EDIT / DELETE ACTIONS
-                    ========================== */}
-
-                    {hasActions && (
-                        <div
-                            role="group"
-                            aria-label="Feedback amallari"
-
-                            className="
-                                flex
-                                min-w-0
-
-                                flex-wrap
-                                items-center
-                                gap-2
-
-                                sm:justify-end
-                            "
-                        >
-
-                            {/* EDIT */}
-
-                            {canEdit && (
-                                <button
-                                    type="button"
-
-                                    onClick={handleEdit}
-
-                                    disabled={busy}
-
-                                    aria-label={`${title} feedbackini tahrirlash`}
-
-                                    className="
-                                        inline-flex
-                                        min-h-10
-
-                                        flex-1
-                                        items-center
-                                        justify-center
-                                        gap-2
-
-                                        rounded-xl
-
-                                        border
-                                        border-cyan-400/40
-
-                                        bg-cyan-500/[0.09]
-
-                                        px-3
-                                        py-2.5
-
-                                        font-display
-                                        text-[11px]
-                                        font-bold
-
-                                        text-cyan-900
-
-                                        shadow-sm
-
-                                        transition-colors
-
-                                        hover:border-cyan-400/60
-                                        hover:bg-cyan-500/[0.15]
-
-                                        focus-visible:outline-none
-                                        focus-visible:ring-2
-                                        focus-visible:ring-cyan-500
-
-                                        disabled:cursor-not-allowed
-                                        disabled:opacity-40
-
-                                        sm:flex-none
-
-                                        dark:border-cyan-400/25
-                                        dark:bg-cyan-400/[0.09]
-                                        dark:text-cyan-300
-
-                                        dark:shadow-none
-
-                                        dark:hover:border-cyan-400/40
-                                        dark:hover:bg-cyan-400/[0.14]
-                                    "
-                                >
-                                    {isUpdating ? (
-                                        <Loader2
-                                            size={14}
-                                            aria-hidden="true"
-
-                                            className="
-                                                animate-spin
-                                                motion-reduce:animate-none
-                                            "
-                                        />
-                                    ) : (
-                                        <Pencil
-                                            size={14}
-                                            aria-hidden="true"
-                                        />
-                                    )}
-
-                                    Tahrirlash
-                                </button>
-                            )}
-
-
-                            {/* DELETE */}
-
-                            {canDelete && (
-                                <button
-                                    type="button"
-
-                                    onClick={handleDelete}
-
-                                    disabled={busy}
-
-                                    aria-label={`${title} feedbackini o‘chirish`}
-
-                                    className="
-                                        inline-flex
-                                        min-h-10
-
-                                        flex-1
-                                        items-center
-                                        justify-center
-                                        gap-2
-
-                                        rounded-xl
-
-                                        border
-                                        border-red-400/40
-
-                                        bg-red-500/[0.08]
-
-                                        px-3
-                                        py-2.5
-
-                                        font-display
-                                        text-[11px]
-                                        font-bold
-
-                                        text-red-800
-
-                                        shadow-sm
-
-                                        transition-colors
-
-                                        hover:border-red-400/60
-                                        hover:bg-red-500/[0.13]
-
-                                        focus-visible:outline-none
-                                        focus-visible:ring-2
-                                        focus-visible:ring-red-500
-
-                                        disabled:cursor-not-allowed
-                                        disabled:opacity-40
-
-                                        sm:flex-none
-
-                                        dark:border-red-400/25
-                                        dark:bg-red-400/[0.08]
-                                        dark:text-red-300
-
-                                        dark:shadow-none
-
-                                        dark:hover:border-red-400/40
-                                        dark:hover:bg-red-400/[0.13]
-                                    "
-                                >
-                                    {isDeleting ? (
-                                        <Loader2
-                                            size={14}
-                                            aria-hidden="true"
-
-                                            className="
-                                                animate-spin
-                                                motion-reduce:animate-none
-                                            "
-                                        />
-                                    ) : (
-                                        <Trash2
-                                            size={14}
-                                            aria-hidden="true"
-                                        />
-                                    )}
-
-                                    O‘chirish
-                                </button>
-                            )}
-
-                        </div>
-                    )}
-
+                        onDelete={handleDelete}
+                    />
                 </div>
-
             </div>
-
         </motion.article>
     );
 };
@@ -1548,4 +1564,4 @@ const FeedbackCard = ({
 // EXPORT
 // =========================================================
 
-export default React.memo(FeedbackCard);
+export default memo(FeedbackCard);

@@ -1,44 +1,64 @@
 
-import React from "react";
+// src/components/feedback/FeedbackCreateModal.jsx
+
+import React, { memo } from "react";
+
+import FeedbackCreateModalShell from "./createModal/FeedbackCreateModalShell";
+import FeedbackTypeSelector from "./createModal/FeedbackTypeSelector";
+import FeedbackTextFields from "./createModal/FeedbackTextFields";
+import FeedbackScreenshotField from "./createModal/FeedbackScreenshotField";
+import FeedbackRewardInfo from "./createModal/FeedbackRewardInfo";
+
+import useFeedbackCreate from "./createModal/useFeedbackCreate";
+
+
+// =========================================================
+// FIELD ERROR
+// =========================================================
+
+const FeedbackFieldError = memo(({ message }) => {
+    if (!message) {
+        return null;
+    }
+
+    return (
+        <p
+            role="alert"
+            className="
+                mt-2 min-w-0
+                break-words
+                [overflow-wrap:anywhere]
+                text-xs font-medium
+                leading-relaxed
+                text-rose-700
+                dark:text-rose-300
+            "
+        >
+            {message}
+        </p>
+    );
+});
+
+FeedbackFieldError.displayName = "FeedbackFieldError";
+
 
 // =========================================================
 // FSOCIETY — FEEDBACK CREATE MODAL
 //
-// Responsibilities:
-// - Connect UI components to the controller
-// - Preserve the existing public props
+// Preserved:
+// - Public props
+// - Feedback type selector
+// - Title and message fields
+// - Screenshot upload
+// - Field validation
+// - FCoin reward information
 //
-// Props:
-// - isOpen
-// - onClose
-// - onCreated
+// Added:
+// - Successful submission screen
+// - Thank you message
+// - Possible FCoin reward
 //
 // No direct API requests.
-// No duplicated form state.
-// =========================================================
-
-// =========================================================
-// MODAL COMPONENTS
-// =========================================================
-
-import FeedbackCreateModalShell from "./createModal/FeedbackCreateModalShell";
-
-import FeedbackTypeSelector from "./createModal/FeedbackTypeSelector";
-
-import FeedbackTextFields from "./createModal/FeedbackTextFields";
-
-import FeedbackScreenshotField from "./createModal/FeedbackScreenshotField";
-
-import FeedbackRewardInfo from "./createModal/FeedbackRewardInfo";
-
-// =========================================================
-// CONTROLLER
-// =========================================================
-
-import useFeedbackCreate from "./createModal/useFeedbackCreate";
-
-// =========================================================
-// MAIN COMPONENT
 // =========================================================
 
 const FeedbackCreateModal = ({
@@ -46,10 +66,6 @@ const FeedbackCreateModal = ({
     onClose,
     onCreated,
 }) => {
-    // =====================================================
-    // FORM CONTROLLER
-    // =====================================================
-
     const {
         // Form values
         feedbackType,
@@ -61,6 +77,10 @@ const FeedbackCreateModal = ({
         isSubmitting,
         error,
         fieldErrors,
+
+        // Success state
+        success,
+        isSuccess,
 
         // Field handlers
         handleTypeChange,
@@ -76,11 +96,12 @@ const FeedbackCreateModal = ({
         isOpen,
         onClose,
         onCreated,
+        showSuccessScreen: true,
     });
 
-    // =====================================================
-    // JSX
-    // =====================================================
+    const fieldsDisabled = Boolean(
+        isSubmitting || isSuccess
+    );
 
     return (
         <FeedbackCreateModalShell
@@ -89,39 +110,25 @@ const FeedbackCreateModal = ({
             onSubmit={handleSubmit}
             isSubmitting={isSubmitting}
             error={error}
+            success={success}
         >
-            {/* ==========================================
-                FEEDBACK TYPE
-            ========================================== */}
+            {/* FEEDBACK TYPE */}
 
             <div className="min-w-0">
                 <FeedbackTypeSelector
                     value={feedbackType}
                     onChange={handleTypeChange}
-                    disabled={isSubmitting}
+                    disabled={fieldsDisabled}
                     showReward
                 />
 
-                {fieldErrors.feedbackType && (
-                    <p
-                        role="alert"
-                        className="
-                            mt-2
-                            break-words
-                            text-xs
-                            font-medium
-                            text-red-700
-                            dark:text-red-300
-                        "
-                    >
-                        {fieldErrors.feedbackType}
-                    </p>
-                )}
+                <FeedbackFieldError
+                    message={fieldErrors?.feedbackType}
+                />
             </div>
 
-            {/* ==========================================
-                TITLE AND MESSAGE
-            ========================================== */}
+
+            {/* TITLE AND MESSAGE */}
 
             <FeedbackTextFields
                 title={title}
@@ -129,14 +136,13 @@ const FeedbackCreateModal = ({
                 feedbackType={feedbackType}
                 onTitleChange={handleTitleChange}
                 onMessageChange={handleMessageChange}
-                disabled={isSubmitting}
-                titleError={fieldErrors.title}
-                messageError={fieldErrors.message}
+                disabled={fieldsDisabled}
+                titleError={fieldErrors?.title}
+                messageError={fieldErrors?.message}
             />
 
-            {/* ==========================================
-                SCREENSHOT UPLOAD
-            ========================================== */}
+
+            {/* SCREENSHOT UPLOAD */}
 
             <div className="min-w-0">
                 <FeedbackScreenshotField
@@ -145,29 +151,16 @@ const FeedbackCreateModal = ({
                     onValidationError={
                         handleScreenshotValidationError
                     }
-                    disabled={isSubmitting}
+                    disabled={fieldsDisabled}
                 />
 
-                {fieldErrors.screenshot && (
-                    <p
-                        role="alert"
-                        className="
-                            mt-2
-                            break-words
-                            text-xs
-                            font-medium
-                            text-red-700
-                            dark:text-red-300
-                        "
-                    >
-                        {fieldErrors.screenshot}
-                    </p>
-                )}
+                <FeedbackFieldError
+                    message={fieldErrors?.screenshot}
+                />
             </div>
 
-            {/* ==========================================
-                FCOIN INFORMATION
-            ========================================== */}
+
+            {/* FCOIN INFORMATION */}
 
             <FeedbackRewardInfo
                 feedbackType={feedbackType}
@@ -177,8 +170,9 @@ const FeedbackCreateModal = ({
     );
 };
 
+
 // =========================================================
 // EXPORT
 // =========================================================
 
-export default React.memo(FeedbackCreateModal);
+export default memo(FeedbackCreateModal);

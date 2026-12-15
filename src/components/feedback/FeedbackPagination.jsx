@@ -1,4 +1,10 @@
-import React, { useMemo } from "react";
+
+// src/components/feedback/FeedbackPagination.jsx
+
+import React, {
+    memo,
+    useMemo,
+} from "react";
 
 import {
     ChevronLeft,
@@ -7,23 +13,18 @@ import {
     MoreHorizontal,
 } from "lucide-react";
 
-// =========================================================
-// FSOCIETY — FEEDBACK PAGINATION
-//
-// Features:
-// - Dark / Light Mode
-// - Responsive navigation
-// - Page ellipsis
-// - Accessible buttons
-// - Loading indicator
-// - Safe page normalization
-// - No duplicate page changes while loading
-//
-// Existing public props preserved.
-// =========================================================
 
 // =========================================================
-// HELPERS
+// CONSTANTS
+// =========================================================
+
+const ELLIPSIS_LEFT = "ellipsis-left";
+
+const ELLIPSIS_RIGHT = "ellipsis-right";
+
+
+// =========================================================
+// NUMBER HELPERS
 // =========================================================
 
 const normalizePositiveInteger = (
@@ -32,25 +33,46 @@ const normalizePositiveInteger = (
 ) => {
     const number = Number(value);
 
-    if (
-        !Number.isSafeInteger(number) ||
-        number <= 0
-    ) {
-        return fallback;
-    }
-
-    return number;
+    return (
+        Number.isSafeInteger(number) &&
+        number > 0
+    )
+        ? number
+        : fallback;
 };
+
 
 const normalizeCount = (value) => {
     const number = Number(value);
 
-    if (!Number.isFinite(number)) {
+    if (
+        !Number.isFinite(number) ||
+        number < 0
+    ) {
         return 0;
     }
 
-    return Math.max(0, Math.trunc(number));
+    return Math.min(
+        Number.MAX_SAFE_INTEGER,
+        Math.floor(number)
+    );
 };
+
+
+const createRange = (start, end) => {
+    if (end < start) {
+        return [];
+    }
+
+    return Array.from(
+        {
+            length: end - start + 1,
+        },
+
+        (_, index) => start + index
+    );
+};
+
 
 // =========================================================
 // PAGINATION ITEMS
@@ -60,54 +82,167 @@ const getPaginationItems = (
     currentPage,
     totalPages
 ) => {
+    if (totalPages <= 1) {
+        return [];
+    }
+
     if (totalPages <= 7) {
-        return Array.from(
-            { length: totalPages },
-            (_, index) => index + 1
+        return createRange(
+            1,
+            totalPages
         );
     }
 
+    // BEGINNING
+
     if (currentPage <= 4) {
         return [
-            1, 2, 3, 4, 5,
-            "ellipsis-right",
+            ...createRange(1, 5),
+
+            ELLIPSIS_RIGHT,
+
             totalPages,
         ];
     }
+
+    // END
 
     if (currentPage >= totalPages - 3) {
         return [
             1,
-            "ellipsis-left",
-            totalPages - 4,
-            totalPages - 3,
-            totalPages - 2,
-            totalPages - 1,
-            totalPages,
+
+            ELLIPSIS_LEFT,
+
+            ...createRange(
+                totalPages - 4,
+                totalPages
+            ),
         ];
     }
 
+    // MIDDLE
+
     return [
         1,
-        "ellipsis-left",
+
+        ELLIPSIS_LEFT,
+
         currentPage - 1,
+
         currentPage,
+
         currentPage + 1,
-        "ellipsis-right",
+
+        ELLIPSIS_RIGHT,
+
         totalPages,
     ];
 };
+
+
+// =========================================================
+// SHARED BUTTON STYLE
+// =========================================================
+
+const BASE_BUTTON_CLASS = `
+    inline-flex h-9 min-w-9
+
+    shrink-0 items-center justify-center
+
+    rounded-lg border
+
+    px-2
+
+    font-display text-xs
+
+    font-bold tabular-nums
+
+    transition-colors duration-200
+
+    focus-visible:outline-none
+    focus-visible:ring-2
+    focus-visible:ring-amber-400
+
+    disabled:cursor-not-allowed
+
+    motion-reduce:transition-none
+`;
+
+
+// =========================================================
+// NORMAL PAGE BUTTON
+// =========================================================
+
+const NORMAL_BUTTON_CLASS = `
+    border-slate-200
+
+    bg-white
+
+    text-slate-600
+
+    hover:border-indigo-300
+
+    hover:bg-indigo-50
+
+    hover:text-indigo-700
+
+    disabled:opacity-40
+
+    dark:border-white/[0.09]
+
+    dark:bg-[#131c2c]
+
+    dark:text-indigo-300
+
+    dark:hover:border-indigo-400/30
+
+    dark:hover:bg-indigo-400/[0.08]
+
+    dark:hover:text-white
+`;
+
+
+// =========================================================
+// ACTIVE PAGE BUTTON
+// =========================================================
+
+const ACTIVE_BUTTON_CLASS = `
+    border-amber-400
+
+    bg-[#FBBF24]
+
+    text-slate-950
+
+    font-black
+
+    shadow-sm
+
+    shadow-amber-400/25
+
+    dark:border-amber-300/80
+
+    dark:bg-[#FBBF24]
+
+    dark:text-slate-950
+
+    dark:shadow-amber-400/15
+`;
+
 
 // =========================================================
 // PAGE BUTTON
 // =========================================================
 
-const PageButton = React.memo(({
+const PageButton = memo(({
     page,
+
     active = false,
+
     disabled = false,
+
     onClick,
 }) => {
+
     const handleClick = () => {
         if (
             disabled ||
@@ -123,73 +258,34 @@ const PageButton = React.memo(({
     return (
         <button
             type="button"
+
             onClick={handleClick}
+
             disabled={disabled || active}
+
             aria-current={
                 active ? "page" : undefined
             }
+
             aria-label={
                 active
+
                     ? `${page}-sahifa, joriy sahifa`
+
                     : `${page}-sahifaga o‘tish`
             }
+
+            title={`${page}-sahifa`}
+
             className={`
-                inline-flex
-                h-10
-                min-w-10
-                shrink-0
-                items-center
-                justify-center
-
-                rounded-xl
-                border
-
-                px-2.5
-
-                font-display
-                text-[12px]
-                font-bold
-                tabular-nums
-
-                transition-colors
-                duration-150
-
-                focus-visible:outline-none
-                focus-visible:ring-2
-                focus-visible:ring-indigo-500
-
-                disabled:cursor-not-allowed
+                ${BASE_BUTTON_CLASS}
 
                 ${
                     active
-                        ? `
-                            border-indigo-400/40
-                            bg-indigo-500/[0.11]
-                            text-indigo-700
 
-                            dark:border-indigo-400/30
-                            dark:bg-indigo-400/[0.16]
-                            dark:text-indigo-200
-                        `
-                        : `
-                            border-slate-200
-                            bg-white
-                            text-slate-600
+                        ? ACTIVE_BUTTON_CLASS
 
-                            hover:border-indigo-400/40
-                            hover:bg-indigo-500/[0.06]
-                            hover:text-indigo-700
-
-                            disabled:opacity-50
-
-                            dark:border-white/[0.10]
-                            dark:bg-[#14243a]
-                            dark:text-gray-300
-
-                            dark:hover:border-indigo-400/30
-                            dark:hover:bg-indigo-400/[0.12]
-                            dark:hover:text-indigo-200
-                        `
+                        : NORMAL_BUTTON_CLASS
                 }
             `}
         >
@@ -198,144 +294,340 @@ const PageButton = React.memo(({
     );
 });
 
+PageButton.displayName = "PageButton";
+
+
 // =========================================================
-// ELLIPSIS
+// PAGINATION ELLIPSIS
 // =========================================================
 
-const PaginationEllipsis = React.memo(() => (
+const PaginationEllipsis = memo(() => (
     <span
         aria-hidden="true"
+
         className="
-            inline-flex
-            h-10
-            min-w-7
-            shrink-0
-            items-center
+            inline-flex h-9 min-w-5
+
+            shrink-0 items-center
+
             justify-center
 
             text-slate-400
 
-            dark:text-gray-400
+            dark:text-slate-500
         "
     >
-        <MoreHorizontal size={18} />
+        <MoreHorizontal
+            size={15}
+            strokeWidth={1.9}
+            aria-hidden="true"
+        />
     </span>
 ));
 
+PaginationEllipsis.displayName =
+    "PaginationEllipsis";
+
+
 // =========================================================
-// NAVIGATION BUTTON
+// PREVIOUS / NEXT BUTTON
 // =========================================================
 
-const NavigationButton = React.memo(({
+const NavigationButton = memo(({
     direction = "next",
+
     disabled = false,
-    isLoading = false,
+
     onClick,
 }) => {
     const previous =
         direction === "previous";
 
     const Icon = previous
+
         ? ChevronLeft
+
         : ChevronRight;
 
+
     const label = previous
+
         ? "Oldingi sahifa"
+
         : "Keyingi sahifa";
+
 
     return (
         <button
             type="button"
+
             onClick={onClick}
+
             disabled={disabled}
+
             aria-label={label}
-            className="
-                inline-flex
-                h-10
-                min-w-10
-                shrink-0
 
-                items-center
-                justify-center
-                gap-2
+            title={label}
 
-                rounded-xl
-                border
-                border-slate-200
+            className={`
+                ${BASE_BUTTON_CLASS}
 
-                bg-white
-
-                px-3
-
-                font-display
-                text-[11px]
-                font-bold
-
-                text-slate-600
-
-                transition-colors
-                duration-150
-
-                hover:border-indigo-400/40
-                hover:bg-indigo-500/[0.06]
-                hover:text-indigo-700
-
-                focus-visible:outline-none
-                focus-visible:ring-2
-                focus-visible:ring-indigo-500
-
-                disabled:cursor-not-allowed
-                disabled:opacity-40
-
-                dark:border-white/[0.10]
-                dark:bg-[#14243a]
-                dark:text-gray-300
-
-                dark:hover:border-indigo-400/30
-                dark:hover:bg-indigo-400/[0.12]
-                dark:hover:text-indigo-200
-            "
+                ${NORMAL_BUTTON_CLASS}
+            `}
         >
-            {isLoading ? (
-                <Loader2
-                    size={16}
-                    aria-hidden="true"
-                    className="
-                        animate-spin
-                        motion-reduce:animate-none
-                    "
-                />
-            ) : (
-                <Icon
-                    size={17}
-                    aria-hidden="true"
-                />
-            )}
+            <Icon
+                size={18}
 
-            <span className="hidden lg:inline">
-                {previous ? "Oldingi" : "Keyingi"}
-            </span>
+                strokeWidth={2}
+
+                aria-hidden="true"
+            />
         </button>
     );
 });
 
+NavigationButton.displayName =
+    "NavigationButton";
+
+
 // =========================================================
-// MAIN COMPONENT
+// MOBILE PAGE INDICATOR
+// =========================================================
+
+const MobilePageIndicator = memo(({
+    page,
+
+    totalPages,
+}) => (
+    <div
+        aria-hidden="true"
+
+        className="
+            flex min-w-0 flex-1
+
+            items-center justify-center
+
+            gap-1.5
+
+            px-2
+
+            text-xs font-medium
+
+            tabular-nums
+
+            text-slate-500
+
+            sm:hidden
+
+            dark:text-slate-400
+        "
+    >
+        <span>Sahifa</span>
+
+        <strong
+            className="
+                font-black
+
+                text-amber-600
+
+                dark:text-amber-400
+            "
+        >
+            {page}
+        </strong>
+
+        <span>/</span>
+
+        <span>{totalPages}</span>
+    </div>
+));
+
+MobilePageIndicator.displayName =
+    "MobilePageIndicator";
+
+
+// =========================================================
+// PAGE SUMMARY
+// =========================================================
+
+const PaginationSummary = memo(({
+    page,
+
+    totalPages,
+
+    count,
+}) => (
+    <p
+        aria-live="polite"
+
+        aria-atomic="true"
+
+        className="
+            flex min-w-0
+
+            flex-wrap items-center
+
+            justify-center
+
+            gap-x-1.5 gap-y-1
+
+            text-center
+
+            text-[11px] font-medium
+
+            tabular-nums
+
+            text-slate-600
+
+            dark:text-slate-300
+        "
+    >
+        <span>Sahifa</span>
+
+        <strong
+            className="
+                font-black
+
+                text-amber-600
+
+                dark:text-amber-400
+            "
+        >
+            {page}
+        </strong>
+
+        <span>
+            / {totalPages}
+        </span>
+
+        <span
+            aria-hidden="true"
+
+            className="
+                mx-0.5
+
+                text-slate-400
+
+                dark:text-slate-500
+            "
+        >
+            ·
+        </span>
+
+        <span>Jami</span>
+
+        <strong
+            className="
+                font-bold
+
+                text-slate-800
+
+                dark:text-slate-100
+            "
+        >
+            {count.toLocaleString("uz-UZ")}
+        </strong>
+
+        <span>ta feedback</span>
+    </p>
+));
+
+PaginationSummary.displayName =
+    "PaginationSummary";
+
+
+// =========================================================
+// LOADING INDICATOR
+// =========================================================
+
+const PaginationLoading = memo(() => (
+    <span
+        role="status"
+
+        className="
+            inline-flex max-w-full
+
+            items-center justify-center
+
+            gap-1.5
+
+            text-[11px] font-medium
+
+            text-cyan-700
+
+            dark:text-cyan-300
+        "
+    >
+        <Loader2
+            size={13}
+
+            strokeWidth={2}
+
+            aria-hidden="true"
+
+            className="
+                shrink-0
+
+                animate-spin
+
+                motion-reduce:animate-none
+            "
+        />
+
+        <span>
+            Yuklanmoqda...
+        </span>
+    </span>
+));
+
+PaginationLoading.displayName =
+    "PaginationLoading";
+
+
+// =========================================================
+// FSOCIETY — COMPACT FEEDBACK PAGINATION
+//
+// Preserved props:
+// - page
+// - totalPages
+// - count
+// - hasPrevious
+// - hasNext
+// - isLoading
+// - onPageChange
+// - label
+//
+// Features:
+// - Amber active page
+// - Mobile navigation
+// - Desktop page numbers
+// - Ellipsis
+// - Loading state
+// - Safe page normalization
+// - Direction validation
+// - Light / Dark Mode
+//
+// Parent handles fetching and scrolling.
 // =========================================================
 
 const FeedbackPagination = ({
     page = 1,
+
     totalPages = 1,
+
     count = 0,
 
     hasPrevious,
+
     hasNext,
 
     isLoading = false,
+
     onPageChange,
 
     label = "Feedback sahifalari",
 }) => {
+
     // =====================================================
     // NORMALIZED VALUES
     // =====================================================
@@ -346,15 +638,24 @@ const FeedbackPagination = ({
             1
         );
 
+
     const safePage = Math.min(
-        normalizePositiveInteger(page, 1),
+        normalizePositiveInteger(
+            page,
+            1
+        ),
+
         safeTotalPages
     );
+
 
     const safeCount =
         normalizeCount(count);
 
-    const loading = Boolean(isLoading);
+
+    const loading =
+        Boolean(isLoading);
+
 
     // =====================================================
     // PAGINATION ITEMS
@@ -365,35 +666,90 @@ const FeedbackPagination = ({
             safePage,
             safeTotalPages
         ),
-        [safePage, safeTotalPages]
+
+        [
+            safePage,
+            safeTotalPages,
+        ]
     );
 
-    // =====================================================
-    // PREVIOUS / NEXT
-    // =====================================================
 
-    const canGoPrevious =
-        safePage > 1 &&
-        (
-            typeof hasPrevious === "boolean"
-                ? hasPrevious
-                : true
-        );
-
-    const canGoNext =
-        safePage < safeTotalPages &&
-        (
-            typeof hasNext === "boolean"
-                ? hasNext
-                : true
-        );
+    // =====================================================
+    // NAVIGATION PERMISSIONS
+    // =====================================================
 
     const canNavigate =
+
         !loading &&
+
         typeof onPageChange === "function";
 
+
+    const canGoPrevious =
+
+        safePage > 1 &&
+
+        (
+            typeof hasPrevious === "boolean"
+
+                ? hasPrevious
+
+                : true
+        );
+
+
+    const canGoNext =
+
+        safePage < safeTotalPages &&
+
+        (
+            typeof hasNext === "boolean"
+
+                ? hasNext
+
+                : true
+        );
+
+
     // =====================================================
-    // CHANGE PAGE
+    // PAGE VALIDATION
+    // =====================================================
+
+    const isPageAllowed = (targetPage) => {
+        if (
+            !Number.isSafeInteger(targetPage) ||
+
+            targetPage < 1 ||
+
+            targetPage > safeTotalPages ||
+
+            targetPage === safePage
+        ) {
+            return false;
+        }
+
+        if (
+            targetPage < safePage &&
+
+            !canGoPrevious
+        ) {
+            return false;
+        }
+
+        if (
+            targetPage > safePage &&
+
+            !canGoNext
+        ) {
+            return false;
+        }
+
+        return true;
+    };
+
+
+    // =====================================================
+    // PAGE CHANGE
     // =====================================================
 
     const handlePageChange = (nextPage) => {
@@ -401,464 +757,247 @@ const FeedbackPagination = ({
             return;
         }
 
-        const normalizedPage =
-            normalizePositiveInteger(
-                nextPage,
-                safePage
-            );
+        const targetPage = Number(nextPage);
 
-        if (
-            normalizedPage === safePage ||
-            normalizedPage > safeTotalPages
-        ) {
+        if (!isPageAllowed(targetPage)) {
             return;
         }
 
-        if (
-            normalizedPage < safePage &&
-            !canGoPrevious
-        ) {
-            return;
-        }
-
-        if (
-            normalizedPage > safePage &&
-            !canGoNext
-        ) {
-            return;
-        }
-
-        onPageChange(normalizedPage);
+        onPageChange(targetPage);
     };
 
+
     // =====================================================
-    // HIDE SINGLE PAGE
+    // SINGLE PAGE
     // =====================================================
 
     if (safeTotalPages <= 1) {
         return null;
     }
 
+
     // =====================================================
-    // JSX
+    // RENDER
     // =====================================================
 
     return (
-        <nav
-            aria-label={label}
-            aria-busy={loading}
+        <div
             className="
-                relative
-                mt-6
+                mt-1
 
-                w-full
-                min-w-0
+                flex w-full min-w-0
 
-                overflow-hidden
+                flex-col items-center
 
-                rounded-2xl
-                border
-                border-slate-200/90
-
-                bg-white/[0.97]
-
-                p-3
-
-                shadow-[0_8px_28px_rgba(15,23,42,0.06)]
-
-                backdrop-blur-xl
-
-                sm:p-4
-
-                dark:border-white/[0.10]
-                dark:bg-[#08182a]/[0.97]
-                dark:shadow-[0_8px_28px_rgba(0,0,0,0.20)]
+                gap-2.5
             "
         >
-            <div
+
+            {/* ============================================ */}
+            {/* PAGINATION NAVIGATION                        */}
+            {/* ============================================ */}
+
+            <nav
+                aria-label={label}
+
+                aria-busy={loading}
+
                 className="
-                    flex
-                    min-w-0
+                    relative isolate
 
-                    flex-col
-                    gap-4
+                    inline-flex w-full min-w-0
 
-                    lg:flex-row
-                    lg:items-center
-                    lg:justify-between
+                    max-w-full
+
+                    items-center justify-between
+
+                    gap-1.5
+
+                    rounded-xl
+
+                    border border-slate-200/90
+
+                    bg-white/95
+
+                    p-1.5
+
+                    shadow-[0_4px_20px_rgba(15,23,42,0.04)]
+
+                    backdrop-blur-xl
+
+                    sm:w-auto
+
+                    sm:justify-center
+
+                    dark:border-white/[0.09]
+
+                    dark:bg-[#0e1625]/95
                 "
             >
-                {/* ==================================
-                    PAGE INFO
-                ================================== */}
+
+                {/* ======================================== */}
+                {/* PREVIOUS PAGE                            */}
+                {/* ======================================== */}
+
+                <NavigationButton
+
+                    direction="previous"
+
+                    disabled={
+                        !canNavigate ||
+                        !canGoPrevious
+                    }
+
+                    onClick={() => {
+                        handlePageChange(
+                            safePage - 1
+                        );
+                    }}
+                />
+
+
+                {/* ======================================== */}
+                {/* MOBILE INDICATOR                         */}
+                {/* ======================================== */}
+
+                <MobilePageIndicator
+
+                    page={safePage}
+
+                    totalPages={safeTotalPages}
+                />
+
+
+                {/* ======================================== */}
+                {/* DESKTOP PAGE NUMBERS                     */}
+                {/* ======================================== */}
 
                 <div
                     className="
-                        flex
-                        min-w-0
+                        hidden min-w-0
 
-                        items-center
-                        justify-between
-                        gap-3
+                        flex-wrap
 
-                        lg:flex-col
-                        lg:items-start
-                        lg:gap-2
-                    "
-                >
-                    <div>
-                        <p
-                            className="
-                                font-display
-                                text-[10px]
-                                font-bold
-                                uppercase
-                                tracking-[0.10em]
+                        items-center justify-center
 
-                                text-slate-500
-
-                                dark:text-gray-400
-                            "
-                        >
-                            Sahifa
-                        </p>
-
-                        <p
-                            aria-live="polite"
-                            className="
-                                mt-1
-                                text-[12px]
-                                font-medium
-                                tabular-nums
-
-                                text-slate-600
-
-                                dark:text-gray-300
-                            "
-                        >
-                            <strong
-                                className="
-                                    font-display
-                                    font-black
-
-                                    text-slate-900
-
-                                    dark:text-white
-                                "
-                            >
-                                {safePage}
-                            </strong>
-
-                            <span
-                                className="
-                                    mx-1.5
-                                    text-slate-400
-
-                                    dark:text-gray-500
-                                "
-                            >
-                                /
-                            </span>
-
-                            {safeTotalPages}
-                        </p>
-                    </div>
-
-                    <div
-                        className="
-                            inline-flex
-                            shrink-0
-                            items-center
-
-                            rounded-xl
-                            border
-                            border-slate-200
-
-                            bg-slate-50
-
-                            px-3
-                            py-2
-
-                            dark:border-white/[0.10]
-                            dark:bg-[#14243a]
-                        "
-                    >
-                        <span
-                            className="
-                                font-display
-                                text-[10px]
-                                font-bold
-
-                                text-slate-600
-
-                                dark:text-gray-300
-                            "
-                        >
-                            Jami{" "}
-                            <span
-                                className="
-                                    tabular-nums
-                                    text-slate-900
-
-                                    dark:text-white
-                                "
-                            >
-                                {safeCount.toLocaleString(
-                                    "uz-UZ"
-                                )}
-                            </span>
-                        </span>
-                    </div>
-                </div>
-
-                {/* ==================================
-                    MOBILE CONTROLS
-                ================================== */}
-
-                <div
-                    className="
-                        flex
-                        w-full
-                        min-w-0
-
-                        items-center
-                        justify-between
-                        gap-2
-
-                        sm:hidden
-                    "
-                >
-                    <NavigationButton
-                        direction="previous"
-                        disabled={
-                            !canNavigate ||
-                            !canGoPrevious
-                        }
-                        onClick={() =>
-                            handlePageChange(
-                                safePage - 1
-                            )
-                        }
-                    />
-
-                    <div
-                        className="
-                            inline-flex
-                            min-w-0
-                            flex-1
-
-                            items-center
-                            justify-center
-                            gap-2
-
-                            rounded-xl
-                            border
-                            border-indigo-400/30
-
-                            bg-indigo-50
-
-                            px-3
-                            py-2
-
-                            font-display
-                            text-[12px]
-                            font-bold
-                            tabular-nums
-
-                            text-indigo-700
-
-                            dark:border-indigo-400/25
-                            dark:bg-[#172943]
-                            dark:text-indigo-200
-                        "
-                    >
-                        {loading && (
-                            <Loader2
-                                size={15}
-                                aria-hidden="true"
-                                className="
-                                    shrink-0
-                                    animate-spin
-                                    motion-reduce:animate-none
-                                "
-                            />
-                        )}
-
-                        <span>
-                            {safePage} / {safeTotalPages}
-                        </span>
-                    </div>
-
-                    <NavigationButton
-                        direction="next"
-                        disabled={
-                            !canNavigate ||
-                            !canGoNext
-                        }
-                        onClick={() =>
-                            handlePageChange(
-                                safePage + 1
-                            )
-                        }
-                    />
-                </div>
-
-                {/* ==================================
-                    TABLET / DESKTOP CONTROLS
-                ================================== */}
-
-                <div
-                    className="
-                        hidden
-                        w-full
-                        min-w-0
-
-                        items-center
-                        gap-2
+                        gap-1
 
                         sm:flex
-                        lg:w-auto
                     "
                 >
-                    <NavigationButton
-                        direction="previous"
-                        disabled={
-                            !canNavigate ||
-                            !canGoPrevious
-                        }
-                        onClick={() =>
-                            handlePageChange(
-                                safePage - 1
-                            )
-                        }
-                    />
 
-                    <div
-                        className="
-                            flex
-                            min-w-0
-                            flex-1
+                    {paginationItems.map((item) => {
 
-                            items-center
-                            justify-start
-                            gap-1.5
+                        if (
+                            item === ELLIPSIS_LEFT ||
 
-                            overflow-x-auto
-                            overscroll-x-contain
-
-                            py-1
-
-                            lg:flex-none
-                        "
-                    >
-                        {paginationItems.map((item) => {
-                            if (
-                                typeof item === "string"
-                            ) {
-                                return (
-                                    <PaginationEllipsis
-                                        key={item}
-                                    />
-                                );
-                            }
-
+                            item === ELLIPSIS_RIGHT
+                        ) {
                             return (
-                                <PageButton
+                                <PaginationEllipsis
                                     key={item}
-                                    page={item}
-                                    active={
-                                        item === safePage
-                                    }
-                                    disabled={
-                                        !canNavigate
-                                    }
-                                    onClick={
-                                        handlePageChange
-                                    }
                                 />
                             );
-                        })}
-                    </div>
+                        }
 
-                    <NavigationButton
-                        direction="next"
-                        disabled={
-                            !canNavigate ||
-                            !canGoNext
-                        }
-                        onClick={() =>
-                            handlePageChange(
-                                safePage + 1
-                            )
-                        }
-                    />
+                        return (
+                            <PageButton
+
+                                key={item}
+
+                                page={item}
+
+                                active={
+                                    item === safePage
+                                }
+
+                                disabled={
+                                    !canNavigate ||
+
+                                    !isPageAllowed(item)
+                                }
+
+                                onClick={
+                                    handlePageChange
+                                }
+                            />
+                        );
+                    })}
+
                 </div>
-            </div>
 
-            {/* ==================================
-                LOADING PROGRESS
-            ================================== */}
+
+                {/* ======================================== */}
+                {/* NEXT PAGE                                */}
+                {/* ======================================== */}
+
+                <NavigationButton
+
+                    direction="next"
+
+                    disabled={
+                        !canNavigate ||
+                        !canGoNext
+                    }
+
+                    onClick={() => {
+                        handlePageChange(
+                            safePage + 1
+                        );
+                    }}
+                />
+
+            </nav>
+
+
+            {/* ============================================ */}
+            {/* PAGE SUMMARY                                 */}
+            {/* ============================================ */}
 
             <div
-                aria-hidden="true"
                 className="
-                    mt-3
-                    h-1
+                    flex max-w-full min-w-0
 
-                    overflow-hidden
-                    rounded-full
+                    flex-wrap items-center
 
-                    bg-slate-100
+                    justify-center gap-2
 
-                    dark:bg-white/[0.08]
+                    rounded-lg
+
+                    border border-slate-200/80
+
+                    bg-white/95
+
+                    px-3 py-1.5
+
+                    dark:border-white/[0.07]
+
+                    dark:bg-[#0e1625]/95
                 "
             >
-                <div
-                    className={`
-                        h-full
 
-                        bg-gradient-to-r
-                        from-indigo-500
-                        via-cyan-400
-                        to-indigo-500
+                <PaginationSummary
 
-                        transition-all
-                        duration-200
+                    page={safePage}
 
-                        motion-reduce:animate-none
+                    totalPages={safeTotalPages}
 
-                        ${
-                            loading
-                                ? `
-                                    w-full
-                                    animate-pulse
-                                    opacity-80
-                                `
-                                : `
-                                    w-0
-                                    opacity-0
-                                `
-                        }
-                    `}
+                    count={safeCount}
                 />
+
+                {loading && (
+                    <PaginationLoading />
+                )}
+
             </div>
 
-            {loading && (
-                <span
-                    role="status"
-                    className="sr-only"
-                >
-                    Feedback sahifasi yuklanmoqda.
-                </span>
-            )}
-        </nav>
+        </div>
     );
 };
+
 
 // =========================================================
 // EXPORT
 // =========================================================
 
-export default React.memo(
-    FeedbackPagination
-);
+export default memo(FeedbackPagination);
