@@ -1,3 +1,4 @@
+// src/components/profile/hero/ProfileHeroStats.jsx
 
 import React, { memo } from "react";
 
@@ -6,6 +7,7 @@ import {
     CheckCircle2,
     FolderKanban,
     Star,
+    ClipboardCheck,
 } from "lucide-react";
 
 import FCoinIcon from "../../../assests/coin/fcoin.png";
@@ -53,6 +55,16 @@ const STAT_TONES = Object.freeze({
         dark:border-purple-400/20
         dark:bg-purple-500/10
         dark:text-purple-300
+    `,
+
+    emerald: `
+        border-emerald-200
+        bg-emerald-50
+        text-emerald-700
+
+        dark:border-emerald-400/20
+        dark:bg-emerald-500/10
+        dark:text-emerald-300
     `,
 });
 
@@ -303,13 +315,14 @@ const StatCard = memo(function StatCard({
 // =========================================================
 // PROFILE HERO STATS
 //
-// Original five statistics:
+// Six profile statistics:
 //
 // 1. Rating
 // 2. FCoin
 // 3. Problems
 // 4. Solutions
 // 5. Projects
+// 6. Completed Assignments
 //
 // All values come from the existing profile view model.
 //
@@ -319,6 +332,16 @@ const StatCard = memo(function StatCard({
 // - problemCount
 // - solutionCount
 // - projectsCount
+//
+// New field:
+// - completedAssignmentsCount
+//
+// Responsive layout:
+//
+// Mobile:  2 columns / 3 rows
+// Tablet:  3 columns / 2 rows
+// Desktop: 6 columns / 1 row
+//
 // =========================================================
 
 const ProfileHeroStats = ({
@@ -341,7 +364,9 @@ const ProfileHeroStats = ({
 
                 dark:border-white/[0.07]
 
-                md:grid-cols-5
+                sm:grid-cols-3
+
+                xl:grid-cols-6
             "
         >
             {/* =====================================
@@ -397,6 +422,26 @@ const ProfileHeroStats = ({
                 label="Loyihalar"
                 value={user.projectsCount}
                 tone="purple"
+            />
+
+            {/* =====================================
+                COMPLETED ASSIGNMENTS
+
+                Counts assignments accepted
+                by the responsible mentor.
+
+                The value is calculated and
+                maintained by the backend.
+
+                Repeated submission attempts
+                do not increase this counter.
+            ====================================== */}
+
+            <StatCard
+                Icon={ClipboardCheck}
+                label="Topshiriqlar"
+                value={user.completedAssignmentsCount}
+                tone="emerald"
             />
         </div>
     );

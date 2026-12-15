@@ -1,4 +1,3 @@
-
 // src/components/profile/ProfileSkeleton.jsx
 
 import React from "react";
@@ -38,7 +37,7 @@ const SkeletonBlock = ({
 // 2. Cover
 // 3. Avatar and user metadata
 // 4. Five info pills
-// 5. Five profile statistics
+// 5. Six profile statistics
 // 6. Sidebar profile information
 // 7. Skills
 // 8. Badges
@@ -46,6 +45,21 @@ const SkeletonBlock = ({
 // 10. Three content cards
 //
 // All original skeleton sections are preserved.
+//
+// Statistics:
+//
+// - Rating
+// - FCoin
+// - Problems
+// - Solutions
+// - Projects
+// - Completed Assignments
+//
+// Responsive statistics layout:
+//
+// Mobile: 2 columns
+// Tablet: 3 columns
+// Desktop: 6 columns
 // =========================================================
 
 const ProfileSkeleton = () => {
@@ -184,6 +198,7 @@ const ProfileSkeleton = () => {
                                     className="
                                         h-7
                                         w-44
+                                        max-w-full
 
                                         sm:h-9
                                         sm:w-64
@@ -194,6 +209,7 @@ const ProfileSkeleton = () => {
                                     className="
                                         h-4
                                         w-36
+                                        max-w-full
 
                                         sm:w-52
                                     "
@@ -251,6 +267,7 @@ const ProfileSkeleton = () => {
                                         className="
                                             flex
                                             min-h-[78px]
+                                            min-w-0
 
                                             items-center
                                             gap-4
@@ -277,6 +294,7 @@ const ProfileSkeleton = () => {
 
                                         <div
                                             className="
+                                                min-w-0
                                                 flex-1
                                                 space-y-2
                                             "
@@ -285,6 +303,7 @@ const ProfileSkeleton = () => {
                                                 className="
                                                     h-2.5
                                                     w-16
+                                                    max-w-full
                                                 "
                                             />
 
@@ -292,6 +311,7 @@ const ProfileSkeleton = () => {
                                                 className="
                                                     h-4
                                                     w-24
+                                                    max-w-full
                                                 "
                                             />
                                         </div>
@@ -304,30 +324,45 @@ const ProfileSkeleton = () => {
                     {/* =====================================
                         PROFILE STATS
 
-                        Original count: 5
+                        Updated count: 6
+
+                        - Rating
+                        - FCoin
+                        - Problems
+                        - Solutions
+                        - Projects
+                        - Completed Assignments
+
+                        Matches ProfileHeroStats.jsx.
                     ====================================== */}
 
                     <div
                         className="
                             grid
                             grid-cols-2
+                            min-w-0
+
+                            overflow-hidden
 
                             border-t
                             border-slate-200
 
-                            dark:border-white/[0.05]
+                            dark:border-white/[0.07]
 
-                            md:grid-cols-5
+                            sm:grid-cols-3
+
+                            xl:grid-cols-6
                         "
                     >
                         {Array.from({
-                            length: 5,
+                            length: 6,
                         }).map(
                             (_, index) => (
                                 <div
                                     key={index}
                                     className="
                                         flex
+                                        min-w-0
                                         min-h-[115px]
 
                                         flex-col
@@ -335,36 +370,52 @@ const ProfileSkeleton = () => {
                                         justify-center
                                         gap-2
 
+                                        overflow-hidden
+
                                         border-b
                                         border-r
 
                                         border-slate-200
 
-                                        dark:border-white/[0.05]
+                                        bg-slate-50/65
 
-                                        p-4
+                                        dark:border-white/[0.07]
+                                        dark:bg-white/[0.015]
 
-                                        md:border-b-0
+                                        p-3
+                                        sm:p-4
                                     "
                                 >
+                                    {/* STATISTIC ICON */}
+
                                     <SkeletonBlock
                                         className="
-                                            h-9
-                                            w-9
+                                            h-10
+                                            w-10
+
+                                            shrink-0
+
+                                            rounded-xl
                                         "
                                     />
+
+                                    {/* STATISTIC LABEL */}
 
                                     <SkeletonBlock
                                         className="
                                             h-3
                                             w-16
+                                            max-w-full
                                         "
                                     />
+
+                                    {/* STATISTIC VALUE */}
 
                                     <SkeletonBlock
                                         className="
                                             h-6
                                             w-10
+                                            max-w-full
                                         "
                                     />
                                 </div>

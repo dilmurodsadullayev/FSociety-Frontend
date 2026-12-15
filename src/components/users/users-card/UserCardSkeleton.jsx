@@ -1,4 +1,3 @@
-
 // src/components/users/users-card/UserCardSkeleton.jsx
 
 import React, { memo } from "react";
@@ -168,6 +167,14 @@ const IdentitySkeleton = () => (
 
 // =========================================================
 // INDIVIDUAL STAT SKELETON
+//
+// Matches UserCardStats.jsx StatItem.
+//
+// - Compact icon
+// - Numeric value
+// - Statistic label
+// - Dark / Light Mode
+// - Five-column layout compatibility
 // =========================================================
 
 const StatSkeleton = () => (
@@ -177,13 +184,16 @@ const StatSkeleton = () => (
             flex min-w-0 flex-col
             items-center justify-center
 
+            overflow-hidden
+
             rounded-lg
 
             border border-slate-200/80
 
             bg-slate-50/70
 
-            px-1 py-2
+            px-0.5 py-2
+            sm:px-1
 
             dark:border-white/[0.06]
             dark:bg-white/[0.025]
@@ -198,6 +208,8 @@ const StatSkeleton = () => (
 
                 h-4 w-4
 
+                shrink-0
+
                 rounded
             "
         />
@@ -208,6 +220,7 @@ const StatSkeleton = () => (
         <Block
             className="
                 h-3.5 w-6
+                max-w-full
 
                 rounded
 
@@ -234,6 +247,17 @@ const StatSkeleton = () => (
 
 // =========================================================
 // STATISTICS GRID SKELETON
+//
+// Five statistics:
+//
+// 1. Rating
+// 2. FCoin
+// 3. Problems
+// 4. Projects
+// 5. Completed Assignments
+//
+// Matches the actual UserCardStats component.
+//
 // =========================================================
 
 const StatsSkeleton = () => (
@@ -254,14 +278,14 @@ const StatsSkeleton = () => (
         <div
             className="
                 grid min-w-0
-                grid-cols-4
+                grid-cols-5
 
                 gap-1
                 sm:gap-1.5
             "
         >
             {Array.from(
-                { length: 4 },
+                { length: 5 },
                 (_, index) => (
 
                     <StatSkeleton
@@ -347,8 +371,20 @@ const SkillsSkeleton = () => (
 // - Position and profile link
 // - Framed avatar space
 // - User identity
-// - Four statistics
+// - Five statistics
+// - Completed assignments statistic
 // - Compact skills
+//
+// Features:
+//
+// - Responsive compact layout
+// - Dark / Light Mode
+// - Accessible loading state
+// - Reduced motion support
+// - Consistent spacing
+// - Five-column statistics grid
+//
+// All original skeleton sections are preserved.
 //
 // =========================================================
 

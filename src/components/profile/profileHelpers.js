@@ -523,6 +523,11 @@ export const buildProfileViewModel = ({
             ??
             0,
 
+        completedAssignmentsCount:
+            profile?.completed_assignments_count
+            ??
+            0,
+
         location:
             profile?.address
             ||

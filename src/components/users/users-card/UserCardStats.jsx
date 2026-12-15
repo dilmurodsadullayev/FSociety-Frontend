@@ -1,4 +1,3 @@
-
 // src/components/users/users-card/UserCardStats.jsx
 
 import React, { memo } from "react";
@@ -8,6 +7,7 @@ import {
     Star,
     Code2,
     Layers,
+    ClipboardCheck,
 } from "lucide-react";
 
 import {
@@ -29,10 +29,11 @@ import formatCompactNumber
 // - FCoin balance
 // - Problems count
 // - Projects count
+// - Completed assignments count
 //
 // Features:
 //
-// - Four-column compact layout
+// - Five-column compact layout
 // - Compact numeric formatting
 // - Full values in tooltips
 // - Accessible numeric values
@@ -47,9 +48,7 @@ import formatCompactNumber
 // =========================================================
 
 const STAT_STYLES = {
-
     rating: {
-
         icon: `
             text-amber-500
             dark:text-amber-400
@@ -65,7 +64,6 @@ const STAT_STYLES = {
     },
 
     coins: {
-
         icon: `
             text-orange-500
             dark:text-orange-400
@@ -81,7 +79,6 @@ const STAT_STYLES = {
     },
 
     problems: {
-
         icon: `
             text-indigo-600
             dark:text-indigo-400
@@ -97,7 +94,6 @@ const STAT_STYLES = {
     },
 
     projects: {
-
         icon: `
             text-cyan-600
             dark:text-cyan-400
@@ -109,6 +105,21 @@ const STAT_STYLES = {
 
             dark:border-cyan-400/10
             dark:bg-cyan-400/[0.045]
+        `,
+    },
+
+    assignments: {
+        icon: `
+            text-emerald-600
+            dark:text-emerald-400
+        `,
+
+        background: `
+            border-emerald-200/70
+            bg-emerald-50/60
+
+            dark:border-emerald-400/10
+            dark:bg-emerald-400/[0.045]
         `,
     },
 };
@@ -127,7 +138,6 @@ const STAT_STYLES = {
 // =========================================================
 
 const normalizeCount = (value) => {
-
     if (
         value === null ||
 
@@ -135,17 +145,14 @@ const normalizeCount = (value) => {
 
         (
             typeof value !== "number" &&
-
             typeof value !== "string"
         ) ||
 
         (
             typeof value === "string" &&
-
             !value.trim()
         )
     ) {
-
         return null;
     }
 
@@ -153,10 +160,8 @@ const normalizeCount = (value) => {
 
     if (
         !Number.isSafeInteger(number) ||
-
         number < 0
     ) {
-
         return null;
     }
 
@@ -169,21 +174,15 @@ const normalizeCount = (value) => {
 // =========================================================
 
 const formatCount = (value) => {
-
     return value === null
-
         ? "—"
-
         : formatCompactNumber(value);
 };
 
 
 const formatFullCount = (value) => {
-
     return value === null
-
         ? "Ma’lumot mavjud emas"
-
         : value.toLocaleString("uz-UZ");
 };
 
@@ -193,26 +192,17 @@ const formatFullCount = (value) => {
 // =========================================================
 
 const StatItem = memo(({
-
     Icon,
-
     label,
-
     value,
-
     fullValue,
-
     variant,
-
     filled = false,
-
 }) => {
-
     const styles = STAT_STYLES[variant];
 
     return (
         <div
-
             title={`${label}: ${fullValue}`}
 
             className={`
@@ -222,7 +212,8 @@ const StatItem = memo(({
 
                 rounded-lg border
 
-                px-1 py-2
+                px-0.5 py-2
+                sm:px-1
 
                 text-center
 
@@ -234,14 +225,10 @@ const StatItem = memo(({
                 ${styles.background}
             `}
         >
-
-            {/* ============================================ */}
-            {/* STAT ICON                                    */}
-            {/* ============================================ */}
+            {/* STAT ICON */}
 
             <Icon
                 size={16}
-
                 strokeWidth={1.9}
 
                 fill={
@@ -259,32 +246,27 @@ const StatItem = memo(({
                 `}
             />
 
-
-            {/* ============================================ */}
-            {/* STAT LABEL                                   */}
-            {/* ============================================ */}
+            {/* STAT LABEL */}
 
             <dt
                 className="
                     order-3 mt-1
                     w-full truncate
 
-                    text-[10px]
+                    text-[9px]
+                    sm:text-[10px]
+
                     font-medium
                     leading-tight
 
                     text-slate-500
-
                     dark:text-slate-400
                 "
             >
                 {label}
             </dt>
 
-
-            {/* ============================================ */}
-            {/* STAT VALUE                                   */}
-            {/* ============================================ */}
+            {/* STAT VALUE */}
 
             <dd
                 className="
@@ -296,9 +278,7 @@ const StatItem = memo(({
                     tabular-nums
 
                     text-slate-900
-
                     sm:text-base
-
                     dark:text-white
                 "
             >
@@ -322,13 +302,11 @@ StatItem.displayName = "StatItem";
 // =========================================================
 
 const UserCardStats = ({ user }) => {
-
     // =====================================================
     // RATING
     // =====================================================
 
     const rating = getUserRating(user);
-
 
     // =====================================================
     // FCOIN
@@ -339,9 +317,7 @@ const UserCardStats = ({ user }) => {
     );
 
     const safeCoins = Number.isFinite(rawCoins)
-
         ? Math.max(0, rawCoins)
-
         : 0;
 
     const compactCoins = formatCompactNumber(
@@ -350,33 +326,35 @@ const UserCardStats = ({ user }) => {
 
     const fullCoins = getUserCoins(user);
 
-
     // =====================================================
     // PROBLEMS COUNT
     // =====================================================
 
     const problemsCount = normalizeCount(
-
         user?.problems_count
     );
-
 
     // =====================================================
     // PROJECTS COUNT
     // =====================================================
 
     const projectsCount = normalizeCount(
-
         user?.projects_count
     );
 
+    // =====================================================
+    // COMPLETED ASSIGNMENTS COUNT
+    // =====================================================
+
+    const completedAssignmentsCount = normalizeCount(
+        user?.completed_assignments_count
+    );
 
     // =====================================================
     // STATISTIC CONFIGURATION
     // =====================================================
 
     const statistics = [
-
         {
             key: "rating",
 
@@ -442,8 +420,25 @@ const UserCardStats = ({ user }) => {
 
             variant: "projects",
         },
-    ];
 
+        {
+            key: "assignments",
+
+            Icon: ClipboardCheck,
+
+            label: "Topshiriq",
+
+            value: formatCount(
+                completedAssignmentsCount
+            ),
+
+            fullValue: formatFullCount(
+                completedAssignmentsCount
+            ),
+
+            variant: "assignments",
+        },
+    ];
 
     // =====================================================
     // RENDER
@@ -455,32 +450,29 @@ const UserCardStats = ({ user }) => {
 
             className="
                 grid min-w-0
-                grid-cols-4
+                grid-cols-5
 
                 gap-1
                 sm:gap-1.5
             "
         >
-            {statistics.map(
-                (stat) => (
-                    <StatItem
+            {statistics.map((stat) => (
+                <StatItem
+                    key={stat.key}
 
-                        key={stat.key}
+                    Icon={stat.Icon}
 
-                        Icon={stat.Icon}
+                    label={stat.label}
 
-                        label={stat.label}
+                    value={stat.value}
 
-                        value={stat.value}
+                    fullValue={stat.fullValue}
 
-                        fullValue={stat.fullValue}
+                    variant={stat.variant}
 
-                        variant={stat.variant}
-
-                        filled={stat.filled}
-                    />
-                )
-            )}
+                    filled={stat.filled}
+                />
+            ))}
         </dl>
     );
 };

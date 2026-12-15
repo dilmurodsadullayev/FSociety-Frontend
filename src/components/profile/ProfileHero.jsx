@@ -185,6 +185,10 @@ const ProfileHero = ({
                 - Problems
                 - Solutions
                 - Projects
+                - Completed Assignments
+
+                All statistics are provided by
+                the existing profile view model.
             ====================================== */}
 
             <ProfileHeroStats
