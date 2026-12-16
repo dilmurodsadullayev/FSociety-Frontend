@@ -1,3 +1,4 @@
+// src/components/projects/ProjectsToolbar.jsx
 
 import React from "react";
 
@@ -17,6 +18,8 @@ import {
 // - Pagination result range
 // - Active search indicator
 // - Loading indicator
+// - Compact vertical spacing
+// - Improved background contrast
 //
 // Data and handlers remain in Projects.jsx.
 // =========================================================
@@ -62,6 +65,14 @@ const ProjectsToolbar = ({
 
     // =====================================================
     // JSX
+    //
+    // Compact spacing:
+    //
+    // Mobile: 12px top margin
+    // Desktop: 16px top margin
+    //
+    // Scroll margin remains unchanged to prevent
+    // pagination scrolling underneath the navbar.
     // =====================================================
 
     return (
@@ -74,13 +85,13 @@ const ProjectsToolbar = ({
 
                 scroll-mt-24
 
-                mt-6
+                mt-3
 
                 flex
                 flex-col
-                gap-3
+                gap-2
 
-                sm:mt-7
+                sm:mt-4
                 sm:flex-row
                 sm:items-center
                 sm:justify-between
@@ -99,7 +110,7 @@ const ProjectsToolbar = ({
                         flex
                         min-w-0
                         items-center
-                        gap-2.5
+                        gap-2
                     "
                 >
                     {/* ICON */}
@@ -120,8 +131,8 @@ const ProjectsToolbar = ({
 
                             text-cyan-700
 
-                            dark:border-cyan-400/15
-                            dark:bg-cyan-400/[0.055]
+                            dark:border-cyan-400/20
+                            dark:bg-[#0d1117]/85
                             dark:text-cyan-300
                         "
                     >
@@ -147,6 +158,8 @@ const ProjectsToolbar = ({
                             sm:text-base
 
                             dark:text-gray-100
+
+                            dark:drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)]
                         "
                     >
                         Project Registry
@@ -191,13 +204,13 @@ const ProjectsToolbar = ({
 
                 <div
                     className="
-                        mt-1.5
+                        mt-0.5
                         flex
                         flex-wrap
                         items-center
-                        gap-2
+                        gap-1.5
 
-                        pl-[42px]
+                        pl-10
                     "
                 >
                     <span
@@ -208,9 +221,11 @@ const ProjectsToolbar = ({
                             uppercase
                             tracking-[0.09em]
 
-                            text-slate-500
+                            text-slate-600
 
-                            dark:text-gray-500
+                            dark:text-gray-300
+
+                            dark:drop-shadow-[0_2px_3px_rgba(0,0,0,0.9)]
                         "
                     >
                         {resultLabel}
@@ -225,9 +240,9 @@ const ProjectsToolbar = ({
 
                                 rounded-full
 
-                                bg-slate-300
+                                bg-slate-400
 
-                                dark:bg-gray-700
+                                dark:bg-gray-400
                             "
                         />
                     )}
@@ -239,9 +254,11 @@ const ProjectsToolbar = ({
                                 text-[10px]
                                 font-medium
 
-                                text-slate-500
+                                text-slate-600
 
-                                dark:text-gray-600
+                                dark:text-gray-300
+
+                                dark:drop-shadow-[0_2px_3px_rgba(0,0,0,0.9)]
                             "
                         >
                             loyihalar
@@ -274,14 +291,14 @@ const ProjectsToolbar = ({
                         bg-white/85
 
                         px-3
-                        py-2.5
+                        py-1.5
 
                         shadow-[0_3px_12px_rgba(15,23,42,0.025)]
 
                         sm:self-auto
 
                         dark:border-white/[0.08]
-                        dark:bg-white/[0.035]
+                        dark:bg-[#0d1117]/85
                         dark:shadow-none
                     "
                     title={`Qidiruv: ${searchQuery}`}
@@ -312,7 +329,7 @@ const ProjectsToolbar = ({
 
                             text-slate-500
 
-                            dark:text-gray-500
+                            dark:text-gray-400
                         "
                     >
                         search://

@@ -1,3 +1,4 @@
+// src/components/Projects.jsx
 
 import React, {
     useCallback,
@@ -74,6 +75,8 @@ const EMPTY_PROJECTS = [];
 // - Stale response protection
 // - Loading / Error / Empty states
 // - Retry support
+// - Compact page spacing
+// - Compact project grid spacing
 //
 // Theme is controlled by ThemeContext.
 //
@@ -566,6 +569,14 @@ const Projects = () => {
 
     // =====================================================
     // JSX
+    //
+    // Compact top spacing:
+    //
+    // Mobile: 16px
+    // Small screens: 20px
+    // Medium / Desktop: 24px
+    //
+    // Navbar positioning remains managed globally.
     // =====================================================
 
     return (
@@ -586,12 +597,13 @@ const Projects = () => {
 
                 px-4
                 pb-16
-                pt-24
+                pt-4
 
                 sm:px-6
                 sm:pb-20
+                sm:pt-5
 
-                md:pt-28
+                md:pt-6
 
                 lg:px-8
 
@@ -719,6 +731,17 @@ const Projects = () => {
 
                 {/* ==================================
                     PROJECTS GRID
+
+                    Compact spacing between cards.
+
+                    Mobile / Tablet:
+                    - One column
+
+                    Desktop:
+                    - Two columns
+
+                    Actual cards and skeletons use
+                    the same grid configuration.
                 ================================== */}
 
                 {!hasError && (
@@ -727,7 +750,7 @@ const Projects = () => {
                         aria-busy={isLoading}
 
                         className="
-                            mt-5
+                            mt-3
 
                             grid
                             min-w-0
@@ -735,9 +758,9 @@ const Projects = () => {
 
                             items-stretch
 
-                            gap-4
+                            gap-3
 
-                            sm:gap-5
+                            sm:gap-4
 
                             xl:grid-cols-2
                         "

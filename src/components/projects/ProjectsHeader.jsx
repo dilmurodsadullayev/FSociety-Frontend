@@ -1,3 +1,4 @@
+// src/components/projects/ProjectsHeader.jsx
 
 import React from "react";
 
@@ -19,6 +20,8 @@ import {
 // - Ctrl / Cmd + K shortcut hint
 // - Clear search
 // - Accessible label and controls
+// - Compact header spacing
+// - Vertically centered content
 //
 // Search state remains in Projects.jsx.
 // =========================================================
@@ -40,7 +43,7 @@ const ProjectsHeader = ({
                 min-w-0
                 overflow-hidden
 
-                rounded-[22px]
+                rounded-[20px]
                 border
                 border-[#dce5f0]
 
@@ -48,7 +51,7 @@ const ProjectsHeader = ({
 
                 shadow-[0_12px_40px_rgba(30,41,59,0.055)]
 
-                sm:rounded-[26px]
+                sm:rounded-[22px]
 
                 dark:border-white/[0.07]
                 dark:bg-[#0d1117]
@@ -90,7 +93,7 @@ const ProjectsHeader = ({
                     z-10
 
                     flex
-                    min-h-11
+                    min-h-9
                     min-w-0
 
                     items-center
@@ -102,8 +105,8 @@ const ProjectsHeader = ({
 
                     bg-[#f5f8fd]/90
 
-                    px-4
-                    py-2
+                    px-3
+                    py-1.5
 
                     sm:px-5
 
@@ -284,6 +287,17 @@ const ProjectsHeader = ({
 
                 {/* ==================================
                     CONTENT GRID
+
+                    Compact responsive layout.
+
+                    Mobile:
+                    - Single column
+                    - Compact vertical spacing
+
+                    Desktop:
+                    - Two columns
+                    - Vertically centered content
+                    - Reduced header height
                 ================================== */}
 
                 <div
@@ -293,21 +307,25 @@ const ProjectsHeader = ({
 
                         grid
                         min-w-0
-                        items-end
+                        items-center
 
-                        gap-6
+                        gap-4
 
-                        p-4
+                        px-4
+                        py-4
 
-                        sm:gap-7
-                        sm:p-6
+                        sm:gap-5
+                        sm:px-5
+                        sm:py-4
 
-                        lg:grid-cols-[minmax(0,1fr)_minmax(300px,400px)]
-                        lg:gap-8
-                        lg:p-7
+                        lg:grid-cols-[minmax(0,1fr)_minmax(280px,380px)]
+                        lg:gap-5
+                        lg:px-6
+                        lg:py-4
 
-                        xl:grid-cols-[minmax(0,1fr)_430px]
-                        xl:p-8
+                        xl:grid-cols-[minmax(0,1fr)_400px]
+                        xl:px-6
+                        xl:py-4
                     "
                 >
                     {/* ==============================
@@ -320,12 +338,12 @@ const ProjectsHeader = ({
 
                         <div
                             className="
-                                mb-3
+                                mb-2
 
                                 inline-flex
                                 max-w-full
                                 items-center
-                                gap-2
+                                gap-1.5
 
                                 rounded-full
                                 border
@@ -333,8 +351,8 @@ const ProjectsHeader = ({
 
                                 bg-cyan-500/[0.07]
 
-                                px-3
-                                py-1.5
+                                px-2.5
+                                py-1
 
                                 font-mono
                                 text-[9px]
@@ -368,19 +386,19 @@ const ProjectsHeader = ({
                             className="
                                 max-w-2xl
 
-                                text-[29px]
+                                text-[26px]
                                 font-black
                                 leading-[1.16]
                                 tracking-[-0.045em]
 
                                 text-slate-900
 
-                                sm:text-[36px]
+                                sm:text-[32px]
                                 sm:leading-[1.12]
 
-                                lg:text-[40px]
+                                lg:text-[36px]
 
-                                xl:text-[46px]
+                                xl:text-[38px]
 
                                 dark:text-gray-100
                             "
@@ -412,17 +430,17 @@ const ProjectsHeader = ({
 
                         <p
                             className="
-                                mt-3
+                                mt-2
                                 max-w-xl
 
                                 text-[12px]
                                 font-medium
-                                leading-6
+                                leading-5
 
                                 text-slate-600
 
                                 sm:text-[13px]
-                                sm:leading-7
+                                sm:leading-6
 
                                 dark:text-gray-400
                             "
@@ -451,7 +469,7 @@ const ProjectsHeader = ({
                         <label
                             htmlFor="fsociety-project-search"
                             className="
-                                mb-2
+                                mb-1.5
                                 block
 
                                 font-mono
@@ -475,12 +493,12 @@ const ProjectsHeader = ({
                                 group/search
 
                                 flex
-                                h-12
+                                h-11
                                 w-full
                                 min-w-0
 
                                 items-center
-                                gap-2.5
+                                gap-2
 
                                 rounded-xl
                                 border
@@ -488,7 +506,7 @@ const ProjectsHeader = ({
 
                                 bg-[#f8faff]
 
-                                px-3.5
+                                px-3
 
                                 transition-colors
                                 duration-150
@@ -500,9 +518,9 @@ const ProjectsHeader = ({
                                 focus-within:ring-2
                                 focus-within:ring-indigo-500/10
 
-                                sm:h-[52px]
-                                sm:gap-3
-                                sm:px-4
+                                sm:h-11
+                                sm:gap-2.5
+                                sm:px-3.5
 
                                 dark:border-white/[0.09]
                                 dark:bg-[#090c11]
@@ -683,15 +701,15 @@ const ProjectsHeader = ({
 
                         <p
                             className="
-                                mt-2.5
+                                mt-1.5
 
                                 text-[10px]
                                 font-medium
-                                leading-5
+                                leading-4
 
                                 text-slate-500
 
-                                dark:text-gray-600
+                                dark:text-gray-500
                             "
                         >
                             Loyihalar, texnologiyalar va
