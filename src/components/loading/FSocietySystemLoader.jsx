@@ -6,26 +6,32 @@ import React, {
 } from "react";
 
 // =========================================================
-// FSOCIETY — GEOMETRIC TYPEWRITER LOADER
+// FSOCIETY — CINEMATIC SYSTEM LOADER
 // =========================================================
 //
 // Features:
 //
 // - Nine geometric logo pieces
 // - Logo assembly animation
-// - Typewriter wordmark animation
+// - Typewriter wordmark
 // - Blinking typing cursor
+// - Cinematic signal distortion
+// - RGB channel displacement
+// - Static horizontal glitch slices
+// - FSociety -> Fix Society reveal
+// - Single-run glitch animation
+// - Stable wordmark dimensions
 // - Minimal loading line
 // - Soft dotted background
-// - No rectangular panel
 // - No external logo images
 // - No JavaScript timers
 // - No artificial loading delays
 // - Dark / Light mode
-// - Responsive design
+// - Responsive layout
 // - Reduced motion support
 //
 // =========================================================
+
 
 // =========================================================
 // LOGO PIECES
@@ -200,6 +206,7 @@ const LOGO_PIECES = [
     },
 ];
 
+
 // =========================================================
 // COMPLETE LOGO GEOMETRY
 // =========================================================
@@ -274,6 +281,59 @@ const COMPLETE_LOGO = [
     },
 ];
 
+
+// =========================================================
+// BRAND CONFIGURATION
+// =========================================================
+
+const BRAND_TITLE = "FSociety";
+
+const BRAND_REVEAL = "Fix Society";
+
+
+// =========================================================
+// BRAND WORDMARK GRADIENT
+// =========================================================
+
+const WORDMARK_GRADIENT = `
+    inline-block
+
+    whitespace-nowrap
+
+    bg-gradient-to-r
+
+    from-cyan-600
+    via-blue-600
+    to-indigo-600
+
+    bg-clip-text
+
+    text-transparent
+
+    dark:from-cyan-400
+    dark:via-blue-400
+    dark:to-indigo-400
+`;
+
+
+// =========================================================
+// WORDMARK TYPOGRAPHY
+// =========================================================
+
+const WORDMARK_TYPOGRAPHY = `
+    select-none
+
+    font-mono
+
+    text-[24px]
+    font-black
+
+    leading-[1.3]
+
+    sm:text-[28px]
+`;
+
+
 // =========================================================
 // LOADER ANIMATION STYLES
 // =========================================================
@@ -313,11 +373,13 @@ const LOADER_STYLES = `
         );
     }
 
+
     /* ====================================================
        LOGO ASSEMBLY ANIMATION
     ==================================================== */
 
     @keyframes fsLoaderPieceAssembly {
+
         0% {
             opacity: 0;
 
@@ -357,14 +419,17 @@ const LOADER_STYLES = `
             cubic-bezier(0.16, 1, 0.3, 1)
             both;
 
-        animation-delay: var(--fs-piece-delay);
+        animation-delay:
+            var(--fs-piece-delay);
     }
+
 
     /* ====================================================
        REMOVE INDIVIDUAL PIECES AFTER ASSEMBLY
     ==================================================== */
 
     @keyframes fsLoaderHidePieces {
+
         from {
             opacity: 1;
         }
@@ -383,11 +448,13 @@ const LOADER_STYLES = `
             forwards;
     }
 
+
     /* ====================================================
        COMPLETE LOGO
     ==================================================== */
 
     @keyframes fsLoaderCompleteLogo {
+
         from {
             opacity: 0;
         }
@@ -408,35 +475,47 @@ const LOADER_STYLES = `
             forwards;
     }
 
+
     /* ====================================================
-       TYPEWRITER ANIMATION
+       DEFAULT TYPEWRITER ANIMATION
+
+       Used only for custom titles.
     ==================================================== */
 
     @keyframes fsLoaderTyping {
+
         0% {
             width: 0;
 
             animation-timing-function:
-                steps(var(--fs-letter-count), end);
+                steps(
+                    var(--fs-letter-count),
+                    end
+                );
         }
 
         32% {
             width: var(--fs-word-width);
 
-            animation-timing-function: linear;
+            animation-timing-function:
+                linear;
         }
 
         68% {
             width: var(--fs-word-width);
 
             animation-timing-function:
-                steps(var(--fs-letter-count), end);
+                steps(
+                    var(--fs-letter-count),
+                    end
+                );
         }
 
         90% {
             width: 0;
 
-            animation-timing-function: linear;
+            animation-timing-function:
+                linear;
         }
 
         100% {
@@ -461,26 +540,31 @@ const LOADER_STYLES = `
             infinite;
     }
 
+
     /* ====================================================
-       TYPING CURSOR
+       DEFAULT TYPING CURSOR
     ==================================================== */
 
     @keyframes fsLoaderCursorBlink {
+
         0%,
         49% {
-            border-right-color: var(--fs-cursor-color);
+            border-right-color:
+                var(--fs-cursor-color);
         }
 
         50%,
         100% {
-            border-right-color: transparent;
+            border-right-color:
+                transparent;
         }
     }
 
     .fs-loader-cursor {
         --fs-cursor-color: #0891b2;
 
-        border-right: 2px solid var(--fs-cursor-color);
+        border-right:
+            2px solid var(--fs-cursor-color);
 
         animation:
             fsLoaderTyping
@@ -499,21 +583,504 @@ const LOADER_STYLES = `
         --fs-cursor-color: #67e8f9;
     }
 
+
+    /* ====================================================
+       CINEMATIC BRAND CONFIGURATION
+
+       Timeline:
+
+       180ms  - Typing starts
+       940ms  - FSociety fully visible
+       1140ms - Signal distortion starts
+       1320ms - Fix Society reveal
+       1500ms - Glitch finishes
+
+       The final brand remains visible until unmount.
+    ==================================================== */
+
+    .fs-loader-brand-slot {
+
+        --fs-brand-letter-count: 8;
+
+        --fs-brand-word-width: 8ch;
+
+        --fs-brand-type-delay: 180ms;
+
+        --fs-brand-type-duration: 760ms;
+
+        --fs-brand-original-glitch: 1140ms;
+
+        --fs-brand-switch: 1320ms;
+
+        --fs-brand-glitch-duration: 180ms;
+
+        --fs-cursor-color: #0891b2;
+
+        --fs-glitch-red: #e11d48;
+
+        --fs-glitch-cyan: #0891b2;
+
+        position: relative;
+
+        display: inline-grid;
+
+        place-items: center;
+
+        white-space: nowrap;
+
+        font-variant-ligatures: none;
+
+        isolation: isolate;
+
+        padding-inline: 5px;
+    }
+
+    .dark .fs-loader-brand-slot {
+        --fs-cursor-color: #67e8f9;
+
+        --fs-glitch-red: #ff3048;
+
+        --fs-glitch-cyan: #67e8f9;
+    }
+
+
+    /* ====================================================
+       STABLE WORDMARK WIDTH
+
+       Reserve space for the longer brand name.
+
+       Neither typing nor glitch changes the size
+       of the parent layout.
+    ==================================================== */
+
+    .fs-loader-brand-placeholder {
+        visibility: hidden;
+
+        white-space: nowrap;
+
+        pointer-events: none;
+    }
+
+
+    /* ====================================================
+       BRAND LAYERS
+    ==================================================== */
+
+    .fs-loader-brand-original,
+    .fs-loader-brand-final {
+        position: absolute;
+
+        inset: 0;
+
+        display: grid;
+
+        place-items: center;
+
+        pointer-events: none;
+    }
+
+
+    /* ====================================================
+       ORIGINAL FSOCIETY LAYER
+    ==================================================== */
+
+    .fs-loader-brand-original {
+
+        --fs-glitch-delay:
+            var(--fs-brand-original-glitch);
+
+        opacity: 1;
+
+        animation:
+            fsLoaderBrandHide
+            1ms
+            step-end
+            var(--fs-brand-switch)
+            both;
+    }
+
+    @keyframes fsLoaderBrandHide {
+
+        from {
+            opacity: 1;
+        }
+
+        to {
+            opacity: 0;
+        }
+    }
+
+
+    /* ====================================================
+       FINAL FIX SOCIETY LAYER
+    ==================================================== */
+
+    .fs-loader-brand-final {
+
+        --fs-glitch-delay:
+            var(--fs-brand-switch);
+
+        opacity: 0;
+
+        animation:
+            fsLoaderBrandShow
+            1ms
+            step-end
+            var(--fs-brand-switch)
+            both;
+    }
+
+    @keyframes fsLoaderBrandShow {
+
+        from {
+            opacity: 0;
+        }
+
+        to {
+            opacity: 1;
+        }
+    }
+
+
+    /* ====================================================
+       BRAND FACE
+
+       Fixed geometry.
+
+       Only transform and opacity are animated
+       during the signal distortion phase.
+    ==================================================== */
+
+    .fs-loader-brand-face {
+        position: relative;
+
+        display: block;
+
+        white-space: nowrap;
+
+        animation:
+            fsLoaderBrandSignal
+            var(--fs-brand-glitch-duration)
+            steps(1, end)
+            var(--fs-glitch-delay)
+            both;
+    }
+
+    .fs-loader-brand-original
+    .fs-loader-brand-face {
+
+        width:
+            calc(
+                var(--fs-brand-word-width)
+                + 2px
+            );
+    }
+
+    .fs-loader-brand-final
+    .fs-loader-brand-face {
+        width: max-content;
+    }
+
+
+    /* ====================================================
+       SINGLE-RUN TYPEWRITER
+
+       No delete animation.
+       No repeating wordmark cycle.
+    ==================================================== */
+
+    .fs-loader-brand-typing {
+        display: block;
+
+        width: 0;
+
+        box-sizing: content-box;
+
+        overflow: hidden;
+
+        white-space: nowrap;
+
+        border-right:
+            2px solid var(--fs-cursor-color);
+
+        animation:
+            fsLoaderBrandTyping
+            var(--fs-brand-type-duration)
+            steps(
+                var(--fs-brand-letter-count),
+                end
+            )
+            var(--fs-brand-type-delay)
+            both,
+
+            fsLoaderCursorBlink
+            520ms
+            step-end
+            2
+            both;
+    }
+
+    @keyframes fsLoaderBrandTyping {
+
+        from {
+            width: 0;
+        }
+
+        to {
+            width:
+                var(--fs-brand-word-width);
+        }
+    }
+
+
+    /* ====================================================
+       CINEMATIC SIGNAL DISTORTION
+
+       Small horizontal displacement.
+
+       No skew.
+       No scaling.
+       No animated blur.
+       No animated filters.
+       No animated layout properties.
+    ==================================================== */
+
+    @keyframes fsLoaderBrandSignal {
+
+        0% {
+            transform:
+                translateX(0);
+        }
+
+        15% {
+            transform:
+                translateX(-2px);
+        }
+
+        35% {
+            transform:
+                translateX(2px);
+        }
+
+        50% {
+            transform:
+                translateX(0);
+        }
+
+        65% {
+            transform:
+                translateX(-1px);
+        }
+
+        85%,
+        100% {
+            transform:
+                translateX(0);
+        }
+    }
+
+
+    /* ====================================================
+       RGB CHANNEL SLICES
+
+       Static clip-path geometry.
+
+       The clip-path itself never animates.
+
+       Only opacity and translateX are changed.
+    ==================================================== */
+
+    .fs-loader-brand-face::before,
+    .fs-loader-brand-face::after {
+
+        content: attr(data-text);
+
+        position: absolute;
+
+        inset: 0;
+
+        white-space: nowrap;
+
+        pointer-events: none;
+
+        opacity: 0;
+
+        z-index: 2;
+    }
+
+
+    /* ====================================================
+       RED SIGNAL CHANNEL
+    ==================================================== */
+
+    .fs-loader-brand-face::before {
+
+        color:
+            var(--fs-glitch-red);
+
+        -webkit-clip-path:
+            inset(10% 0 62% 0);
+
+        clip-path:
+            inset(10% 0 62% 0);
+
+        animation:
+            fsLoaderGlitchRed
+            var(--fs-brand-glitch-duration)
+            steps(1, end)
+            var(--fs-glitch-delay)
+            both;
+    }
+
+
+    /* ====================================================
+       CYAN SIGNAL CHANNEL
+    ==================================================== */
+
+    .fs-loader-brand-face::after {
+
+        color:
+            var(--fs-glitch-cyan);
+
+        -webkit-clip-path:
+            inset(61% 0 8% 0);
+
+        clip-path:
+            inset(61% 0 8% 0);
+
+        animation:
+            fsLoaderGlitchCyan
+            var(--fs-brand-glitch-duration)
+            steps(1, end)
+            var(--fs-glitch-delay)
+            both;
+    }
+
+
+    /* ====================================================
+       RED CHANNEL DISPLACEMENT
+    ==================================================== */
+
+    @keyframes fsLoaderGlitchRed {
+
+        0% {
+            opacity: 0;
+
+            transform:
+                translateX(0);
+        }
+
+        15% {
+            opacity: 0.85;
+
+            transform:
+                translateX(-5px);
+        }
+
+        35% {
+            opacity: 0.7;
+
+            transform:
+                translateX(3px);
+        }
+
+        50% {
+            opacity: 0.35;
+
+            transform:
+                translateX(-1px);
+        }
+
+        65% {
+            opacity: 0.5;
+
+            transform:
+                translateX(-2px);
+        }
+
+        85%,
+        100% {
+            opacity: 0;
+
+            transform:
+                translateX(0);
+        }
+    }
+
+
+    /* ====================================================
+       CYAN CHANNEL DISPLACEMENT
+    ==================================================== */
+
+    @keyframes fsLoaderGlitchCyan {
+
+        0% {
+            opacity: 0;
+
+            transform:
+                translateX(0);
+        }
+
+        15% {
+            opacity: 0.75;
+
+            transform:
+                translateX(5px);
+        }
+
+        35% {
+            opacity: 0.6;
+
+            transform:
+                translateX(-3px);
+        }
+
+        50% {
+            opacity: 0.25;
+
+            transform:
+                translateX(1px);
+        }
+
+        65% {
+            opacity: 0.4;
+
+            transform:
+                translateX(2px);
+        }
+
+        85%,
+        100% {
+            opacity: 0;
+
+            transform:
+                translateX(0);
+        }
+    }
+
+
     /* ====================================================
        INDETERMINATE LOADING LINE
+
+       This is the only continuously repeating
+       animation in the FSociety brand loader.
     ==================================================== */
 
     @keyframes fsLoaderProgress {
+
         0% {
-            transform: translateX(-100%);
+            transform:
+                translateX(-100%);
         }
 
         100% {
-            transform: translateX(250%);
+            transform:
+                translateX(250%);
         }
     }
 
     .fs-loader-progress {
+
         animation:
             fsLoaderProgress
             1500ms
@@ -521,8 +1088,12 @@ const LOADER_STYLES = `
             infinite;
     }
 
+
     /* ====================================================
        REDUCED MOTION
+
+       Show the assembled logo and final brand
+       without animated distortion.
     ==================================================== */
 
     @media (prefers-reduced-motion: reduce) {
@@ -543,22 +1114,103 @@ const LOADER_STYLES = `
             opacity: 1 !important;
         }
 
+
+        /* ================================================
+           DEFAULT TYPEWRITER
+        ================================================ */
+
         .fs-loader-typewriter,
         .fs-loader-cursor {
+
             animation: none !important;
 
-            width: var(--fs-word-width) !important;
+            width:
+                var(--fs-word-width)
+                !important;
 
-            border-right-color: transparent !important;
+            border-right-color:
+                transparent
+                !important;
         }
 
-        .fs-loader-progress {
+
+        /* ================================================
+           ORIGINAL BRAND LAYER
+        ================================================ */
+
+        .fs-loader-brand-original {
+
+            display: none !important;
+
             animation: none !important;
 
-            transform: translateX(75%) !important;
+            opacity: 0 !important;
+        }
+
+
+        /* ================================================
+           STATIC FINAL BRAND
+        ================================================ */
+
+        .fs-loader-brand-final,
+        .fs-loader-brand-face {
+
+            animation: none !important;
+
+            opacity: 1 !important;
+
+            transform: none !important;
+        }
+
+
+        /* ================================================
+           DISABLE BRAND TYPEWRITER
+        ================================================ */
+
+        .fs-loader-brand-typing {
+
+            animation: none !important;
+
+            width:
+                var(--fs-brand-word-width)
+                !important;
+
+            border-right-color:
+                transparent
+                !important;
+        }
+
+
+        /* ================================================
+           DISABLE RGB DISTORTION
+        ================================================ */
+
+        .fs-loader-brand-face::before,
+        .fs-loader-brand-face::after {
+
+            display: none !important;
+
+            animation: none !important;
+
+            opacity: 0 !important;
+        }
+
+
+        /* ================================================
+           STATIC PROGRESS LINE
+        ================================================ */
+
+        .fs-loader-progress {
+
+            animation: none !important;
+
+            transform:
+                translateX(75%)
+                !important;
         }
     }
 `;
+
 
 // =========================================================
 // DOTTED BACKGROUND
@@ -609,23 +1261,29 @@ const LoaderBackground = memo(
     }
 );
 
+
 // =========================================================
 // FSOCIETY GEOMETRIC LOGO
 // =========================================================
 
 const FSocietyGeometricLogo = memo(
     function FSocietyGeometricLogo() {
+
         const instanceId = useId().replace(
             /[^a-zA-Z0-9_-]/g,
             ""
         );
 
         const gradientIds = {
-            blue: `fs-loader-blue-${instanceId}`,
 
-            purple: `fs-loader-purple-${instanceId}`,
+            blue:
+                `fs-loader-blue-${instanceId}`,
 
-            red: `fs-loader-red-${instanceId}`,
+            purple:
+                `fs-loader-purple-${instanceId}`,
+
+            red:
+                `fs-loader-red-${instanceId}`,
         };
 
         const getFill = (color) =>
@@ -662,6 +1320,7 @@ const FSocietyGeometricLogo = memo(
                 ========================================= */}
 
                 <defs>
+
                     {/* BLUE — F LETTER */}
 
                     <linearGradient
@@ -685,6 +1344,7 @@ const FSocietyGeometricLogo = memo(
                             stopColor="#087BCD"
                         />
                     </linearGradient>
+
 
                     {/* PURPLE — S LETTER */}
 
@@ -710,6 +1370,7 @@ const FSocietyGeometricLogo = memo(
                         />
                     </linearGradient>
 
+
                     {/* RED ACCENTS */}
 
                     <linearGradient
@@ -731,13 +1392,16 @@ const FSocietyGeometricLogo = memo(
                             stopColor="#E71936"
                         />
                     </linearGradient>
+
                 </defs>
+
 
                 {/* =========================================
                     ANIMATED LOGO PIECES
                 ========================================= */}
 
                 <g className="fs-loader-pieces">
+
                     {LOGO_PIECES.map((piece) => (
                         <path
                             key={piece.id}
@@ -746,7 +1410,9 @@ const FSocietyGeometricLogo = memo(
 
                             fill={getFill(piece.color)}
 
-                            className="fs-loader-piece"
+                            className="
+                                fs-loader-piece
+                            "
 
                             style={{
                                 "--fs-piece-x":
@@ -763,13 +1429,19 @@ const FSocietyGeometricLogo = memo(
                             }}
                         />
                     ))}
+
                 </g>
+
 
                 {/* =========================================
                     FINAL ASSEMBLED LOGO
                 ========================================= */}
 
-                <g className="fs-loader-complete-logo">
+                <g
+                    className="
+                        fs-loader-complete-logo
+                    "
+                >
                     {COMPLETE_LOGO.map((piece) => (
                         <path
                             key={piece.id}
@@ -785,9 +1457,12 @@ const FSocietyGeometricLogo = memo(
     }
 );
 
+
 // =========================================================
-// FSOCIETY TYPEWRITER WORDMARK
+// CINEMATIC BRAND WORDMARK
 // =========================================================
+//
+// Animation sequence:
 //
 // F|
 // FS|
@@ -796,52 +1471,167 @@ const FSocietyGeometricLogo = memo(
 // FSoci|
 // FSocie|
 // FSociet|
-// FSociety|
+// FSociety
 //
-// Monospace characters ensure that each animation
-// step reveals exactly one character.
+// Short RGB signal distortion.
+//
+// Fix Society
+//
+// The final title remains visible.
 //
 // No JavaScript timers.
 // No React state updates.
+// No repeating glitch cycle.
+// No layout shifts during brand reveal.
 //
 // =========================================================
 
-const LoaderWordmark = memo(
-    function LoaderWordmark({
-        title = "FSociety",
-    }) {
-        const safeTitle =
-            typeof title === "string" &&
-            title.trim()
-                ? title.trim()
-                : "FSociety";
+const LoaderGlitchWordmark = memo(
+    function LoaderGlitchWordmark() {
 
         const letterCount =
-            Array.from(safeTitle).length;
+            Array.from(BRAND_TITLE).length;
 
         return (
             <div
                 aria-hidden="true"
 
-                className="
+                className={`
+                    fs-loader-brand-slot
+
+                    ${WORDMARK_TYPOGRAPHY}
+                `}
+
+                style={{
+                    "--fs-brand-letter-count":
+                        letterCount,
+
+                    "--fs-brand-word-width":
+                        `${letterCount}ch`,
+                }}
+            >
+                {/* =========================================
+                    STABLE WORDMARK WIDTH
+
+                    Reserve space for Fix Society.
+
+                    The layout never resizes when
+                    the original title is replaced.
+                ========================================= */}
+
+                <span
+                    className="
+                        fs-loader-brand-placeholder
+                    "
+                >
+                    {BRAND_REVEAL}
+                </span>
+
+
+                {/* =========================================
+                    PHASE 01
+
+                    FSOCIETY TYPEWRITER
+                ========================================= */}
+
+                <div
+                    className="
+                        fs-loader-brand-original
+                    "
+                >
+                    <div
+                        className="
+                            fs-loader-brand-face
+                        "
+
+                        data-text={BRAND_TITLE}
+                    >
+                        <div
+                            className="
+                                fs-loader-brand-typing
+                            "
+                        >
+                            <span
+                                className={
+                                    WORDMARK_GRADIENT
+                                }
+                            >
+                                {BRAND_TITLE}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+
+                {/* =========================================
+                    PHASE 02
+
+                    CINEMATIC BRAND REVEAL
+
+                    The RGB slices briefly appear,
+                    then disappear permanently.
+                ========================================= */}
+
+                <div
+                    className="
+                        fs-loader-brand-final
+                    "
+                >
+                    <div
+                        className="
+                            fs-loader-brand-face
+                        "
+
+                        data-text={BRAND_REVEAL}
+                    >
+                        <span
+                            className={
+                                WORDMARK_GRADIENT
+                            }
+                        >
+                            {BRAND_REVEAL}
+                        </span>
+                    </div>
+                </div>
+
+            </div>
+        );
+    }
+);
+
+
+// =========================================================
+// DEFAULT TYPEWRITER WORDMARK
+// =========================================================
+//
+// Custom titles retain the original typewriter animation.
+//
+// The cinematic brand reveal is only used for FSociety.
+//
+// =========================================================
+
+const LoaderDefaultWordmark = memo(
+    function LoaderDefaultWordmark({
+        title,
+    }) {
+
+        const letterCount =
+            Array.from(title).length;
+
+        return (
+            <div
+                aria-hidden="true"
+
+                className={`
                     relative
 
                     inline-flex
 
-                    select-none
-
                     items-center
                     justify-center
 
-                    font-mono
-
-                    text-[24px]
-                    font-black
-
-                    leading-[1.3]
-
-                    sm:text-[28px]
-                "
+                    ${WORDMARK_TYPOGRAPHY}
+                `}
 
                 style={{
                     "--fs-letter-count":
@@ -853,10 +1643,6 @@ const LoaderWordmark = memo(
             >
                 {/* =========================================
                     STABLE WORDMARK WIDTH
-
-                    Reserve the full title width.
-
-                    Prevent layout shifts while typing.
                 ========================================= */}
 
                 <span
@@ -866,8 +1652,9 @@ const LoaderWordmark = memo(
                         whitespace-nowrap
                     "
                 >
-                    {safeTitle}
+                    {title}
                 </span>
+
 
                 {/* =========================================
                     TYPEWRITER TEXT + CURSOR
@@ -886,33 +1673,57 @@ const LoaderWordmark = memo(
                     "
                 >
                     <span
-                        className="
-                            inline-block
-
-                            whitespace-nowrap
-
-                            bg-gradient-to-r
-
-                            from-cyan-600
-                            via-blue-600
-                            to-indigo-600
-
-                            bg-clip-text
-
-                            text-transparent
-
-                            dark:from-cyan-400
-                            dark:via-blue-400
-                            dark:to-indigo-400
-                        "
+                        className={
+                            WORDMARK_GRADIENT
+                        }
                     >
-                        {safeTitle}
+                        {title}
                     </span>
                 </div>
+
             </div>
         );
     }
 );
+
+
+// =========================================================
+// WORDMARK SELECTOR
+// =========================================================
+//
+// FSociety:
+// Typewriter + cinematic brand reveal.
+//
+// Custom title:
+// Original typewriter animation.
+//
+// =========================================================
+
+const LoaderWordmark = memo(
+    function LoaderWordmark({
+        title = BRAND_TITLE,
+    }) {
+
+        const safeTitle =
+            typeof title === "string" &&
+            title.trim()
+                ? title.trim()
+                : BRAND_TITLE;
+
+        if (safeTitle === BRAND_TITLE) {
+            return (
+                <LoaderGlitchWordmark />
+            );
+        }
+
+        return (
+            <LoaderDefaultWordmark
+                title={safeTitle}
+            />
+        );
+    }
+);
+
 
 // =========================================================
 // LOADER PROGRESS
@@ -978,6 +1789,7 @@ const LoaderProgress = memo(
     }
 );
 
+
 // =========================================================
 // MAIN SYSTEM LOADER
 // =========================================================
@@ -985,7 +1797,7 @@ const LoaderProgress = memo(
 function FSocietySystemLoader({
     fullscreen = true,
 
-    title = "FSociety",
+    title = BRAND_TITLE,
 
     className = "",
 }) {
@@ -1028,6 +1840,7 @@ function FSocietySystemLoader({
                 {LOADER_STYLES}
             </style>
 
+
             {/* =============================================
                 ACCESSIBLE LOADING STATUS
             ============================================= */}
@@ -1035,6 +1848,7 @@ function FSocietySystemLoader({
             <span className="sr-only">
                 FSociety yuklanmoqda.
             </span>
+
 
             {/* =============================================
                 LOADER CONTENT
@@ -1073,6 +1887,7 @@ function FSocietySystemLoader({
 
                 <LoaderBackground />
 
+
                 {/* =========================================
                     GEOMETRIC LOGO
                 ========================================= */}
@@ -1096,8 +1911,9 @@ function FSocietySystemLoader({
                     <FSocietyGeometricLogo />
                 </div>
 
+
                 {/* =========================================
-                    TYPEWRITER WORDMARK
+                    CINEMATIC WORDMARK
                 ========================================= */}
 
                 <div
@@ -1117,6 +1933,7 @@ function FSocietySystemLoader({
                         title={title}
                     />
                 </div>
+
 
                 {/* =========================================
                     MINIMAL LOADING LINE
@@ -1143,6 +1960,7 @@ function FSocietySystemLoader({
         </div>
     );
 }
+
 
 // =========================================================
 // EXPORT

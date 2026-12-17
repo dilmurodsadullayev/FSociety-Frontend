@@ -16,8 +16,10 @@ import FSocietySystemLoader from "./loading/FSocietySystemLoader";
 //
 // - Minimal fullscreen loading
 // - Geometric logo assembly
-// - Animated FSociety wordmark
-// - Lightweight CSS animation
+// - Typewriter wordmark
+// - Cinematic signal glitch
+// - Fix Society brand reveal
+// - Lightweight CSS animations
 // - Dark / Light mode
 // - Global snowfall compatibility
 // - Responsive layout
@@ -55,7 +57,6 @@ function AppLoader() {
         >
             <FSocietySystemLoader
                 fullscreen={false}
-
                 title="FSociety"
             />
         </div>
