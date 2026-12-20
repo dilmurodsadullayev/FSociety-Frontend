@@ -1,3 +1,4 @@
+import DailyPlanItems from "../../../components/dailyTasks/mentor/DailyPlanItems";
 import DailyAssignmentPicker from "../../../components/dailyTasks/mentor/DailyAssignmentPicker";
 import DailyPlanCreator from "../../../components/dailyTasks/mentor/DailyPlanCreator";
 import React, {
@@ -203,54 +204,10 @@ function Details({
 
             {/* ASSIGNMENT ITEMS */}
 
-            <ol className="space-y-2">
-
-                {items.map(item => (
-
-                    <li
-                        key={item.item_id}
-                        className="
-                            flex
-                            items-center
-                            gap-3
-                            rounded-xl
-                            bg-slate-100
-                            p-3
-                            dark:bg-white/5
-                        "
-                    >
-
-                        <span className="font-mono">
-                            {item.position}.
-                        </span>
-
-                        <span
-                            className="
-                                min-w-0
-                                flex-1
-                                break-words
-                            "
-                        >
-                            {item.title}
-                        </span>
-
-                        <span
-                            className={
-                                item.is_bonus
-                                    ? "text-amber-700 dark:text-amber-300"
-                                    : "text-cyan-700 dark:text-cyan-300"
-                            }
-                        >
-                            {item.is_bonus
-                                ? "Bonus"
-                                : "Asosiy"}
-                        </span>
-
-                    </li>
-
-                ))}
-
-            </ol>
+            <DailyPlanItems
+                key={`items-${detail.data.plan_id}`}
+                plan={detail.data}
+            />
 
             {detail.data.status === "draft" && (
 
