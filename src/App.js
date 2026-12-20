@@ -199,6 +199,10 @@ const CommunityTreePage = lazy(
 // LAZY — MENTOR CONTROL CENTER
 // =========================================================
 
+const MentorDailyTasksPage = lazy(
+    () => import("./pages/dailyTasks/mentor/MentorDailyTasksPage")
+);
+
 const MentorAssignmentsPage = lazy(
     () => import(
         "./pages/assignments/mentor/MentorAssignmentsPage"
@@ -860,6 +864,15 @@ function AppContent() {
                     }
                 />
 
+
+                <Route
+                    path="assignments/mentor/daily-tasks"
+                    element={
+                        <MentorRoute>
+                            <MentorDailyTasksPage />
+                        </MentorRoute>
+                    }
+                />
 
                 {/* CREATE ASSIGNMENT */}
 
