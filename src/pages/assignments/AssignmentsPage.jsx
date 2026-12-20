@@ -17,6 +17,7 @@ import {
 
 import {
     AlertCircle,
+    CalendarDays,
     ArrowUpRight,
     ChevronLeft,
     ChevronRight,
@@ -889,9 +890,9 @@ const MentorControlCenterEntry = memo(
                         className="
                             grid grid-cols-1 gap-2
 
-                            sm:grid-cols-2
+                            sm:grid-cols-3
 
-                            lg:flex lg:shrink-0
+                            lg:flex lg:flex-wrap lg:justify-end
                         "
                     >
 
@@ -967,6 +968,43 @@ const MentorControlCenterEntry = memo(
 
                         </Link>
 
+
+
+                        <Link
+                            to={`${ASSIGNMENT_ROUTES.mentor}/daily-tasks`}
+                            className="
+                                inline-flex min-h-[42px]
+                                items-center justify-center gap-2
+
+                                rounded-xl border
+                                border-indigo-200
+                                bg-indigo-50
+
+                                px-3.5 py-2.5
+
+                                text-xs font-semibold
+                                text-indigo-800
+
+                                hover:bg-indigo-100
+
+                                focus-visible:ring-2
+                                focus-visible:ring-indigo-500
+
+                                dark:border-indigo-400/30
+                                dark:bg-indigo-500/10
+                                dark:text-indigo-200
+                                dark:hover:bg-indigo-500/20
+                            "
+                        >
+
+                            <CalendarDays
+                                size={16}
+                                aria-hidden="true"
+                            />
+
+                            Kunlik rejalar
+
+                        </Link>
 
                         <Link
                             to={ASSIGNMENT_ROUTES.create}

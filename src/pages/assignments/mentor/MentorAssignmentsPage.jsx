@@ -12,6 +12,7 @@ import { useSelector } from "react-redux";
 
 import {
     AlertCircle,
+    CalendarDays,
     Archive,
     ArrowLeft,
     ArrowUpRight,
@@ -649,15 +650,22 @@ const MentorAssignmentsHeader = memo(
 
                     <div
                         className="
-                            grid min-w-0 grid-cols-2 gap-2
+                            grid min-w-0 grid-cols-1 gap-2
                             sm:flex sm:flex-wrap
-                            lg:shrink-0
+                            lg:justify-end
                         "
                     >
                         <NavigationButton
                             to={ASSIGNMENTS_ROUTE}
                             icon={ArrowLeft}
                             label="Code Lab"
+                            disabled={disabled}
+                        />
+
+                        <NavigationButton
+                            to={`${MENTOR_ASSIGNMENTS_ROUTE}/daily-tasks`}
+                            icon={CalendarDays}
+                            label="Kunlik rejalar"
                             disabled={disabled}
                         />
 
