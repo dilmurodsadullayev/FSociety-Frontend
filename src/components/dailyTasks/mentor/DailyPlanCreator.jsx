@@ -1,3 +1,4 @@
+import DailyStudentPicker from "./DailyStudentPicker";
 import React, {
     useState,
 } from "react";
@@ -100,6 +101,7 @@ export default function DailyPlanCreator() {
     // LOCAL STATE
     // =====================================================
 
+    const [students, setStudents] = useState([]);
     const [open, setOpen] = useState(false);
 
     const [title, setTitle] = useState("");
@@ -146,6 +148,7 @@ export default function DailyPlanCreator() {
 
         setAudience("selected");
 
+        setStudents([]);
         setOpen(true);
     }
 
@@ -182,7 +185,15 @@ export default function DailyPlanCreator() {
                     form.get("description").trim(),
 
                 audience,
-            })
+
+            ...(audience === "selected" && students.length
+                ? {
+                    selected_students: students.map(
+                        user => user.id
+                    )
+                }
+                : {}),
+        })
         );
     }
 
@@ -377,10 +388,14 @@ export default function DailyPlanCreator() {
                             <select
                                 className={field}
                                 value={audience}
-                                onChange={event =>
+                                onChange={event => {
+
+                                    setStudents([]);
+
                                     setAudience(
                                         event.target.value
-                                    )
+                                    );
+                                }
                                 }
                             >
 
@@ -395,6 +410,15 @@ export default function DailyPlanCreator() {
                             </select>
 
                         </label>
+
+                        {audience === "selected" && (
+
+                            <DailyStudentPicker
+                                selected={students}
+                                onChange={setStudents}
+                            />
+
+                        )}
 
 
                         {/* ================================= */}
