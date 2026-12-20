@@ -1,3 +1,4 @@
+import DailyPlanActions from "../../../components/dailyTasks/mentor/DailyPlanActions";
 import DailyPlanItems from "../../../components/dailyTasks/mentor/DailyPlanItems";
 import DailyAssignmentPicker from "../../../components/dailyTasks/mentor/DailyAssignmentPicker";
 import DailyPlanCreator from "../../../components/dailyTasks/mentor/DailyPlanCreator";
@@ -169,6 +170,11 @@ function Details({
     } = detail.data;
 
     return (
+        <DailyPlanActions
+            key={detail.data.plan_id}
+            plan={detail.data}
+        >
+
         <div
             className="
                 space-y-3
@@ -219,6 +225,7 @@ function Details({
             )}
 
         </div>
+        </DailyPlanActions>
     );
 }
 
