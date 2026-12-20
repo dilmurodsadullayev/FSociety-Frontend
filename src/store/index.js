@@ -115,6 +115,12 @@ import assignmentSubmissionsReducer
 import assignmentMentorReducer
     from "../features/assignments/assignmentMentorSlice";
 
+import studentDailyTasksReducer, {
+    dailyProgressMiddleware,
+} from "../features/dailyTasks/studentDailyTasksSlice";
+
+import mentorDailyTasksReducer from "../features/dailyTasks/mentorDailyTasksSlice";
+
 
 // =========================================================
 // NOTIFICATION MIDDLEWARE
@@ -389,6 +395,9 @@ const appReducer = combineReducers({
     assignmentMentor:
         assignmentMentorReducer,
 
+    studentDailyTasks: studentDailyTasksReducer,
+    mentorDailyTasks: mentorDailyTasksReducer,
+
 });
 
 
@@ -659,6 +668,9 @@ const reduceApplicationState = (
             // =============================================
 
             assignmentMentor: undefined,
+
+            studentDailyTasks: undefined,
+            mentorDailyTasks: undefined,
 
         },
 
@@ -1152,7 +1164,7 @@ let accountReadVersion = 0;
 // Session lifecycle synchronization is handled
 // inside rootReducer.
 //
-// No additional middleware is required here.
+// Daily progress refreshes after successful submission actions.
 //
 // =========================================================
 
@@ -1186,7 +1198,9 @@ export const store = configureStore({
             // DAILY / SEASONAL GIFT SYNCHRONIZATION
             // =============================================
 
-            eventsListenerMiddleware.middleware
+            eventsListenerMiddleware.middleware,
+
+            dailyProgressMiddleware
         ),
 
 
