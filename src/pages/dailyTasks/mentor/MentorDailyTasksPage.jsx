@@ -1,3 +1,4 @@
+import DailyPlanCreator from "../../../components/dailyTasks/mentor/DailyPlanCreator";
 import React, {
     useEffect,
     useState,
@@ -409,6 +410,8 @@ export default function MentorDailyTasksPage() {
                 </p>
 
             </header>
+
+            {owner && <DailyPlanCreator key={owner} />}
 
 
             {/* ========================================= */}
