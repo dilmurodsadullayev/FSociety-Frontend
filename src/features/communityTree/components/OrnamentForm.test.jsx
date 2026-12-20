@@ -1,5 +1,6 @@
 
 import React from "react";
+import "@testing-library/jest-dom";
 
 import {
   fireEvent,
@@ -42,7 +43,7 @@ describe(
     );
 
     test(
-      "candy cane waits for backend support",
+      "candy cane is enabled by default",
       () => {
         render(
           <OrnamentForm
@@ -57,7 +58,7 @@ describe(
               name: "Bayram xo‘rozqandi",
             }
           )
-        ).toBeDisabled();
+        ).toBeEnabled();
 
         expect(
           screen.getByRole(
@@ -69,6 +70,18 @@ describe(
         ).toBeChecked();
       }
     );
+
+    test("candy cane can be disabled explicitly", () => {
+      render(<OrnamentForm enableCandyCane={false} onSubmit={jest.fn()} />);
+
+      expect(
+        screen.getByRole("radio", { name: "Bayram xo‘rozqandi" })
+      ).toBeDisabled();
+
+      expect(
+        screen.getByRole("radio", { name: "Qizil sharcha" })
+      ).toBeChecked();
+    });
 
     test(
       "candy cane can be enabled",

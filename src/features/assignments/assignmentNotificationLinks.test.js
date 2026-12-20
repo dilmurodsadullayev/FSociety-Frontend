@@ -396,12 +396,12 @@ describe.each([
         ).toBe("/problem/25/detail");
     });
 
-    test("preserves FCoin navigation", () => {
+    test("opens the FCoin economy center", () => {
         expect(
             getUrl({
                 content_type: "coin",
             })
-        ).toBe("/fcoin-history");
+        ).toBe("/fcoin");
     });
 
     test("preserves post navigation", () => {
