@@ -1,4 +1,3 @@
-
 // src/App.js
 
 import React, {
@@ -23,6 +22,11 @@ import {
     useSelector,
 } from "react-redux";
 
+
+// =========================================================
+// AUTH RETURN PATH
+// =========================================================
+
 import {
     buildAuthPageUrl,
     getAuthReturnPath,
@@ -30,7 +34,7 @@ import {
 
 
 // =========================================================
-// APPLICATION COMPONENTS
+// COMPONENTS
 // =========================================================
 
 import {
@@ -58,7 +62,7 @@ import {
 
 
 // =========================================================
-// PROFILE FRAMES
+// FRAME SHOP
 // =========================================================
 
 import FrameShop
@@ -72,7 +76,7 @@ import FrameVaultNavigation
 
 
 // =========================================================
-// UNIVERSAL EVENTS
+// EVENTS
 // =========================================================
 
 import EventsController
@@ -91,16 +95,7 @@ import DailyLoginCoinController
 
 
 // =========================================================
-// SESSION SECURITY
-// =========================================================
-//
-// Silent server-side session lifecycle integration.
-//
-// No alert.
-// No modal.
-// No countdown.
-// No login history UI.
-//
+// SESSION ACTIVITY
 // =========================================================
 
 import SessionActivityController
@@ -108,7 +103,7 @@ import SessionActivityController
 
 
 // =========================================================
-// ASSIGNMENTS — STUDENT CODE LAB
+// ASSIGNMENTS
 // =========================================================
 
 import AssignmentsPage
@@ -125,11 +120,12 @@ import AssignmentWorkspacePage
 // AUTH SERVICE
 // =========================================================
 
-import AuthService from "./services/auth";
+import AuthService
+    from "./services/auth";
 
 
 // =========================================================
-// REDUX AUTHENTICATION
+// AUTH REDUX
 // =========================================================
 
 import {
@@ -140,7 +136,7 @@ import {
 
 
 // =========================================================
-// NOTIFICATION WEBSOCKET
+// WEBSOCKET
 // =========================================================
 
 import {
@@ -153,13 +149,15 @@ import {
 // GLOBAL UI
 // =========================================================
 
-import AppLoader from "./components/AppLoader";
+import AppLoader
+    from "./components/AppLoader";
 
-import AuthToast from "./components/ui/AuthToast";
+import AuthToast
+    from "./components/ui/AuthToast";
 
 
 // =========================================================
-// THEME CONTEXT
+// THEME
 // =========================================================
 
 import {
@@ -169,7 +167,7 @@ import {
 
 
 // =========================================================
-// NEW YEAR / WINTER EXPERIENCE
+// WINTER AND NEW YEAR
 // =========================================================
 
 import {
@@ -196,12 +194,30 @@ const CommunityTreePage = lazy(
 
 
 // =========================================================
-// LAZY — MENTOR CONTROL CENTER
+// LAZY — STUDENT DAILY TASKS
+// =========================================================
+
+const StudentDailyTasksPage = lazy(
+    () => import(
+        "./pages/dailyTasks/student/StudentDailyTasksPage"
+    )
+);
+
+
+// =========================================================
+// LAZY — MENTOR DAILY TASKS
 // =========================================================
 
 const MentorDailyTasksPage = lazy(
-    () => import("./pages/dailyTasks/mentor/MentorDailyTasksPage")
+    () => import(
+        "./pages/dailyTasks/mentor/MentorDailyTasksPage"
+    )
 );
+
+
+// =========================================================
+// LAZY — MENTOR CONTROL CENTER
+// =========================================================
 
 const MentorAssignmentsPage = lazy(
     () => import(
@@ -221,21 +237,11 @@ const MentorAssignmentEditPage = lazy(
     )
 );
 
-
-// =========================================================
-// LAZY — MENTOR SUBMISSION QUEUE
-// =========================================================
-
 const MentorSubmissionsPage = lazy(
     () => import(
         "./pages/assignments/mentor/MentorSubmissionsPage"
     )
 );
-
-
-// =========================================================
-// LAZY — MENTOR CODE REVIEW WORKSPACE
-// =========================================================
 
 const MentorSubmissionReviewPage = lazy(
     () => import(
@@ -249,7 +255,6 @@ const MentorSubmissionReviewPage = lazy(
 // =========================================================
 
 const getAuthenticatedUser = (response) => {
-
     const user = response?.user ?? response;
 
     if (
@@ -277,7 +282,6 @@ const getAuthenticatedUser = (response) => {
 // =========================================================
 
 const PrivateRoute = ({ children }) => {
-
     const location = useLocation();
 
     const {
@@ -287,12 +291,17 @@ const PrivateRoute = ({ children }) => {
         (state) => state.auth
     );
 
+
+    // Authentication loading
+
     if (isLoading) {
         return <AppLoader />;
     }
 
-    if (!isLoggedIn) {
 
+    // Guest user
+
+    if (!isLoggedIn) {
         return (
             <Navigate
                 to={buildAuthPageUrl(
@@ -304,6 +313,9 @@ const PrivateRoute = ({ children }) => {
         );
     }
 
+
+    // Authenticated user
+
     return children;
 };
 
@@ -311,16 +323,8 @@ const PrivateRoute = ({ children }) => {
 // =========================================================
 // MENTOR ROUTE
 // =========================================================
-//
-// Frontend access guard.
-//
-// Django remains responsible for actual authorization,
-// assignment ownership and resource-level permissions.
-//
-// =========================================================
 
 const MentorRoute = ({ children }) => {
-
     const location = useLocation();
 
     const {
@@ -331,12 +335,17 @@ const MentorRoute = ({ children }) => {
         (state) => state.auth
     );
 
+
+    // Authentication loading
+
     if (isLoading) {
         return <AppLoader />;
     }
 
-    if (!isLoggedIn) {
 
+    // Guest user
+
+    if (!isLoggedIn) {
         return (
             <Navigate
                 to={buildAuthPageUrl(
@@ -348,10 +357,16 @@ const MentorRoute = ({ children }) => {
         );
     }
 
+
+    // Current user ID
+
     const userId =
         user?.id ??
         user?.pk ??
         null;
+
+
+    // Mentor permission
 
     const hasMentorAccess =
         userId !== null &&
@@ -359,8 +374,10 @@ const MentorRoute = ({ children }) => {
         user?.is_superuser === true &&
         user?.is_active !== false;
 
-    if (!hasMentorAccess) {
 
+    // Access denied
+
+    if (!hasMentorAccess) {
         return (
             <Navigate
                 to="/assignments"
@@ -368,6 +385,9 @@ const MentorRoute = ({ children }) => {
             />
         );
     }
+
+
+    // Mentor page
 
     return (
         <Suspense fallback={<AppLoader />}>
@@ -378,11 +398,10 @@ const MentorRoute = ({ children }) => {
 
 
 // =========================================================
-// PUBLIC AUTHENTICATION PAGE
+// PUBLIC AUTH PAGE
 // =========================================================
 
 const PublicAuthPage = ({ children }) => {
-
     const location = useLocation();
 
     const {
@@ -392,12 +411,17 @@ const PublicAuthPage = ({ children }) => {
         (state) => state.auth
     );
 
+
+    // Authentication loading
+
     if (isLoading) {
         return <AppLoader />;
     }
 
-    if (isLoggedIn) {
 
+    // Already authenticated
+
+    if (isLoggedIn) {
         return (
             <Navigate
                 to={
@@ -410,16 +434,24 @@ const PublicAuthPage = ({ children }) => {
         );
     }
 
+
     return (
         <div
             className="
                 relative z-10
-                flex min-h-screen min-h-[100dvh]
-                w-full min-w-0 flex-col
 
-                bg-transparent text-slate-900
+                flex
+                min-h-screen
+                min-h-[100dvh]
+                w-full
+                min-w-0
+                flex-col
 
-                transition-colors duration-200
+                bg-transparent
+                text-slate-900
+
+                transition-colors
+                duration-200
 
                 dark:bg-transparent
                 dark:text-slate-100
@@ -441,7 +473,6 @@ const AppLayout = ({
     requireAuth = true,
     showFrameNavigation = false,
 }) => {
-
     const {
         isDark,
         toggleTheme,
@@ -449,17 +480,28 @@ const AppLayout = ({
 
     const isDarkMode = isDark;
 
-    const layout = (
 
+    // =====================================================
+    // PAGE LAYOUT
+    // =====================================================
+
+    const layout = (
         <div
             className="
                 relative z-10
-                flex min-h-screen min-h-[100dvh]
-                w-full min-w-0 flex-col
 
-                bg-transparent text-gray-800
+                flex
+                min-h-screen
+                min-h-[100dvh]
+                w-full
+                min-w-0
+                flex-col
 
-                transition-colors duration-300
+                bg-transparent
+                text-gray-800
+
+                transition-colors
+                duration-300
 
                 dark:bg-transparent
                 dark:text-gray-200
@@ -476,22 +518,25 @@ const AppLayout = ({
             />
 
 
-            {/* FRAME VAULT NAVIGATION */}
+            {/* FRAME NAVIGATION */}
 
             {showFrameNavigation && (
                 <FrameVaultNavigation />
             )}
 
 
-            {/* MAIN CONTENT */}
+            {/* PAGE CONTENT */}
 
             <div
                 className="
-                    min-w-0 flex-grow
+                    min-w-0
+                    flex-grow
 
-                    bg-transparent text-gray-800
+                    bg-transparent
+                    text-gray-800
 
-                    transition-colors duration-300
+                    transition-colors
+                    duration-300
 
                     dark:bg-transparent
                     dark:text-gray-200
@@ -510,14 +555,23 @@ const AppLayout = ({
         </div>
     );
 
-    if (requireAuth) {
 
+    // =====================================================
+    // PRIVATE LAYOUT
+    // =====================================================
+
+    if (requireAuth) {
         return (
             <PrivateRoute>
                 {layout}
             </PrivateRoute>
         );
     }
+
+
+    // =====================================================
+    // PUBLIC LAYOUT
+    // =====================================================
 
     return layout;
 };
@@ -528,7 +582,6 @@ const AppLayout = ({
 // =========================================================
 
 function AppContent() {
-
     const dispatch = useDispatch();
 
     const isLoggedIn = useSelector(
@@ -545,30 +598,11 @@ function AppContent() {
 
 
     // =====================================================
-    // FORCED LOGOUT LISTENER
-    // =====================================================
-    //
-    // Invalidates pending authentication requests.
-    //
-    // The existing auth:logout event is used by:
-    //
-    // - Axios refresh failure handling.
-    // - Cross-tab authentication changes.
-    // - Silent Session Activity Controller.
-    //
-    // Redux authentication and session lifecycle
-    // are cleared together by logoutUser().
-    //
-    // PrivateRoute handles login navigation.
-    //
-    // No additional session alert or modal.
-    //
+    // FORCE LOGOUT LISTENER
     // =====================================================
 
     useEffect(() => {
-
         const handleForceLogout = () => {
-
             ++authGenerationRef.current;
 
             dispatch(logoutUser());
@@ -582,7 +616,6 @@ function AppContent() {
         );
 
         return () => {
-
             window.removeEventListener(
                 "auth:logout",
                 handleForceLogout
@@ -593,40 +626,29 @@ function AppContent() {
 
 
     // =====================================================
-    // INITIAL AUTHENTICATION CHECK
-    // =====================================================
-    //
-    // Restore authentication using HttpOnly cookies.
-    //
-    // Axios handles access token refresh when needed.
-    //
-    // Redux session lifecycle binds the authenticated
-    // owner after signUserSuccess().
-    //
-    // SessionActivityController subsequently reads
-    // authoritative server-side session metadata.
-    //
+    // CHECK USER AUTHENTICATION
     // =====================================================
 
     useEffect(() => {
-
         let isMounted = true;
 
         const currentGeneration =
             ++authGenerationRef.current;
 
+
+        // Check whether the request is still valid
+
         const isCurrentRequest = () =>
             isMounted &&
-            currentGeneration ===
-                authGenerationRef.current;
+            currentGeneration === authGenerationRef.current;
 
+
+        // Check authenticated user
 
         const checkUserStatus = async () => {
-
             dispatch(signUserStart());
 
             try {
-
                 const response =
                     await AuthService.getUser();
 
@@ -635,12 +657,9 @@ function AppContent() {
                 }
 
                 const authenticatedUser =
-                    getAuthenticatedUser(
-                        response
-                    );
+                    getAuthenticatedUser(response);
 
                 if (authenticatedUser) {
-
                     dispatch(
                         signUserSuccess(
                             authenticatedUser
@@ -653,7 +672,6 @@ function AppContent() {
                 dispatch(logoutUser());
 
             } catch {
-
                 if (!isCurrentRequest()) {
                     return;
                 }
@@ -662,10 +680,15 @@ function AppContent() {
             }
         };
 
+
+        // Start authentication check
+
         void checkUserStatus();
 
-        return () => {
 
+        // Cleanup
+
+        return () => {
             isMounted = false;
 
             ++authGenerationRef.current;
@@ -675,22 +698,17 @@ function AppContent() {
 
 
     // =====================================================
-    // WEBSOCKET NOTIFICATIONS
+    // WEBSOCKET CONNECTION
     // =====================================================
 
     useEffect(() => {
-
         if (isLoggedIn) {
-
             dispatch(connectWebSocket());
-
         } else {
-
             dispatch(disconnectWebSocket());
         }
 
         return () => {
-
             dispatch(disconnectWebSocket());
         };
 
@@ -707,9 +725,9 @@ function AppContent() {
     return (
         <Routes>
 
-            {/* =============================================
-                PUBLIC AUTHENTICATION
-            ============================================= */}
+            {/* =========================================
+                PUBLIC AUTH ROUTES
+            ========================================= */}
 
             <Route
                 path="/login"
@@ -730,9 +748,9 @@ function AppContent() {
             />
 
 
-            {/* =============================================
-                OAUTH CALLBACK
-            ============================================= */}
+            {/* =========================================
+                SOCIAL AUTH CALLBACK
+            ========================================= */}
 
             <Route
                 path="/callback/:provider"
@@ -740,13 +758,21 @@ function AppContent() {
                     <div
                         className="
                             relative z-10
-                            flex min-h-screen min-h-[100dvh]
-                            w-full min-w-0
-                            items-center justify-center
 
-                            bg-transparent text-slate-900
+                            flex
+                            min-h-screen
+                            min-h-[100dvh]
+                            w-full
+                            min-w-0
 
-                            transition-colors duration-200
+                            items-center
+                            justify-center
+
+                            bg-transparent
+                            text-slate-900
+
+                            transition-colors
+                            duration-200
 
                             dark:text-gray-100
                         "
@@ -757,9 +783,9 @@ function AppContent() {
             />
 
 
-            {/* =============================================
-                PROFILE FRAMES — FRAME VAULT
-            ============================================= */}
+            {/* =========================================
+                FRAME VAULT
+            ========================================= */}
 
             <Route
                 path="/frames"
@@ -770,6 +796,7 @@ function AppContent() {
                     />
                 }
             >
+
                 <Route
                     path="shop"
                     element={<FrameShop />}
@@ -783,12 +810,13 @@ function AppContent() {
                         </PrivateRoute>
                     }
                 />
+
             </Route>
 
 
-            {/* =============================================
-                UNIVERSAL EVENTS — PUBLIC
-            ============================================= */}
+            {/* =========================================
+                EVENTS
+            ========================================= */}
 
             <Route
                 path="/events"
@@ -796,16 +824,18 @@ function AppContent() {
                     <AppLayout requireAuth={false} />
                 }
             >
+
                 <Route
                     index
                     element={<EventsPage />}
                 />
+
             </Route>
 
 
-            {/* =============================================
-                COMMUNITY TREE — PUBLIC
-            ============================================= */}
+            {/* =========================================
+                COMMUNITY TREE
+            ========================================= */}
 
             <Route
                 path="/community-tree"
@@ -813,6 +843,7 @@ function AppContent() {
                     <AppLayout requireAuth={false} />
                 }
             >
+
                 <Route
                     index
                     element={
@@ -821,12 +852,13 @@ function AppContent() {
                         </Suspense>
                     }
                 />
+
             </Route>
 
 
-            {/* =============================================
-                PROTECTED APPLICATION
-            ============================================= */}
+            {/* =========================================
+                PRIVATE APPLICATION ROUTES
+            ========================================= */}
 
             <Route
                 path="/"
@@ -841,9 +873,23 @@ function AppContent() {
                 />
 
 
-                {/* =========================================
+                {/* =====================================
+                    STUDENT DAILY TASKS
+                ===================================== */}
+
+                <Route
+                    path="daily-tasks"
+                    element={
+                        <Suspense fallback={<AppLoader />}>
+                            <StudentDailyTasksPage />
+                        </Suspense>
+                    }
+                />
+
+
+                {/* =====================================
                     ASSIGNMENTS — CODE LAB
-                ========================================= */}
+                ===================================== */}
 
                 <Route
                     path="assignments"
@@ -851,9 +897,9 @@ function AppContent() {
                 />
 
 
-                {/* =========================================
+                {/* =====================================
                     MENTOR CONTROL CENTER
-                ========================================= */}
+                ===================================== */}
 
                 <Route
                     path="assignments/mentor"
@@ -865,6 +911,10 @@ function AppContent() {
                 />
 
 
+                {/* =====================================
+                    MENTOR DAILY TASKS
+                ===================================== */}
+
                 <Route
                     path="assignments/mentor/daily-tasks"
                     element={
@@ -874,7 +924,10 @@ function AppContent() {
                     }
                 />
 
-                {/* CREATE ASSIGNMENT */}
+
+                {/* =====================================
+                    CREATE ASSIGNMENT
+                ===================================== */}
 
                 <Route
                     path="assignments/mentor/create"
@@ -886,7 +939,9 @@ function AppContent() {
                 />
 
 
-                {/* EDIT ASSIGNMENT */}
+                {/* =====================================
+                    EDIT ASSIGNMENT
+                ===================================== */}
 
                 <Route
                     path="assignments/mentor/:slug/edit"
@@ -898,9 +953,9 @@ function AppContent() {
                 />
 
 
-                {/* =========================================
-                    MENTOR SUBMISSION QUEUE
-                ========================================= */}
+                {/* =====================================
+                    MENTOR SUBMISSIONS
+                ===================================== */}
 
                 <Route
                     path="assignments/mentor/submissions"
@@ -912,9 +967,9 @@ function AppContent() {
                 />
 
 
-                {/* =========================================
-                    MENTOR CODE REVIEW WORKSPACE
-                ========================================= */}
+                {/* =====================================
+                    MENTOR SUBMISSION REVIEW
+                ===================================== */}
 
                 <Route
                     path="assignments/mentor/submissions/:submissionId"
@@ -926,9 +981,9 @@ function AppContent() {
                 />
 
 
-                {/* =========================================
+                {/* =====================================
                     ASSIGNMENT DETAIL
-                ========================================= */}
+                ===================================== */}
 
                 <Route
                     path="assignments/:slug"
@@ -936,7 +991,9 @@ function AppContent() {
                 />
 
 
-                {/* STUDENT WORKSPACE */}
+                {/* =====================================
+                    ASSIGNMENT WORKSPACE
+                ===================================== */}
 
                 <Route
                     path="assignments/:slug/workspace"
@@ -944,9 +1001,9 @@ function AppContent() {
                 />
 
 
-                {/* =========================================
+                {/* =====================================
                     PROBLEMS
-                ========================================= */}
+                ===================================== */}
 
                 <Route
                     path="problems"
@@ -979,9 +1036,9 @@ function AppContent() {
                 />
 
 
-                {/* =========================================
+                {/* =====================================
                     FEEDBACK
-                ========================================= */}
+                ===================================== */}
 
                 <Route
                     path="feedback"
@@ -989,9 +1046,9 @@ function AppContent() {
                 />
 
 
-                {/* =========================================
+                {/* =====================================
                     FCOIN ECONOMY CENTER
-                ========================================= */}
+                ===================================== */}
 
                 <Route
                     path="fcoin"
@@ -999,9 +1056,9 @@ function AppContent() {
                 />
 
 
-                {/* =========================================
+                {/* =====================================
                     LEGACY FCOIN HISTORY REDIRECT
-                ========================================= */}
+                ===================================== */}
 
                 <Route
                     path="fcoin-history"
@@ -1014,9 +1071,9 @@ function AppContent() {
                 />
 
 
-                {/* =========================================
-                    USERS & PROFILE
-                ========================================= */}
+                {/* =====================================
+                    USERS
+                ===================================== */}
 
                 <Route
                     path="users"
@@ -1029,9 +1086,9 @@ function AppContent() {
                 />
 
 
-                {/* =========================================
+                {/* =====================================
                     PROJECTS
-                ========================================= */}
+                ===================================== */}
 
                 <Route
                     path="projects"
@@ -1044,9 +1101,9 @@ function AppContent() {
                 />
 
 
-                {/* =========================================
+                {/* =====================================
                     NOTIFICATIONS
-                ========================================= */}
+                ===================================== */}
 
                 <Route
                     path="notifications"
@@ -1054,9 +1111,9 @@ function AppContent() {
                 />
 
 
-                {/* =========================================
-                    POSTS
-                ========================================= */}
+                {/* =====================================
+                    POST DETAIL
+                ===================================== */}
 
                 <Route
                     path=":username/post/:slug/"
@@ -1066,9 +1123,9 @@ function AppContent() {
             </Route>
 
 
-            {/* =============================================
-                NOT FOUND
-            ============================================= */}
+            {/* =========================================
+                404 — PAGE NOT FOUND
+            ========================================= */}
 
             <Route
                 path="*"
@@ -1076,13 +1133,21 @@ function AppContent() {
                     <div
                         className="
                             relative z-10
-                            flex min-h-screen min-h-[100dvh]
-                            w-full min-w-0
-                            items-center justify-center
 
-                            bg-transparent text-slate-900
+                            flex
+                            min-h-screen
+                            min-h-[100dvh]
+                            w-full
+                            min-w-0
 
-                            transition-colors duration-200
+                            items-center
+                            justify-center
+
+                            bg-transparent
+                            text-slate-900
+
+                            transition-colors
+                            duration-200
 
                             dark:text-gray-100
                         "
@@ -1098,37 +1163,42 @@ function AppContent() {
 
 
 // =========================================================
-// APP INNER
+// APPLICATION INNER
 // =========================================================
 
 const AppInner = () => {
-
     const { settings } = useNewYear();
 
     const isWinterBackgroundEnabled =
         settings?.winterBackgroundEnabled ?? true;
+
 
     return (
         <Router>
 
             <div
                 className="
-                    relative isolate
-                    min-h-screen min-h-[100dvh]
-                    w-full min-w-0
+                    relative
+                    isolate
+                    min-h-screen
+                    min-h-[100dvh]
+                    w-full
+                    min-w-0
                     overflow-x-clip
                 "
             >
 
-                {/* =========================================
+                {/* =====================================
                     GLOBAL WINTER BACKGROUND
-                ========================================= */}
+                ===================================== */}
 
                 <div
                     aria-hidden="true"
                     className="
                         pointer-events-none
-                        fixed inset-0 z-0
+                        fixed
+                        inset-0
+                        z-0
                         overflow-hidden
                     "
                 >
@@ -1142,83 +1212,45 @@ const AppInner = () => {
                 </div>
 
 
-                {/* =========================================
-                    APPLICATION CONTENT
-                ========================================= */}
+                {/* =====================================
+                    APPLICATION LAYER
+                ===================================== */}
 
                 <div
                     className="
-                        relative z-10
-                        min-h-screen min-h-[100dvh]
+                        relative
+                        z-10
+                        min-h-screen
+                        min-h-[100dvh]
                     "
                 >
 
-                    {/* =====================================
-                        GLOBAL AUTHENTICATION TOAST
-                    ===================================== */}
+                    {/* AUTH TOAST */}
 
                     <AuthToast />
 
 
-                    {/* =====================================
-                        UNIVERSAL EVENT CONTROLLER
-                    ===================================== */}
+                    {/* EVENTS CONTROLLER */}
 
                     <EventsController />
 
 
-                    {/* =====================================
-                        DAILY LOGIN FCOIN CONTROLLER
-                    ===================================== */}
+                    {/* DAILY LOGIN FCOIN CONTROLLER */}
 
                     <DailyLoginCoinController />
 
 
-                    {/* =====================================
-                        ROUTED APPLICATION
-                    ===================================== */}
+                    {/* APPLICATION ROUTES */}
 
                     <AppContent />
 
 
-                    {/* =====================================
-                        SILENT SESSION SECURITY
-                    =====================================
-
-                        Mounted once at application level.
-
-                        Waits for authenticated Redux state.
-
-                        Fetches server session metadata.
-
-                        Registers explicit user activity
-                        according to backend policy.
-
-                        Background requests, refresh,
-                        notification polling and daily
-                        F Coin requests do not extend
-                        session activity.
-
-                        Verifies expiration with backend.
-
-                        Uses existing auth:logout event
-                        when the session is invalid.
-
-                        Renders no visible UI.
-
-                        No alert.
-                        No modal.
-                        No countdown.
-                        No login history.
-
-                    ===================================== */}
+                    {/* SESSION ACTIVITY CONTROLLER */}
 
                     <SessionActivityController />
 
 
-                    {/* =====================================
-                        GLOBAL WINTER SNOWFALL
-                    ===================================== */}
+                    {/* GLOBAL SNOWFALL */}
 
                     <Snowfall />
 
@@ -1236,18 +1268,22 @@ const AppInner = () => {
 // =========================================================
 
 function App() {
-
     const existingThemeContext =
         useContext(ThemeContext);
 
-    if (existingThemeContext) {
 
+    // ThemeProvider already exists
+
+    if (existingThemeContext) {
         return (
             <NewYearProvider>
                 <AppInner />
             </NewYearProvider>
         );
     }
+
+
+    // Create ThemeProvider when missing
 
     return (
         <ThemeProvider>
