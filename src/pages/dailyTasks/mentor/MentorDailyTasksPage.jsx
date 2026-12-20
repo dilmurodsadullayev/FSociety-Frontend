@@ -1,3 +1,4 @@
+import DailyAssignmentPicker from "../../../components/dailyTasks/mentor/DailyAssignmentPicker";
 import DailyPlanCreator from "../../../components/dailyTasks/mentor/DailyPlanCreator";
 import React, {
     useEffect,
@@ -250,6 +251,15 @@ function Details({
                 ))}
 
             </ol>
+
+            {detail.data.status === "draft" && (
+
+                <DailyAssignmentPicker
+                    key={detail.data.plan_id}
+                    plan={detail.data}
+                />
+
+            )}
 
         </div>
     );
