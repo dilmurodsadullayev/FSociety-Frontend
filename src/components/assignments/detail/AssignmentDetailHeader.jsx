@@ -1,3 +1,4 @@
+import AddToDailyPlan from "../../dailyTasks/mentor/AddToDailyPlan";
 import React, {
     memo,
 } from "react";
@@ -947,6 +948,11 @@ function AssignmentDetailHeader({
                         </MetadataChip>
                     )}
 
+
+                    <AddToDailyPlan
+                        key={assignment.id}
+                        assignment={assignment}
+                    />
 
                     {/* FSociety identity */}
 
