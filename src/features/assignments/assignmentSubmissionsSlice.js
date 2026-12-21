@@ -1,4 +1,4 @@
-// src/features/assignmentSubmissions.js
+// src/features/assignments/assignmentSubmissionsSlice.js
 
 import {
     createAsyncThunk,
@@ -25,24 +25,21 @@ import {
 // FSOCIETY — ASSIGNMENT SUBMISSIONS
 // =========================================================
 //
-// Responsibilities:
+// Features:
 //
-// - Student submission history
-// - Private workspace
-// - Start submission
-// - Save private draft
-// - Submit immutable attempt
-// - Attempt history
-// - Attempt source code
+// - Student submission list
+// - Assignment workspace
+// - Private draft management
+// - Draft revision validation
+// - Immutable submission attempts
+// - Daily task submission integration
+// - Submission history
 // - Review history
-// - Mentor feedback
-// - Revision conflict handling
-// - Concurrent write protection
+// - Request cancellation
+// - Duplicate request protection
+// - Account isolation
 // - Stale response protection
-// - Authentication session isolation
-//
-// Private source code must not be persisted in
-// localStorage or sessionStorage.
+// - Revision conflict handling
 //
 // =========================================================
 
@@ -53,10 +50,14 @@ import {
 
 export const SUBMISSION_REQUEST_STATUS = Object.freeze({
     IDLE: "idle",
+
     LOADING: "loading",
+
     SUCCEEDED: "succeeded",
+
     FAILED: "failed",
 });
+
 
 const {
     IDLE,
@@ -72,28 +73,44 @@ const {
 
 export const WORKSPACE_OPERATION = Object.freeze({
     START: "start",
+
     SAVE: "save",
+
     SUBMIT: "submit",
 });
 
 
 // =========================================================
-// STATE FACTORIES
+// REQUEST STATE FACTORY
 // =========================================================
 
 const createRequestState = () => ({
     data: null,
+
     status: IDLE,
+
     error: null,
+
     requestId: null,
+
     params: {},
 });
+
+
+// =========================================================
+// WORKSPACE STATE FACTORY
+// =========================================================
 
 const createWorkspaceState = (slug = null) => ({
     ...createRequestState(),
 
     slug,
 });
+
+
+// =========================================================
+// WRITE STATE FACTORY
+// =========================================================
 
 const createWriteState = () => ({
     status: IDLE,
@@ -111,54 +128,42 @@ const createWriteState = () => ({
 
 
 // =========================================================
-// INITIAL STATE
+// INITIAL STATE FACTORY
 // =========================================================
 
 const createInitialState = (ownerId = null) => ({
     ownerId,
 
-    // Student submission list.
-
     list: createRequestState(),
-
-    // Student private code workspace.
 
     workspace: createWorkspaceState(),
 
-    // Shared lock for workspace mutations.
-
     write: createWriteState(),
-
-    // Student submission detail.
 
     detail: createRequestState(),
 
-    // Immutable attempt history.
-
     attempts: createRequestState(),
-
-    // Selected immutable source code.
 
     attempt: createRequestState(),
 
-    // Mentor review history.
-
     reviews: createRequestState(),
-
-    // Selected review and line-level notes.
 
     review: createRequestState(),
 });
+
 
 const initialState = createInitialState();
 
 
 // =========================================================
-// AUTHENTICATION HELPERS
+// USER ID NORMALIZATION
 // =========================================================
 
 const getUserId = (user) => {
-    const id = user?.id ?? user?.pk ?? null;
+    const id =
+        user?.id ??
+        user?.pk ??
+        null;
 
     if (
         id === null ||
@@ -171,17 +176,33 @@ const getUserId = (user) => {
     return String(id);
 };
 
+
+// =========================================================
+// USER PAYLOAD NORMALIZATION
+// =========================================================
+
 const getUserFromPayload = (payload) =>
-    payload?.user ?? payload ?? null;
+    payload?.user ??
+    payload ??
+    null;
+
+
+// =========================================================
+// AUTHENTICATION AND ACCOUNT ISOLATION
+// =========================================================
 
 const canUseSubmissions = (state) => {
     const auth = state.auth;
 
     return (
         auth?.isLoggedIn === true &&
+
         auth?.isLoading === false &&
+
         getUserId(auth?.user) !== null &&
+
         Boolean(state.assignmentSubmissions) &&
+
         state.assignmentSubmissions.ownerId ===
             getUserId(auth.user)
     );
@@ -189,7 +210,7 @@ const canUseSubmissions = (state) => {
 
 
 // =========================================================
-// WORKSPACE SLUG HELPER
+// SLUG NORMALIZATION
 // =========================================================
 
 const getSlug = (value) => {
@@ -200,7 +221,15 @@ const getSlug = (value) => {
     }
 };
 
-const isCurrentWorkspace = (state, slug) => {
+
+// =========================================================
+// CURRENT WORKSPACE VALIDATION
+// =========================================================
+
+const isCurrentWorkspace = (
+    state,
+    slug
+) => {
     const normalized = getSlug(slug);
 
     return (
@@ -211,25 +240,45 @@ const isCurrentWorkspace = (state, slug) => {
 
 
 // =========================================================
-// ERROR NORMALIZATION
-// =========================================================
-//
-// DRF exception details can represent numeric values
-// as strings.
-//
-// Preserve the actual current revision when available.
-//
+// SUBMISSION ERROR NORMALIZATION
 // =========================================================
 
 const normalizeSubmissionError = (error) => {
     const normalized = getAssignmentError(error);
+
+
+    // =====================================================
+    // DAILY TASK VALIDATION ERROR
+    // =====================================================
+
+    const field =
+        normalized.details?.daily_item_id;
+
+    const message = Array.isArray(field)
+        ? field[0]
+        : field;
+
+    if (
+        normalized.status === 400 &&
+        typeof message === "string" &&
+        message.trim()
+    ) {
+        normalized.message = message.trim();
+    }
+
+
+    // =====================================================
+    // CURRENT DRAFT REVISION
+    // =====================================================
 
     const rawRevision =
         normalized.details?.current_revision;
 
     if (
         normalized.currentRevision === null &&
+
         typeof rawRevision === "string" &&
+
         /^\d+$/.test(rawRevision)
     ) {
         const revision = Number(rawRevision);
@@ -247,7 +296,7 @@ const normalizeSubmissionError = (error) => {
 
 
 // =========================================================
-// GENERIC REQUEST THUNK
+// UNIVERSAL SUBMISSION ASYNC THUNK
 // =========================================================
 
 const createSubmissionThunk = (
@@ -266,11 +315,14 @@ const createSubmissionThunk = (
             }
         ) => {
             try {
+
                 return await request(
                     arg,
                     signal
                 );
+
             } catch (error) {
+
                 if (signal.aborted) {
                     throw error;
                 }
@@ -319,6 +371,7 @@ export const fetchMySubmissions =
         ) =>
             AssignmentService.getMySubmissions(
                 params,
+
                 { signal }
             )
     );
@@ -338,18 +391,14 @@ export const fetchMySubmissionDetail =
         ) =>
             AssignmentService.getMySubmission(
                 submissionId,
+
                 { signal }
             )
     );
 
 
 // =========================================================
-// FETCH CURRENT ASSIGNMENT WORKSPACE
-// =========================================================
-//
-// This request must not compete with a pending write
-// operation for the selected workspace.
-//
+// FETCH ASSIGNMENT WORKSPACE
 // =========================================================
 
 export const fetchAssignmentSubmission =
@@ -362,6 +411,7 @@ export const fetchAssignmentSubmission =
         ) =>
             AssignmentService.getAssignmentSubmission(
                 slug,
+
                 { signal }
             ),
 
@@ -370,8 +420,10 @@ export const fetchAssignmentSubmission =
             slug
         ) =>
             isCurrentWorkspace(state, slug) &&
+
             !(
                 state.write.status === LOADING &&
+
                 state.write.slug === getSlug(slug)
             )
     );
@@ -394,7 +446,9 @@ export const fetchMySubmissionAttempts =
         ) =>
             AssignmentService.getMyAttempts(
                 submissionId,
+
                 params,
+
                 { signal }
             )
     );
@@ -417,7 +471,9 @@ export const fetchMySubmissionAttempt =
         ) =>
             AssignmentService.getMyAttempt(
                 submissionId,
+
                 attemptId,
+
                 { signal }
             )
     );
@@ -440,14 +496,16 @@ export const fetchMySubmissionReviews =
         ) =>
             AssignmentService.getMyReviews(
                 submissionId,
+
                 params,
+
                 { signal }
             )
     );
 
 
 // =========================================================
-// FETCH ATTEMPT REVIEW
+// FETCH SINGLE ATTEMPT REVIEW
 // =========================================================
 
 export const fetchMyAttemptReview =
@@ -463,37 +521,37 @@ export const fetchMyAttemptReview =
         ) =>
             AssignmentService.getMyAttemptReview(
                 submissionId,
+
                 attemptId,
+
                 { signal }
             )
     );
 
 
 // =========================================================
-// WORKSPACE WRITE GUARD
+// WORKSPACE WRITE VALIDATION
 // =========================================================
 //
-// Only one workspace write can run at a time.
-//
-// Prevent:
-//
-// - Double start
-// - Simultaneous draft saves
+// Prevents:
+// - Duplicate start requests
+// - Duplicate draft saves
 // - Submit during draft save
 // - Duplicate submit clicks
 //
-// The backend remains responsible for authorization,
-// idempotency and optimistic revision validation.
-//
 // =========================================================
 
-const canWriteWorkspace = (state, slug) =>
+const canWriteWorkspace = (
+    state,
+    slug
+) =>
     isCurrentWorkspace(state, slug) &&
+
     state.write.status !== LOADING;
 
 
 // =========================================================
-// START SUBMISSION
+// START ASSIGNMENT SUBMISSION
 // =========================================================
 
 export const startAssignmentSubmission =
@@ -506,6 +564,7 @@ export const startAssignmentSubmission =
         ) =>
             AssignmentService.startSubmission(
                 slug,
+
                 { signal }
             ),
 
@@ -521,7 +580,7 @@ export const startAssignmentSubmission =
 
 
 // =========================================================
-// SAVE PRIVATE DRAFT
+// SAVE ASSIGNMENT DRAFT
 // =========================================================
 
 export const saveAssignmentDraft =
@@ -541,6 +600,7 @@ export const saveAssignmentDraft =
 
                 {
                     draft_code,
+
                     expected_revision,
                 },
 
@@ -561,6 +621,20 @@ export const saveAssignmentDraft =
 // =========================================================
 // SUBMIT SOLUTION
 // =========================================================
+//
+// Supports:
+//
+// - Regular assignment submission
+// - Daily task submission
+// - Revision validation
+// - Student note
+// - AbortController
+// - Duplicate submission protection
+//
+// daily_item_id is passed through request options.
+// The API service validates it and builds the query string.
+//
+// =========================================================
 
 export const submitAssignmentSolution =
     createSubmissionThunk(
@@ -569,9 +643,14 @@ export const submitAssignmentSolution =
         (
             {
                 slug,
+
                 expected_revision,
+
                 student_note = "",
+
+                daily_item_id,
             },
+
             signal
         ) =>
             AssignmentService.submitSolution(
@@ -579,10 +658,15 @@ export const submitAssignmentSolution =
 
                 {
                     expected_revision,
+
                     student_note,
                 },
 
-                { signal }
+                {
+                    signal,
+
+                    daily_item_id,
+                }
             ),
 
         (
@@ -597,7 +681,12 @@ export const submitAssignmentSolution =
 
 
 // =========================================================
-// REQUEST REDUCER HELPERS
+// REQUEST STATE HELPERS
+// =========================================================
+
+
+// =========================================================
+// BEGIN REQUEST
 // =========================================================
 
 const beginRequest = (
@@ -617,6 +706,11 @@ const beginRequest = (
     request.params = params;
 };
 
+
+// =========================================================
+// STALE REQUEST PROTECTION
+// =========================================================
+
 const isCurrentRequest = (
     request,
     action
@@ -626,19 +720,14 @@ const isCurrentRequest = (
 
 
 // =========================================================
-// COMPLETE READ REQUEST
+// COMPLETE REQUEST
 // =========================================================
 
 const completeRequest = (
     request,
     action
 ) => {
-    if (
-        !isCurrentRequest(
-            request,
-            action
-        )
-    ) {
+    if (!isCurrentRequest(request, action)) {
         return;
     }
 
@@ -653,11 +742,12 @@ const completeRequest = (
 
 
 // =========================================================
-// DEFAULT REJECTED REQUEST ERROR
+// REJECTED REQUEST ERROR
 // =========================================================
 
 const getRejectedError = (action) =>
     action.payload ?? {
+
         status: null,
 
         message:
@@ -677,23 +767,21 @@ const getRejectedError = (action) =>
 
 
 // =========================================================
-// FAILED READ REQUEST
+// FAIL REQUEST
 // =========================================================
 
 const failRequest = (
     request,
     action
 ) => {
-    if (
-        !isCurrentRequest(
-            request,
-            action
-        )
-    ) {
+    if (!isCurrentRequest(request, action)) {
         return;
     }
 
     request.requestId = null;
+
+
+    // Automatically cancelled read request
 
     if (
         action.meta.aborted ||
@@ -709,6 +797,9 @@ const failRequest = (
         return;
     }
 
+
+    // Failed read request
+
     request.status = FAILED;
 
     request.error = getRejectedError(action);
@@ -716,7 +807,7 @@ const failRequest = (
 
 
 // =========================================================
-// REGISTER READ REQUEST REDUCERS
+// REGISTER READ REQUEST
 // =========================================================
 
 const registerReadRequest = (
@@ -725,23 +816,34 @@ const registerReadRequest = (
     stateKey,
     getParams = () => ({})
 ) => {
+
     builder
+
         .addCase(
             thunk.pending,
+
             (state, action) => {
+
                 beginRequest(
                     state[stateKey],
+
                     action,
-                    getParams(action.meta.arg)
+
+                    getParams(
+                        action.meta.arg
+                    )
                 );
             }
         )
 
         .addCase(
             thunk.fulfilled,
+
             (state, action) => {
+
                 completeRequest(
                     state[stateKey],
+
                     action
                 );
             }
@@ -749,14 +851,22 @@ const registerReadRequest = (
 
         .addCase(
             thunk.rejected,
+
             (state, action) => {
+
                 failRequest(
                     state[stateKey],
+
                     action
                 );
             }
         );
 };
+
+
+// =========================================================
+// WORKSPACE MUTATION HELPERS
+// =========================================================
 
 
 // =========================================================
@@ -784,6 +894,9 @@ const beginWorkspaceWrite = (
         action.meta.arg
     );
 
+
+    // Initialize write state
+
     state.write = {
         ...createWriteState(),
 
@@ -793,19 +906,15 @@ const beginWorkspaceWrite = (
 
         status: LOADING,
 
-        requestId: action.meta.requestId,
+        requestId:
+            action.meta.requestId,
     };
 
-    // Invalidate an older workspace GET response.
-    //
-    // Preserve the existing saved submission data.
 
-    if (
-        isCurrentWorkspace(
-            state,
-            slug
-        )
-    ) {
+    // Invalidate stale workspace read
+
+    if (isCurrentWorkspace(state, slug)) {
+
         state.workspace.requestId = null;
 
         state.workspace.error = null;
@@ -821,26 +930,27 @@ const beginWorkspaceWrite = (
 // =========================================================
 // INVALIDATE SUBMISSION HISTORY
 // =========================================================
-//
-// Preserve no stale submission snapshots after a write.
-//
-// The corresponding page can fetch fresh data
-// when it becomes active.
-//
-// =========================================================
 
 const invalidateHistory = (
     state,
     operation
 ) => {
+
     state.detail = createRequestState();
+
+
+    // Start and submit can change the submission list.
 
     if (
         operation === WORKSPACE_OPERATION.START ||
+
         operation === WORKSPACE_OPERATION.SUBMIT
     ) {
         state.list = createRequestState();
     }
+
+
+    // Submit creates an immutable attempt.
 
     if (
         operation === WORKSPACE_OPERATION.SUBMIT
@@ -865,6 +975,9 @@ const completeWorkspaceWrite = (
     action,
     operation
 ) => {
+
+    // Ignore stale mutation response
+
     if (
         state.write.requestId !==
         action.meta.requestId
@@ -872,14 +985,21 @@ const completeWorkspaceWrite = (
         return;
     }
 
+
     const slug = state.write.slug;
 
     const isSubmit =
         operation === WORKSPACE_OPERATION.SUBMIT;
 
+
+    // Normalize backend response
+
     const submission = isSubmit
         ? action.payload?.submission
         : action.payload;
+
+
+    // Complete write state
 
     state.write.status = SUCCEEDED;
 
@@ -887,21 +1007,20 @@ const completeWorkspaceWrite = (
 
     state.write.requestId = null;
 
+
+    // Preserve immutable attempt creation state
+
     state.write.created =
         isSubmit &&
         typeof action.payload?.created === "boolean"
             ? action.payload.created
             : null;
 
-    // Do not overwrite a different workspace
-    // if the user navigated while the request ran.
 
-    if (
-        isCurrentWorkspace(
-            state,
-            slug
-        )
-    ) {
+    // Update only the current workspace
+
+    if (isCurrentWorkspace(state, slug)) {
+
         state.workspace.data =
             submission ?? null;
 
@@ -912,6 +1031,9 @@ const completeWorkspaceWrite = (
         state.workspace.requestId = null;
     }
 
+
+    // Invalidate outdated history data
+
     invalidateHistory(
         state,
         operation
@@ -920,21 +1042,16 @@ const completeWorkspaceWrite = (
 
 
 // =========================================================
-// FAILED WORKSPACE WRITE
-// =========================================================
-//
-// An aborted HTTP write is not proof that the server
-// rolled back the operation.
-//
-// Before another write, the UI should reconcile with
-// the server after an uncertain result.
-//
+// FAIL WORKSPACE WRITE
 // =========================================================
 
 const failWorkspaceWrite = (
     state,
     action
 ) => {
+
+    // Ignore stale response
+
     if (
         state.write.requestId !==
         action.meta.requestId
@@ -946,14 +1063,24 @@ const failWorkspaceWrite = (
 
     state.write.status = FAILED;
 
-    state.write.error =
-        getRejectedError(action);
+
+    // Copy the error before modifying its properties.
+
+    state.write.error = {
+        ...getRejectedError(action),
+    };
+
+
+    // =====================================================
+    // CANCELLED MUTATION
+    // =====================================================
 
     if (
         action.meta.aborted ||
         action.payload?.isAborted
     ) {
         state.write.error = {
+
             status: null,
 
             message:
@@ -967,16 +1094,23 @@ const failWorkspaceWrite = (
         return;
     }
 
-    const status = state.write.error.status;
+
+    // =====================================================
+    // UNCERTAIN MUTATION RESULT
+    // =====================================================
+
+    const status =
+        state.write.error.status;
 
     state.write.error.isUncertain =
         status === null ||
+        status === 408 ||
         status >= 500;
 };
 
 
 // =========================================================
-// REGISTER WORKSPACE WRITE REDUCERS
+// REGISTER WORKSPACE WRITE
 // =========================================================
 
 const registerWorkspaceWrite = (
@@ -984,13 +1118,19 @@ const registerWorkspaceWrite = (
     thunk,
     operation
 ) => {
+
     builder
+
         .addCase(
             thunk.pending,
+
             (state, action) => {
+
                 beginWorkspaceWrite(
                     state,
+
                     action,
+
                     operation
                 );
             }
@@ -998,10 +1138,14 @@ const registerWorkspaceWrite = (
 
         .addCase(
             thunk.fulfilled,
+
             (state, action) => {
+
                 completeWorkspaceWrite(
                     state,
+
                     action,
+
                     operation
                 );
             }
@@ -1009,9 +1153,12 @@ const registerWorkspaceWrite = (
 
         .addCase(
             thunk.rejected,
+
             (state, action) => {
+
                 failWorkspaceWrite(
                     state,
+
                     action
                 );
             }
@@ -1020,11 +1167,21 @@ const registerWorkspaceWrite = (
 
 
 // =========================================================
-// AUTH SESSION RESET
+// AUTHENTICATION STATE HANDLERS
+// =========================================================
+
+
+// =========================================================
+// RESET SESSION
 // =========================================================
 
 const resetSession = () =>
     createInitialState();
+
+
+// =========================================================
+// RESET FOR LOGIN
+// =========================================================
 
 const resetForLogin = (
     _state,
@@ -1038,10 +1195,16 @@ const resetForLogin = (
         )
     );
 
+
+// =========================================================
+// SYNCHRONIZE ACCOUNT
+// =========================================================
+
 const synchronizeAccount = (
     state,
     action
 ) => {
+
     const nextOwnerId = getUserId(
         getUserFromPayload(
             action.payload
@@ -1060,44 +1223,69 @@ const synchronizeAccount = (
 
 
 // =========================================================
-// SUBMISSION SLICE
+// ASSIGNMENT SUBMISSIONS SLICE
 // =========================================================
 
-export const assignmentSubmissionsSlice = createSlice({
-    name: "assignmentSubmissions",
+export const assignmentSubmissionsSlice =
+    createSlice({
 
-    initialState,
+        name: "assignmentSubmissions",
 
-    reducers: {
+        initialState,
+
 
         // =================================================
-        // OPEN WORKSPACE
+        // REDUCERS
         // =================================================
 
-        openSubmissionWorkspace: {
-            prepare: (slug) => ({
-                payload: normalizeAssignmentSlug(
-                    slug
-                ),
-            }),
+        reducers: {
 
-            reducer: (state, action) => {
-                if (
-                    state.workspace.slug ===
-                    action.payload
-                ) {
-                    return;
-                }
+            // =============================================
+            // OPEN SUBMISSION WORKSPACE
+            // =============================================
+
+            openSubmissionWorkspace: {
+
+                prepare: (slug) => ({
+                    payload:
+                        normalizeAssignmentSlug(slug),
+                }),
+
+                reducer: (
+                    state,
+                    action
+                ) => {
+
+                    if (
+                        state.workspace.slug ===
+                        action.payload
+                    ) {
+                        return;
+                    }
+
+                    state.workspace =
+                        createWorkspaceState(
+                            action.payload
+                        );
+
+                    if (
+                        state.write.status !== LOADING
+                    ) {
+                        state.write =
+                            createWriteState();
+                    }
+                },
+            },
+
+
+            // =============================================
+            // CLOSE SUBMISSION WORKSPACE
+            // =============================================
+
+            closeSubmissionWorkspace: (state) => {
 
                 state.workspace =
-                    createWorkspaceState(
-                        action.payload
-                    );
-
-                // Keep an in-flight write locked.
-                //
-                // Changing routes does not cancel a
-                // potentially committed server operation.
+                    createWorkspaceState();
 
                 if (
                     state.write.status !== LOADING
@@ -1106,353 +1294,372 @@ export const assignmentSubmissionsSlice = createSlice({
                         createWriteState();
                 }
             },
-        },
 
 
-        // =================================================
-        // CLOSE WORKSPACE
-        // =================================================
+            // =============================================
+            // CLEAR WRITE ERROR
+            // =============================================
 
-        closeSubmissionWorkspace: (state) => {
-            state.workspace =
-                createWorkspaceState();
+            clearSubmissionWriteError: (state) => {
 
-            if (
-                state.write.status !== LOADING
-            ) {
+                if (
+                    state.write.status === LOADING
+                ) {
+                    return;
+                }
+
                 state.write =
                     createWriteState();
-            }
+            },
+
+
+            // =============================================
+            // CLEAR SUBMISSION DETAIL
+            // =============================================
+
+            clearMySubmissionDetail: (state) => {
+
+                state.detail =
+                    createRequestState();
+            },
+
+
+            // =============================================
+            // CLEAR ATTEMPTS
+            // =============================================
+
+            clearMySubmissionAttempts: (state) => {
+
+                state.attempts =
+                    createRequestState();
+
+                state.attempt =
+                    createRequestState();
+            },
+
+
+            // =============================================
+            // CLEAR REVIEWS
+            // =============================================
+
+            clearMySubmissionReviews: (state) => {
+
+                state.reviews =
+                    createRequestState();
+
+                state.review =
+                    createRequestState();
+            },
+
+
+            // =============================================
+            // INVALIDATE SUBMISSIONS
+            // =============================================
+
+            invalidateMySubmissions: (state) => {
+
+                state.list =
+                    createRequestState();
+
+                state.detail =
+                    createRequestState();
+            },
+
+
+            // =============================================
+            // RESET SUBMISSION STATE
+            // =============================================
+
+            resetAssignmentSubmissions: (state) => {
+
+                const nextState =
+                    createInitialState(
+                        state.ownerId
+                    );
+
+                if (
+                    state.write.status === LOADING
+                ) {
+                    nextState.write =
+                        state.write;
+                }
+
+                return nextState;
+            },
         },
 
 
         // =================================================
-        // CLEAR WRITE ERROR
+        // EXTRA REDUCERS
         // =================================================
 
-        clearSubmissionWriteError: (state) => {
-            if (
-                state.write.status === LOADING
-            ) {
-                return;
-            }
+        extraReducers: (builder) => {
 
-            state.write =
-                createWriteState();
-        },
+            // =============================================
+            // MY SUBMISSIONS
+            // =============================================
 
+            registerReadRequest(
+                builder,
 
-        // =================================================
-        // CLEAR SUBMISSION DETAIL
-        // =================================================
+                fetchMySubmissions,
 
-        clearMySubmissionDetail: (state) => {
-            state.detail =
-                createRequestState();
-        },
+                "list",
+
+                (params = {}) => ({
+                    ...params,
+                })
+            );
 
 
-        // =================================================
-        // CLEAR ATTEMPT HISTORY
-        // =================================================
+            // =============================================
+            // SUBMISSION DETAIL
+            // =============================================
 
-        clearMySubmissionAttempts: (state) => {
-            state.attempts =
-                createRequestState();
+            registerReadRequest(
+                builder,
 
-            state.attempt =
-                createRequestState();
-        },
+                fetchMySubmissionDetail,
 
+                "detail",
 
-        // =================================================
-        // CLEAR REVIEW HISTORY
-        // =================================================
-
-        clearMySubmissionReviews: (state) => {
-            state.reviews =
-                createRequestState();
-
-            state.review =
-                createRequestState();
-        },
+                (submissionId) => ({
+                    submissionId,
+                })
+            );
 
 
-        // =================================================
-        // INVALIDATE SUBMISSIONS
-        // =================================================
+            // =============================================
+            // SUBMISSION ATTEMPTS
+            // =============================================
 
-        invalidateMySubmissions: (state) => {
-            state.list =
-                createRequestState();
+            registerReadRequest(
+                builder,
 
-            state.detail =
-                createRequestState();
-        },
+                fetchMySubmissionAttempts,
+
+                "attempts",
+
+                ({
+                    submissionId,
+                    params = {},
+                }) => ({
+                    submissionId,
+
+                    ...params,
+                })
+            );
 
 
-        // =================================================
-        // RESET PRIVATE SUBMISSION CACHE
-        // =================================================
+            // =============================================
+            // SINGLE ATTEMPT
+            // =============================================
 
-        resetAssignmentSubmissions: (state) => {
-            const nextState =
-                createInitialState(
-                    state.ownerId
+            registerReadRequest(
+                builder,
+
+                fetchMySubmissionAttempt,
+
+                "attempt",
+
+                ({
+                    submissionId,
+                    attemptId,
+                }) => ({
+                    submissionId,
+
+                    attemptId,
+                })
+            );
+
+
+            // =============================================
+            // MY REVIEWS
+            // =============================================
+
+            registerReadRequest(
+                builder,
+
+                fetchMySubmissionReviews,
+
+                "reviews",
+
+                ({
+                    submissionId,
+                    params = {},
+                }) => ({
+                    submissionId,
+
+                    ...params,
+                })
+            );
+
+
+            // =============================================
+            // SINGLE ATTEMPT REVIEW
+            // =============================================
+
+            registerReadRequest(
+                builder,
+
+                fetchMyAttemptReview,
+
+                "review",
+
+                ({
+                    submissionId,
+                    attemptId,
+                }) => ({
+                    submissionId,
+
+                    attemptId,
+                })
+            );
+
+
+            // =============================================
+            // ASSIGNMENT WORKSPACE
+            // =============================================
+
+            builder
+
+                .addCase(
+                    fetchAssignmentSubmission.pending,
+
+                    (state, action) => {
+
+                        if (
+                            !isCurrentWorkspace(
+                                state,
+                                action.meta.arg
+                            )
+                        ) {
+                            return;
+                        }
+
+                        state.workspace.status =
+                            LOADING;
+
+                        state.workspace.error =
+                            null;
+
+                        state.workspace.requestId =
+                            action.meta.requestId;
+                    }
+                )
+
+                .addCase(
+                    fetchAssignmentSubmission.fulfilled,
+
+                    (state, action) => {
+
+                        completeRequest(
+                            state.workspace,
+
+                            action
+                        );
+                    }
+                )
+
+                .addCase(
+                    fetchAssignmentSubmission.rejected,
+
+                    (state, action) => {
+
+                        failRequest(
+                            state.workspace,
+
+                            action
+                        );
+                    }
                 );
 
-            // Do not release an active write lock
-            // just because the UI clears its cache.
 
-            if (
-                state.write.status === LOADING
-            ) {
-                nextState.write =
-                    state.write;
-            }
+            // =============================================
+            // START ASSIGNMENT SUBMISSION
+            // =============================================
 
-            return nextState;
+            registerWorkspaceWrite(
+                builder,
+
+                startAssignmentSubmission,
+
+                WORKSPACE_OPERATION.START
+            );
+
+
+            // =============================================
+            // SAVE ASSIGNMENT DRAFT
+            // =============================================
+
+            registerWorkspaceWrite(
+                builder,
+
+                saveAssignmentDraft,
+
+                WORKSPACE_OPERATION.SAVE
+            );
+
+
+            // =============================================
+            // SUBMIT REGULAR OR DAILY SOLUTION
+            // =============================================
+
+            registerWorkspaceWrite(
+                builder,
+
+                submitAssignmentSolution,
+
+                WORKSPACE_OPERATION.SUBMIT
+            );
+
+
+            // =============================================
+            // AUTHENTICATION LIFECYCLE
+            // =============================================
+
+            builder
+
+                .addCase(
+                    signUserStart,
+                    resetSession
+                )
+
+                .addCase(
+                    signUserSuccess,
+                    resetForLogin
+                )
+
+                .addCase(
+                    checkAuthSuccess,
+                    synchronizeAccount
+                )
+
+                .addCase(
+                    signUserFailure,
+                    resetSession
+                )
+
+                .addCase(
+                    signUserFailer,
+                    resetSession
+                )
+
+                .addCase(
+                    checkAuthFailure,
+                    resetSession
+                )
+
+                .addCase(
+                    logoutUser,
+                    resetSession
+                );
         },
-    },
-
-
-    extraReducers: (builder) => {
-
-        // =================================================
-        // MY SUBMISSIONS
-        // =================================================
-
-        registerReadRequest(
-            builder,
-            fetchMySubmissions,
-            "list",
-
-            (params = {}) => ({
-                ...params,
-            })
-        );
-
-
-        // =================================================
-        // SUBMISSION DETAIL
-        // =================================================
-
-        registerReadRequest(
-            builder,
-            fetchMySubmissionDetail,
-            "detail",
-
-            (submissionId) => ({
-                submissionId,
-            })
-        );
-
-
-        // =================================================
-        // ATTEMPT HISTORY
-        // =================================================
-
-        registerReadRequest(
-            builder,
-            fetchMySubmissionAttempts,
-            "attempts",
-
-            ({
-                submissionId,
-                params = {},
-            }) => ({
-                submissionId,
-                ...params,
-            })
-        );
-
-
-        // =================================================
-        // ATTEMPT DETAIL
-        // =================================================
-
-        registerReadRequest(
-            builder,
-            fetchMySubmissionAttempt,
-            "attempt",
-
-            ({
-                submissionId,
-                attemptId,
-            }) => ({
-                submissionId,
-                attemptId,
-            })
-        );
-
-
-        // =================================================
-        // REVIEW HISTORY
-        // =================================================
-
-        registerReadRequest(
-            builder,
-            fetchMySubmissionReviews,
-            "reviews",
-
-            ({
-                submissionId,
-                params = {},
-            }) => ({
-                submissionId,
-                ...params,
-            })
-        );
-
-
-        // =================================================
-        // REVIEW DETAIL
-        // =================================================
-
-        registerReadRequest(
-            builder,
-            fetchMyAttemptReview,
-            "review",
-
-            ({
-                submissionId,
-                attemptId,
-            }) => ({
-                submissionId,
-                attemptId,
-            })
-        );
-
-
-        // =================================================
-        // WORKSPACE READ
-        // =================================================
-
-        builder
-
-            .addCase(
-                fetchAssignmentSubmission.pending,
-
-                (state, action) => {
-                    if (
-                        !isCurrentWorkspace(
-                            state,
-                            action.meta.arg
-                        )
-                    ) {
-                        return;
-                    }
-
-                    // Preserve the last saved server data
-                    // during a reconciliation request.
-
-                    state.workspace.status = LOADING;
-
-                    state.workspace.error = null;
-
-                    state.workspace.requestId =
-                        action.meta.requestId;
-                }
-            )
-
-            .addCase(
-                fetchAssignmentSubmission.fulfilled,
-
-                (state, action) => {
-                    completeRequest(
-                        state.workspace,
-                        action
-                    );
-                }
-            )
-
-            .addCase(
-                fetchAssignmentSubmission.rejected,
-
-                (state, action) => {
-                    failRequest(
-                        state.workspace,
-                        action
-                    );
-                }
-            );
-
-
-        // =================================================
-        // WORKSPACE WRITE OPERATIONS
-        // =================================================
-
-        registerWorkspaceWrite(
-            builder,
-
-            startAssignmentSubmission,
-
-            WORKSPACE_OPERATION.START
-        );
-
-        registerWorkspaceWrite(
-            builder,
-
-            saveAssignmentDraft,
-
-            WORKSPACE_OPERATION.SAVE
-        );
-
-        registerWorkspaceWrite(
-            builder,
-
-            submitAssignmentSolution,
-
-            WORKSPACE_OPERATION.SUBMIT
-        );
-
-
-        // =================================================
-        // AUTHENTICATION ISOLATION
-        // =================================================
-
-        builder
-
-            .addCase(
-                signUserStart,
-                resetSession
-            )
-
-            .addCase(
-                signUserSuccess,
-                resetForLogin
-            )
-
-            .addCase(
-                checkAuthSuccess,
-                synchronizeAccount
-            )
-
-            .addCase(
-                signUserFailure,
-                resetSession
-            )
-
-            .addCase(
-                signUserFailer,
-                resetSession
-            )
-
-            .addCase(
-                checkAuthFailure,
-                resetSession
-            )
-
-            .addCase(
-                logoutUser,
-                resetSession
-            );
-    },
-});
+    });
 
 
 // =========================================================
-// EXPORT ACTIONS
+// SLICE ACTIONS
 // =========================================================
 
 export const {
@@ -1471,6 +1678,7 @@ export const {
     invalidateMySubmissions,
 
     resetAssignmentSubmissions,
+
 } = assignmentSubmissionsSlice.actions;
 
 
@@ -1480,7 +1688,13 @@ export const {
 
 const EMPTY_ARRAY = Object.freeze([]);
 
+
+// =========================================================
+// GET PAGINATED OR ARRAY RESULTS
+// =========================================================
+
 const getResults = (data) => {
+
     if (Array.isArray(data)) {
         return data;
     }
@@ -1492,12 +1706,14 @@ const getResults = (data) => {
     return EMPTY_ARRAY;
 };
 
+
+// =========================================================
+// GET RESULT COUNT
+// =========================================================
+
 const getCount = (data) => {
-    if (
-        Number.isSafeInteger(
-            data?.count
-        )
-    ) {
+
+    if (Number.isSafeInteger(data?.count)) {
         return data.count;
     }
 
@@ -1508,40 +1724,51 @@ const getCount = (data) => {
 
 
 // =========================================================
-// BASE SELECTORS
+// ROOT SUBMISSION STATE
 // =========================================================
 
 export const selectAssignmentSubmissionsState = (state) =>
-    state.assignmentSubmissions ??
-    initialState;
+    state.assignmentSubmissions ?? initialState;
+
+
+// =========================================================
+// REQUEST STATE SELECTORS
+// =========================================================
 
 export const selectMySubmissionsState = (state) =>
     selectAssignmentSubmissionsState(state).list;
 
+
 export const selectSubmissionWorkspaceState = (state) =>
     selectAssignmentSubmissionsState(state).workspace;
+
 
 export const selectSubmissionWriteState = (state) =>
     selectAssignmentSubmissionsState(state).write;
 
+
 export const selectMySubmissionDetailState = (state) =>
     selectAssignmentSubmissionsState(state).detail;
+
 
 export const selectMySubmissionAttemptsState = (state) =>
     selectAssignmentSubmissionsState(state).attempts;
 
+
 export const selectMySubmissionAttemptState = (state) =>
     selectAssignmentSubmissionsState(state).attempt;
 
+
 export const selectMySubmissionReviewsState = (state) =>
     selectAssignmentSubmissionsState(state).reviews;
+
 
 export const selectMyAttemptReviewState = (state) =>
     selectAssignmentSubmissionsState(state).review;
 
 
 // =========================================================
-// SUBMISSION LIST SELECTORS
+// MY SUBMISSIONS SELECTORS
 // =========================================================
 
 export const selectMySubmissions = (state) =>
@@ -1549,22 +1776,27 @@ export const selectMySubmissions = (state) =>
         selectMySubmissionsState(state).data
     );
 
+
 export const selectMySubmissionsCount = (state) =>
     getCount(
         selectMySubmissionsState(state).data
     );
 
+
 export const selectMySubmissionsNext = (state) =>
     selectMySubmissionsState(state).data?.next ??
     null;
+
 
 export const selectMySubmissionsPrevious = (state) =>
     selectMySubmissionsState(state).data?.previous ??
     null;
 
+
 export const selectMySubmissionsLoading = (state) =>
     selectMySubmissionsState(state).status ===
     LOADING;
+
 
 export const selectMySubmissionsError = (state) =>
     selectMySubmissionsState(state).error;
@@ -1577,26 +1809,19 @@ export const selectMySubmissionsError = (state) =>
 export const selectSubmissionWorkspaceSlug = (state) =>
     selectSubmissionWorkspaceState(state).slug;
 
+
 export const selectSubmissionWorkspaceResponse = (state) =>
     selectSubmissionWorkspaceState(state).data;
 
 
 // =========================================================
-// NORMALIZE WORKSPACE RESPONSE
-// =========================================================
-//
-// Accept the direct student submission representation
-// or an envelope containing a submission object.
-//
-// Do not treat an empty workspace as a saved submission.
-//
+// NORMALIZED WORKSPACE SUBMISSION
 // =========================================================
 
 export const selectWorkspaceSubmission = (state) => {
+
     const data =
-        selectSubmissionWorkspaceResponse(
-            state
-        );
+        selectSubmissionWorkspaceResponse(state);
 
     if (
         !data ||
@@ -1604,6 +1829,9 @@ export const selectWorkspaceSubmission = (state) => {
     ) {
         return null;
     }
+
+
+    // Support wrapped and direct submission responses.
 
     const submission =
         Object.prototype.hasOwnProperty.call(
@@ -1613,14 +1841,22 @@ export const selectWorkspaceSubmission = (state) => {
             ? data.submission
             : data;
 
+
+    // Validate submission data.
+
     if (
         !submission ||
+
         typeof submission !== "object" ||
+
         submission.id === null ||
+
         submission.id === undefined ||
+
         !Number.isSafeInteger(
             submission.draft_revision
         ) ||
+
         submission.draft_revision < 0
     ) {
         return null;
@@ -1629,9 +1865,15 @@ export const selectWorkspaceSubmission = (state) => {
     return submission;
 };
 
+
+// =========================================================
+// WORKSPACE LOADING AND ERROR
+// =========================================================
+
 export const selectSubmissionWorkspaceLoading = (state) =>
     selectSubmissionWorkspaceState(state).status ===
     LOADING;
+
 
 export const selectSubmissionWorkspaceError = (state) =>
     selectSubmissionWorkspaceState(state).error;
@@ -1645,17 +1887,25 @@ export const selectSavedDraftCode = (state) =>
     selectWorkspaceSubmission(state)?.draft_code ??
     null;
 
+
 export const selectSavedDraftRevision = (state) =>
     selectWorkspaceSubmission(state)?.draft_revision ??
     null;
+
 
 export const selectSavedDraftUpdatedAt = (state) =>
     selectWorkspaceSubmission(state)?.draft_updated_at ??
     null;
 
+
+// =========================================================
+// SUBMISSION PERMISSIONS
+// =========================================================
+
 export const selectCanEditDraft = (state) =>
     selectWorkspaceSubmission(state)?.can_edit_draft ===
     true;
+
 
 export const selectCanSubmitSolution = (state) =>
     selectWorkspaceSubmission(state)?.can_submit ===
@@ -1670,37 +1920,64 @@ export const selectSubmissionWriting = (state) =>
     selectSubmissionWriteState(state).status ===
     LOADING;
 
+
+// =========================================================
+// SUBMISSION STARTING
+// =========================================================
+
 export const selectSubmissionStarting = (state) => {
+
     const write =
         selectSubmissionWriteState(state);
 
     return (
         write.status === LOADING &&
+
         write.operation === WORKSPACE_OPERATION.START
     );
 };
 
+
+// =========================================================
+// DRAFT SAVING
+// =========================================================
+
 export const selectSubmissionDraftSaving = (state) => {
+
     const write =
         selectSubmissionWriteState(state);
 
     return (
         write.status === LOADING &&
+
         write.operation === WORKSPACE_OPERATION.SAVE
     );
 };
 
+
+// =========================================================
+// SUBMISSION SENDING
+// =========================================================
+
 export const selectSubmissionSending = (state) => {
+
     const write =
         selectSubmissionWriteState(state);
 
     return (
         write.status === LOADING &&
+
         write.operation === WORKSPACE_OPERATION.SUBMIT
     );
 };
 
+
+// =========================================================
+// WORKSPACE WRITE ERROR
+// =========================================================
+
 export const selectSubmissionWriteError = (state) => {
+
     const write =
         selectSubmissionWriteState(state);
 
@@ -1712,7 +1989,13 @@ export const selectSubmissionWriteError = (state) => {
         : null;
 };
 
+
+// =========================================================
+// REVISION CONFLICT SELECTOR
+// =========================================================
+
 export const selectSubmissionRevisionConflict = (state) => {
+
     const error =
         selectSubmissionWriteError(state);
 
@@ -1720,6 +2003,11 @@ export const selectSubmissionRevisionConflict = (state) => {
         ? error
         : null;
 };
+
+
+// =========================================================
+// UNCERTAIN WRITE RESULT
+// =========================================================
 
 export const selectSubmissionWriteUncertain = (state) =>
     selectSubmissionWriteError(state)?.isUncertain ===
@@ -1733,16 +2021,18 @@ export const selectSubmissionWriteUncertain = (state) =>
 export const selectMySubmissionDetail = (state) =>
     selectMySubmissionDetailState(state).data;
 
+
 export const selectMySubmissionDetailLoading = (state) =>
     selectMySubmissionDetailState(state).status ===
     LOADING;
+
 
 export const selectMySubmissionDetailError = (state) =>
     selectMySubmissionDetailState(state).error;
 
 
 // =========================================================
-// ATTEMPT HISTORY SELECTORS
+// ATTEMPTS SELECTORS
 // =========================================================
 
 export const selectMySubmissionAttempts = (state) =>
@@ -1750,36 +2040,41 @@ export const selectMySubmissionAttempts = (state) =>
         selectMySubmissionAttemptsState(state).data
     );
 
+
 export const selectMySubmissionAttemptsCount = (state) =>
     getCount(
         selectMySubmissionAttemptsState(state).data
     );
 
+
 export const selectMySubmissionAttemptsLoading = (state) =>
     selectMySubmissionAttemptsState(state).status ===
     LOADING;
+
 
 export const selectMySubmissionAttemptsError = (state) =>
     selectMySubmissionAttemptsState(state).error;
 
 
 // =========================================================
-// IMMUTABLE ATTEMPT DETAIL SELECTORS
+// SINGLE ATTEMPT SELECTORS
 // =========================================================
 
 export const selectMySubmissionAttempt = (state) =>
     selectMySubmissionAttemptState(state).data;
 
+
 export const selectMySubmissionAttemptLoading = (state) =>
     selectMySubmissionAttemptState(state).status ===
     LOADING;
+
 
 export const selectMySubmissionAttemptError = (state) =>
     selectMySubmissionAttemptState(state).error;
 
 
 // =========================================================
-// REVIEW HISTORY SELECTORS
+// REVIEWS SELECTORS
 // =========================================================
 
 export const selectMySubmissionReviews = (state) =>
@@ -1787,34 +2082,39 @@ export const selectMySubmissionReviews = (state) =>
         selectMySubmissionReviewsState(state).data
     );
 
-export const selectMySubmissionReviewsCount = (state) =>
-    getCount(
-        selectMySubmissionReviewsState(state).data
-    );
 
 export const selectMySubmissionReviewsLoading = (state) =>
     selectMySubmissionReviewsState(state).status ===
     LOADING;
+
 
 export const selectMySubmissionReviewsError = (state) =>
     selectMySubmissionReviewsState(state).error;
 
 
 // =========================================================
-// ATTEMPT REVIEW SELECTORS
+// SINGLE REVIEW SELECTORS
 // =========================================================
 
 export const selectMyAttemptReview = (state) =>
     selectMyAttemptReviewState(state).data;
 
+
 export const selectMyAttemptReviewLoading = (state) =>
     selectMyAttemptReviewState(state).status ===
     LOADING;
 
+
 export const selectMyAttemptReviewError = (state) =>
     selectMyAttemptReviewState(state).error;
 
+
+// =========================================================
+// REVIEW NOTES SELECTOR
+// =========================================================
+
 export const selectMyAttemptReviewNotes = (state) => {
+
     const notes =
         selectMyAttemptReview(state)?.notes;
 

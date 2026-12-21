@@ -5,6 +5,8 @@ import {
     useState,
 } from "react";
 
+import { useLocation } from "react-router-dom";
+
 import {
     useDispatch,
     useSelector,
@@ -580,6 +582,11 @@ export default function useAssignmentWorkspace({
     const store = useStore();
 
     const slug = assignment?.slug;
+    const { search } = useLocation();
+    const dailyIds = new URLSearchParams(search).getAll("daily_item_id");
+
+    // Parametr yo‘q bo‘lsa undefined, takrorlansa API null qiymatni rad etadi.
+    const dailyItemId = dailyIds.length > 1 ? null : dailyIds[0];
 
     const validWorkspace =
         enabled &&
@@ -1361,6 +1368,7 @@ export default function useAssignmentWorkspace({
 
                 submitAssignmentSolution({
                     slug,
+                    daily_item_id: dailyItemId,
 
                     expected_revision:
                         expectedRevision,
@@ -1408,6 +1416,7 @@ export default function useAssignmentWorkspace({
         [
             assignment,
             slug,
+            dailyItemId,
             getAvailableSession,
             executeMutation,
         ]
@@ -1723,6 +1732,7 @@ export default function useAssignmentWorkspace({
 
     return {
         active,
+        dailyItemId,
 
         loaded:
             active && state.loaded,

@@ -15,22 +15,18 @@ import api from "../api";
 // - Student submissions
 // - Private draft autosave
 // - Immutable submission attempts
+// - Daily task submission integration
 // - Mentor dashboard
 // - Mentor code review
 // - Review history
 // - Request cancellation
 // - Structured error handling
-// - Empty submission handling
-// - Workspace initialization support
-//
-// Authentication and CSRF are handled by the
-// existing FSociety Axios client.
 //
 // =========================================================
 
 
 // =========================================================
-// CONSTANTS
+// BASE CONFIGURATION
 // =========================================================
 
 const BASE_PATH = "/assignments/";
@@ -46,8 +42,11 @@ const ID_PATTERN = /^[1-9]\d*$/;
 
 export const ASSIGNMENT_STATUS = Object.freeze({
     DRAFT: "draft",
+
     PUBLISHED: "published",
+
     CLOSED: "closed",
+
     ARCHIVED: "archived",
 });
 
@@ -58,9 +57,13 @@ export const ASSIGNMENT_STATUS = Object.freeze({
 
 export const SUBMISSION_STATUS = Object.freeze({
     DRAFT: "draft",
+
     SUBMITTED: "submitted",
+
     UNDER_REVIEW: "under_review",
+
     CHANGES_REQUESTED: "changes_requested",
+
     ACCEPTED: "accepted",
 });
 
@@ -71,7 +74,9 @@ export const SUBMISSION_STATUS = Object.freeze({
 
 export const ASSIGNMENT_DIFFICULTY = Object.freeze({
     EASY: "easy",
+
     MEDIUM: "medium",
+
     HARD: "hard",
 });
 
@@ -82,6 +87,7 @@ export const ASSIGNMENT_DIFFICULTY = Object.freeze({
 
 export const ASSIGNMENT_AUDIENCE = Object.freeze({
     ALL: "all",
+
     SELECTED: "selected",
 });
 
@@ -92,6 +98,7 @@ export const ASSIGNMENT_AUDIENCE = Object.freeze({
 
 export const REVIEW_DECISION = Object.freeze({
     ACCEPTED: "accepted",
+
     CHANGES_REQUESTED: "changes_requested",
 });
 
@@ -102,6 +109,7 @@ export const REVIEW_DECISION = Object.freeze({
 
 export const REVIEW_NOTE_TYPE = Object.freeze({
     GENERAL: "general",
+
     LINE: "line",
 });
 
@@ -112,9 +120,13 @@ export const REVIEW_NOTE_TYPE = Object.freeze({
 
 export const REVIEW_NOTE_SEVERITY = Object.freeze({
     INFO: "info",
+
     SUGGESTION: "suggestion",
+
     WARNING: "warning",
+
     ERROR: "error",
+
     PRAISE: "praise",
 });
 
@@ -125,16 +137,27 @@ export const REVIEW_NOTE_SEVERITY = Object.freeze({
 
 const ERROR_MESSAGES = Object.freeze({
     400: "Kiritilgan ma’lumotlarni tekshiring.",
+
     401: "Tizimga qayta kirish talab qilinadi.",
+
     403: "Bu amalni bajarish uchun ruxsat yo‘q.",
+
     404: "So‘ralgan ma’lumot topilmadi.",
+
     405: "Ushbu amal mavjud emas.",
+
     409: "Ma’lumotlar o‘zgargan. Qaytadan tekshiring.",
+
     413: "Yuborilgan ma’lumot hajmi juda katta.",
+
     429: "Juda ko‘p so‘rov yuborildi.",
+
     500: "Serverda xatolik yuz berdi.",
+
     502: "Server vaqtincha ishlamayapti.",
+
     503: "Xizmat vaqtincha mavjud emas.",
+
     504: "Server javob berishga ulgurmagan.",
 });
 
@@ -162,7 +185,10 @@ export const normalizeAssignmentSlug = (slug) => {
 
     const normalized = slug.trim();
 
-    if (!normalized || !SLUG_PATTERN.test(normalized)) {
+    if (
+        !normalized ||
+        !SLUG_PATTERN.test(normalized)
+    ) {
         throw new TypeError(
             "Topshiriq slug formati noto‘g‘ri."
         );
@@ -180,9 +206,13 @@ export const normalizeAssignmentResourceId = (
     value,
     fieldName = "ID"
 ) => {
+
     if (
         typeof value === "number" &&
-        (!Number.isSafeInteger(value) || value <= 0)
+        (
+            !Number.isSafeInteger(value) ||
+            value <= 0
+        )
     ) {
         throw new TypeError(
             `${fieldName} noto‘g‘ri.`
@@ -198,7 +228,8 @@ export const normalizeAssignmentResourceId = (
         );
     }
 
-    const normalized = String(value).trim();
+    const normalized =
+        String(value).trim();
 
     if (!ID_PATTERN.test(normalized)) {
         throw new TypeError(
@@ -235,6 +266,7 @@ export const validateDraftRevision = (revision) => {
 export const getAssignmentDetailPath = (slug) =>
     `${BASE_PATH}${normalizeAssignmentSlug(slug)}/`;
 
+
 const getAssignmentSubmissionPath = (slug) =>
     `${getAssignmentDetailPath(slug)}submission/`;
 
@@ -246,14 +278,17 @@ const getAssignmentSubmissionPath = (slug) =>
 const getStudentSubmissionsPath = () =>
     `${BASE_PATH}my-submissions/`;
 
+
 const getStudentSubmissionPath = (submissionId) =>
     `${getStudentSubmissionsPath()}${normalizeAssignmentResourceId(
         submissionId,
         "Submission ID"
     )}/`;
 
+
 const getStudentAttemptsPath = (submissionId) =>
     `${getStudentSubmissionPath(submissionId)}attempts/`;
+
 
 const getStudentAttemptPath = (
     submissionId,
@@ -272,14 +307,17 @@ const getStudentAttemptPath = (
 const getMentorSubmissionsPath = () =>
     `${BASE_PATH}mentor/submissions/`;
 
+
 const getMentorSubmissionPath = (submissionId) =>
     `${getMentorSubmissionsPath()}${normalizeAssignmentResourceId(
         submissionId,
         "Submission ID"
     )}/`;
 
+
 const getMentorAttemptsPath = (submissionId) =>
     `${getMentorSubmissionPath(submissionId)}attempts/`;
+
 
 const getMentorAttemptPath = (
     submissionId,
@@ -292,16 +330,7 @@ const getMentorAttemptPath = (
 
 
 // =========================================================
-// HTTP HELPERS
-// =========================================================
-//
-// The Axios baseURL already includes /api.
-//
-// Do not add /api again.
-//
-// Responses preserve the backend JSON structure,
-// except for the explicitly handled empty workspace.
-//
+// HTTP GET
 // =========================================================
 
 const get = async (
@@ -309,37 +338,63 @@ const get = async (
     params = {},
     { signal } = {}
 ) => {
-    const response = await api.get(path, {
-        params,
-        signal,
-    });
+
+    const response = await api.get(
+        path,
+
+        {
+            params,
+
+            signal,
+        }
+    );
 
     return response.data;
 };
+
+
+// =========================================================
+// HTTP POST
+// =========================================================
 
 const post = async (
     path,
     data = {},
     { signal } = {}
 ) => {
+
     const response = await api.post(
         path,
+
         data,
-        { signal }
+
+        {
+            signal,
+        }
     );
 
     return response.data;
 };
+
+
+// =========================================================
+// HTTP PATCH
+// =========================================================
 
 const patch = async (
     path,
     data,
     { signal } = {}
 ) => {
+
     const response = await api.patch(
         path,
+
         data,
-        { signal }
+
+        {
+            signal,
+        }
     );
 
     return response.data;
@@ -347,65 +402,88 @@ const patch = async (
 
 
 // =========================================================
-// STRUCTURED ERROR NORMALIZATION
-// =========================================================
-//
-// Do not store complete Axios errors in Redux.
-//
-// Axios errors may contain non-serializable request
-// objects, headers and authentication information.
-//
-// Preserve backend validation errors and conflict fields.
-//
+// STRUCTURED ASSIGNMENT ERROR
 // =========================================================
 
 export const getAssignmentError = (error) => {
+
+    // =====================================================
+    // RESPONSE STATUS
+    // =====================================================
+
     const status = Number.isInteger(
         error?.response?.status
     )
         ? error.response.status
         : null;
 
-    const responseData = error?.response?.data;
+
+    // =====================================================
+    // RESPONSE DATA
+    // =====================================================
+
+    const responseData =
+        error?.response?.data;
 
     const data = isRecord(responseData)
         ? responseData
         : null;
+
+
+    // =====================================================
+    // REQUEST CANCELLATION
+    // =====================================================
 
     const aborted =
         error?.code === "ERR_CANCELED" ||
         error?.name === "AbortError" ||
         error?.name === "CanceledError";
 
+
+    // =====================================================
+    // ERROR MESSAGE
+    // =====================================================
+
     let message;
 
     if (aborted) {
+
         message = "So‘rov bekor qilindi.";
 
     } else if (
         typeof data?.detail === "string" &&
         data.detail.trim()
     ) {
+
         message = data.detail;
 
     } else if (
         typeof data?.message === "string" &&
         data.message.trim()
     ) {
+
         message = data.message;
 
     } else if (status) {
+
         message =
             ERROR_MESSAGES[status] ||
             "So‘rovni bajarishda xatolik yuz berdi.";
 
     } else if (error instanceof TypeError) {
+
         message = error.message;
 
     } else {
+
         message =
             "Server bilan bog‘lanib bo‘lmadi. Internetni tekshiring.";
     }
+
+
+    // =====================================================
+    // NORMALIZED ERROR RESPONSE
+    // =====================================================
 
     return {
         status,
@@ -424,7 +502,9 @@ export const getAssignmentError = (error) => {
                 : null,
 
         currentRevision:
-            Number.isSafeInteger(data?.current_revision)
+            Number.isSafeInteger(
+                data?.current_revision
+            )
                 ? data.current_revision
                 : null,
 
@@ -433,17 +513,23 @@ export const getAssignmentError = (error) => {
                 ? data.current_status
                 : null,
 
-        isConflict: status === 409,
+        isConflict:
+            status === 409,
 
-        isValidationError: status === 400,
+        isValidationError:
+            status === 400,
 
-        isUnauthorized: status === 401,
+        isUnauthorized:
+            status === 401,
 
-        isForbidden: status === 403,
+        isForbidden:
+            status === 403,
 
-        isNotFound: status === 404,
+        isNotFound:
+            status === 404,
 
-        isAborted: aborted,
+        isAborted:
+            aborted,
 
         isNetworkError:
             status === null &&
@@ -454,13 +540,18 @@ export const getAssignmentError = (error) => {
 
 
 // =========================================================
-// ASSIGNMENTS API
+// ASSIGNMENT SERVICE
 // =========================================================
 
 const AssignmentService = {
 
     // =====================================================
-    // 01. ASSIGNMENT CATALOG
+    // ASSIGNMENT CATALOG
+    // =====================================================
+
+
+    // =====================================================
+    // 1. GET ASSIGNMENTS
     // =====================================================
 
     getAssignments(
@@ -476,7 +567,7 @@ const AssignmentService = {
 
 
     // =====================================================
-    // 02. ASSIGNMENT DETAIL
+    // 2. GET ASSIGNMENT DETAIL
     // =====================================================
 
     getAssignment(
@@ -492,7 +583,7 @@ const AssignmentService = {
 
 
     // =====================================================
-    // 03. ASSIGNMENT TOPICS
+    // 3. GET TOPICS
     // =====================================================
 
     getTopics(
@@ -508,7 +599,7 @@ const AssignmentService = {
 
 
     // =====================================================
-    // 04. PROGRAMMING LANGUAGES
+    // 4. GET LANGUAGES
     // =====================================================
 
     getLanguages(
@@ -524,7 +615,12 @@ const AssignmentService = {
 
 
     // =====================================================
-    // 05. CREATE ASSIGNMENT
+    // ASSIGNMENT MANAGEMENT
+    // =====================================================
+
+
+    // =====================================================
+    // 5. CREATE ASSIGNMENT
     // =====================================================
 
     createAssignment(
@@ -540,7 +636,7 @@ const AssignmentService = {
 
 
     // =====================================================
-    // 06. UPDATE ASSIGNMENT DRAFT
+    // 6. UPDATE ASSIGNMENT
     // =====================================================
 
     updateAssignment(
@@ -557,7 +653,7 @@ const AssignmentService = {
 
 
     // =====================================================
-    // 07. PUBLISH ASSIGNMENT
+    // 7. PUBLISH ASSIGNMENT
     // =====================================================
 
     publishAssignment(
@@ -573,7 +669,7 @@ const AssignmentService = {
 
 
     // =====================================================
-    // 08. CLOSE ASSIGNMENT
+    // 8. CLOSE ASSIGNMENT
     // =====================================================
 
     closeAssignment(
@@ -589,7 +685,7 @@ const AssignmentService = {
 
 
     // =====================================================
-    // 09. ARCHIVE ASSIGNMENT
+    // 9. ARCHIVE ASSIGNMENT
     // =====================================================
 
     archiveAssignment(
@@ -605,25 +701,12 @@ const AssignmentService = {
 
 
     // =====================================================
-    // STUDENT — CURRENT ASSIGNMENT SUBMISSION
+    // STUDENT — ASSIGNMENT WORKSPACE
     // =====================================================
 
 
     // =====================================================
-    // 10. GET CURRENT SUBMISSION
-    // =====================================================
-    //
-    // Existing student:
-    //     Return the original submission response.
-    //
-    // Student has not started:
-    //     Return { submission: null }.
-    //
-    // Other HTTP errors:
-    //     Preserve the original rejection.
-    //
-    // Never create a submission automatically.
-    //
+    // 10. GET ASSIGNMENT SUBMISSION
     // =====================================================
 
     getAssignmentSubmission(
@@ -643,20 +726,7 @@ const AssignmentService = {
                 error?.response?.data?.detail;
 
 
-            // =============================================
-            // EMPTY STUDENT WORKSPACE
-            // =============================================
-            //
-            // Django currently returns HTTP 404 when
-            // the student's submission does not exist.
-            //
-            // Normalize only this specific response
-            // into the expected empty workspace state.
-            //
-            // Do not hide unrelated 404 responses.
-            // Do not swallow cancelled requests.
-            //
-            // =============================================
+            // Missing submission means an empty workspace.
 
             if (
                 !options.signal?.aborted &&
@@ -672,9 +742,7 @@ const AssignmentService = {
             }
 
 
-            // =============================================
-            // PRESERVE OTHER ERRORS
-            // =============================================
+            // Preserve all other errors.
 
             throw error;
         });
@@ -682,14 +750,7 @@ const AssignmentService = {
 
 
     // =====================================================
-    // 11. START PRIVATE SUBMISSION
-    // =====================================================
-    //
-    // Called only after an explicit student action.
-    //
-    // Backend initializes the private draft using
-    // the assignment starter code.
-    //
+    // 11. START SUBMISSION
     // =====================================================
 
     startSubmission(
@@ -716,17 +777,22 @@ const AssignmentService = {
         },
         options = {}
     ) {
+
+        // Validate source code
+
         if (typeof draft_code !== "string") {
             throw new TypeError(
                 "Dastur kodi matn bo‘lishi kerak."
             );
         }
 
+
+        // Save draft
+
         return patch(
             `${getAssignmentSubmissionPath(slug)}draft/`,
-            {
-                // Never trim or modify source code.
 
+            {
                 draft_code,
 
                 expected_revision:
@@ -734,6 +800,7 @@ const AssignmentService = {
                         expected_revision
                     ),
             },
+
             options
         );
     },
@@ -741,6 +808,17 @@ const AssignmentService = {
 
     // =====================================================
     // 13. SUBMIT IMMUTABLE ATTEMPT
+    // =====================================================
+    //
+    // Supports:
+    //
+    // - Regular assignment submission
+    // - Daily task submission
+    // - Draft revision validation
+    // - Student note validation
+    // - Daily item ID validation
+    // - AbortController
+    //
     // =====================================================
 
     submitSolution(
@@ -751,14 +829,69 @@ const AssignmentService = {
         },
         options = {}
     ) {
+
+        // =================================================
+        // VALIDATE STUDENT NOTE
+        // =================================================
+
         if (typeof student_note !== "string") {
             throw new TypeError(
                 "O‘quvchi izohi matn bo‘lishi kerak."
             );
         }
 
+
+        // =================================================
+        // DAILY TASK CONTEXT
+        // =================================================
+
+        const id = options.daily_item_id;
+
+        let query = "";
+
+
+        // =================================================
+        // DAILY ITEM ID VALIDATION
+        // =================================================
+
+        if (id !== undefined) {
+
+            const raw = String(id);
+
+            if (
+                (
+                    typeof id !== "string" &&
+                    !Number.isSafeInteger(id)
+                ) ||
+
+                !/^[0-9]{1,19}$/.test(raw) ||
+
+                /^0+$/.test(raw) ||
+
+                (
+                    raw.length === 19 &&
+                    raw > "9223372036854775807"
+                )
+            ) {
+                throw new TypeError(
+                    "Kunlik topshiriq ID si noto‘g‘ri."
+                );
+            }
+
+
+            // Build daily task query parameter
+
+            query = "?daily_item_id=" + raw;
+        }
+
+
+        // =================================================
+        // SUBMIT SOLUTION
+        // =================================================
+
         return post(
-            `${getAssignmentSubmissionPath(slug)}submit/`,
+            `${getAssignmentSubmissionPath(slug)}submit/${query}`,
+
             {
                 expected_revision:
                     validateDraftRevision(
@@ -767,6 +900,7 @@ const AssignmentService = {
 
                 student_note,
             },
+
             options
         );
     },
@@ -884,12 +1018,12 @@ const AssignmentService = {
 
 
     // =====================================================
-    // MENTOR — SUBMISSION DASHBOARD
+    // MENTOR — SUBMISSION MANAGEMENT
     // =====================================================
 
 
     // =====================================================
-    // 20. MENTOR SUBMISSION QUEUE
+    // 20. MENTOR SUBMISSIONS
     // =====================================================
 
     getMentorSubmissions(
@@ -921,7 +1055,7 @@ const AssignmentService = {
 
 
     // =====================================================
-    // 22. MENTOR ATTEMPT HISTORY
+    // 22. MENTOR ATTEMPTS
     // =====================================================
 
     getMentorAttempts(
@@ -938,7 +1072,7 @@ const AssignmentService = {
 
 
     // =====================================================
-    // 23. MENTOR ATTEMPT SOURCE CODE
+    // 23. MENTOR ATTEMPT DETAIL
     // =====================================================
 
     getMentorAttempt(
@@ -995,11 +1129,6 @@ const AssignmentService = {
 
 
     // =====================================================
-    // MENTOR — REVIEW ACTIONS
-    // =====================================================
-
-
-    // =====================================================
     // 26. START REVIEW
     // =====================================================
 
@@ -1035,9 +1164,9 @@ const AssignmentService = {
         options = {}
     ) {
 
-        // =============================================
+        // =================================================
         // SCORE VALIDATION
-        // =============================================
+        // =================================================
 
         if (
             !Number.isInteger(score) ||
@@ -1050,14 +1179,14 @@ const AssignmentService = {
         }
 
 
-        // =============================================
+        // =================================================
         // DECISION VALIDATION
-        // =============================================
+        // =================================================
 
         if (
-            !Object.values(REVIEW_DECISION).includes(
-                decision
-            )
+            !Object.values(
+                REVIEW_DECISION
+            ).includes(decision)
         ) {
             throw new TypeError(
                 "Mentor qarori noto‘g‘ri."
@@ -1065,15 +1194,20 @@ const AssignmentService = {
         }
 
 
-        // =============================================
+        // =================================================
         // FEEDBACK VALIDATION
-        // =============================================
+        // =================================================
 
         if (typeof feedback !== "string") {
             throw new TypeError(
                 "Feedback matn bo‘lishi kerak."
             );
         }
+
+
+        // =================================================
+        // CHANGES REQUESTED VALIDATION
+        // =================================================
 
         if (
             decision === REVIEW_DECISION.CHANGES_REQUESTED &&
@@ -1085,9 +1219,9 @@ const AssignmentService = {
         }
 
 
-        // =============================================
+        // =================================================
         // REVIEW NOTES VALIDATION
-        // =============================================
+        // =================================================
 
         if (
             !Array.isArray(notes) ||
@@ -1099,21 +1233,23 @@ const AssignmentService = {
         }
 
 
-        // =============================================
-        // FINALIZE REVIEW REQUEST
-        // =============================================
+        // =================================================
+        // FINALIZE REVIEW
+        // =====================================================
 
         return post(
             `${getMentorAttemptPath(
                 submissionId,
                 attemptId
             )}review/finalize/`,
+
             {
                 score,
                 decision,
                 feedback,
                 notes,
             },
+
             options
         );
     },

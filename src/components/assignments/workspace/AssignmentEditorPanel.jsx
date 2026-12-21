@@ -2,6 +2,7 @@ import React, {
     memo,
     useState,
 } from "react";
+import { Link } from "react-router-dom";
 
 import {
     AlertCircle,
@@ -1546,7 +1547,7 @@ function WorkspaceConflictPanel({
 // =========================================================
 
 const SubmissionSuccess = memo(
-    function SubmissionSuccess() {
+    function SubmissionSuccess({ daily }) {
         return (
             <div
                 role="status"
@@ -1578,9 +1579,23 @@ const SubmissionSuccess = memo(
 
                 <span className="min-w-0 break-words">
 
-                    Yechimingiz muvaffaqiyatli yuborildi.
-                    Natijalar bo‘limida yuborilgan kodni
-                    va mentor bahosini ko‘rishingiz mumkin.
+                    {daily ? (
+                        <>
+                            Yechimingiz yuborildi! Mentor tekshiruvi kutilmoqda.{" "}
+                            <Link
+                                to="/daily-tasks"
+                                className="font-semibold underline underline-offset-2"
+                            >
+                                Bugungi topshiriqlarga qaytish
+                            </Link>
+                        </>
+                    ) : (
+                        <>
+                            Yechimingiz muvaffaqiyatli yuborildi.
+                            Natijalar bo‘limida yuborilgan kodni
+                            va mentor bahosini ko‘rishingiz mumkin.
+                        </>
+                    )}
 
                 </span>
 
@@ -1765,7 +1780,7 @@ function ActiveEditorPanel({
 
         // The server confirmed the submission.
 
-        setSubmitted(true);
+        setSubmitted({ dailyItemId: workspace.dailyItemId });
 
         setSubmitModalOpen(false);
 
@@ -1935,10 +1950,11 @@ function ActiveEditorPanel({
                 {/* Successful submission feedback */}
 
                 {submitted &&
+                    submitted.dailyItemId === workspace.dailyItemId &&
                     !workspace.dirty &&
                     !workspace.error &&
                     !workspace.syncRequired && (
-                        <SubmissionSuccess />
+                        <SubmissionSuccess daily={submitted.dailyItemId != null} />
                 )}
 
 
