@@ -25,119 +25,73 @@ import {
     submitAssignmentSolution,
 } from "../assignments/assignmentSubmissionsSlice";
 
+import {
+    addNotification,
+} from "../notificationSlice";
 
-// =========================================================
-// FSOCIETY — STUDENT DAILY TASKS REDUX SLICE
-// =========================================================
-//
-// Responsibilities:
-//
-// - Today's daily plans
-// - Home page progress
-// - Daily plan details
-// - Daily plan history
-// - Independent request states
-// - Pagination
-// - Request cancellation
-// - Stale response protection
-// - Account isolation
-// - Submission progress refresh
-//
-// =========================================================
+import {
+    ASSIGNMENT_NOTIFICATION_EVENTS,
+    normalizeNotificationResourceId,
+} from "../../utils/assignments/assignmentNotificationLinks";
 
 
 // =========================================================
-// REQUEST STATE FACTORY
+// INITIAL STATE
 // =========================================================
 
 const slot = () => ({
-
     data: null,
-
     status: "idle",
-
     error: null,
-
     requestId: null,
-
 });
 
 
-// =========================================================
-// INITIAL STATE FACTORY
-// =========================================================
-
-const initial = (
-    ownerId = null
-) => ({
-
+const initial = (ownerId = null) => ({
     ownerId,
-
-    // Today's daily plans
 
     today: slot(),
 
-    // Home page progress
-
     home: slot(),
 
-    // Selected daily plan
-
     detail: {
-
         ...slot(),
-
         planId: null,
-
     },
-
-    // Daily plan history
 
     history: {
-
         ...slot(),
-
         page: 1,
-
         page_size: 6,
-
     },
-
 });
 
 
 // =========================================================
-// AUTHENTICATION OWNER
+// CURRENT USER
 // =========================================================
 
 function owner(payload) {
 
     const user =
-        payload?.user ??
-        payload;
+        payload?.user ?? payload;
 
     const id =
-        user?.id ??
-        user?.pk;
+        user?.id ?? user?.pk;
 
     return /^[1-9]\d*$/.test(String(id))
         ? String(id)
         : null;
-
 }
 
 
 // =========================================================
-// AUTHENTICATED READ THUNK FACTORY
+// REQUEST FACTORY
 // =========================================================
 
-function read(
-    key,
-    load
-) {
+function read(key, load) {
 
     return createAsyncThunk(
-
         "studentDailyTasks/" + key,
 
         async (arg, tools) => {
@@ -160,17 +114,11 @@ function read(
                 return tools.rejectWithValue(
                     getDailyTasksError(error)
                 );
-
             }
-
         },
 
         {
-
-            condition: (
-                _,
-                { getState }
-            ) => {
+            condition: (_, { getState }) => {
 
                 const {
                     auth,
@@ -185,175 +133,123 @@ function read(
                     !!studentDailyTasks?.ownerId &&
 
                     owner(auth.user) ===
-                    studentDailyTasks.ownerId
+                        studentDailyTasks.ownerId
                 );
-
             },
-
         }
-
     );
-
 }
 
 
 // =========================================================
-// FETCH HOME PAGE PROGRESS
+// HOME
 // =========================================================
 
 export const fetchDailyHome = read(
-
     "home",
 
     (_, opts) =>
         api.getHome(opts)
-
 );
 
 
 // =========================================================
-// FETCH TODAY'S DAILY TASKS
+// TODAY
 // =========================================================
 
 export const fetchDailyToday = read(
-
     "today",
 
     (_, opts) =>
         api.getToday(opts)
-
 );
 
 
 // =========================================================
-// FETCH DAILY PLAN DETAIL
+// PLAN DETAIL
 // =========================================================
 
 export const fetchDailyPlan = read(
-
     "detail",
 
     (id, opts) =>
-        api.getPlan(
-            id,
-            opts
-        )
-
+        api.getPlan(id, opts)
 );
 
 
 // =========================================================
-// FETCH DAILY PLAN HISTORY
+// HISTORY
 // =========================================================
 
 export const fetchDailyHistory = read(
-
     "history",
 
     (params, opts) =>
-        api.getHistory(
-            params,
-            opts
-        )
-
+        api.getHistory(params, opts)
 );
 
 
 // =========================================================
-// REQUEST REDUCER FACTORY
+// ASYNC REDUCER BINDER
 // =========================================================
 
-function bind(
-    builder,
-    key,
-    thunk
-) {
+function bind(builder, key, thunk) {
 
     // =====================================================
     // PENDING
     // =====================================================
 
     builder.addCase(
-
         thunk.pending,
 
         (state, { meta }) => {
 
             const part = state[key];
 
-            // ---------------------------------------------
-            // DAILY PLAN DETAIL
-            // ---------------------------------------------
 
             if (key === "detail") {
 
-                const planId = String(
-                    meta.arg
-                ).trim();
+                const planId =
+                    String(meta.arg).trim();
 
                 if (part.planId !== planId) {
-
                     part.data = null;
-
                 }
 
                 part.planId = planId;
-
             }
 
-            // ---------------------------------------------
-            // HISTORY PAGINATION
-            // ---------------------------------------------
 
             if (key === "history") {
 
                 const {
-
                     page = 1,
-
                     page_size = 6,
-
                 } = meta.arg ?? {};
 
                 if (
                     page !== part.page ||
+
                     page_size !== part.page_size
                 ) {
-
                     part.data = null;
-
                 }
 
-                Object.assign(
-                    part,
-                    {
-                        page,
-                        page_size,
-                    }
-                );
-
+                Object.assign(part, {
+                    page,
+                    page_size,
+                });
             }
 
-            // ---------------------------------------------
-            // COMMON REQUEST STATE
-            // ---------------------------------------------
 
-            Object.assign(
+            Object.assign(part, {
+                status: "loading",
 
-                part,
+                requestId: meta.requestId,
 
-                {
-                    status: "loading",
-
-                    requestId: meta.requestId,
-
-                    error: null,
-                }
-
-            );
-
+                error: null,
+            });
         }
-
     );
 
 
@@ -362,39 +258,26 @@ function bind(
     // =====================================================
 
     builder.addCase(
-
         thunk.fulfilled,
 
         (state, { meta, payload }) => {
 
             const part = state[key];
 
-            // Ignore outdated responses.
-
             if (
                 part.requestId !== meta.requestId
             ) {
-
                 return;
-
             }
 
-            Object.assign(
+            Object.assign(part, {
+                data: payload,
 
-                part,
+                status: "succeeded",
 
-                {
-                    data: payload,
-
-                    status: "succeeded",
-
-                    requestId: null,
-                }
-
-            );
-
+                requestId: null,
+            });
         }
-
     );
 
 
@@ -403,38 +286,24 @@ function bind(
     // =====================================================
 
     builder.addCase(
-
         thunk.rejected,
 
-        (
-            state,
-            {
-                meta,
-                payload,
-                error,
-            }
-        ) => {
+        (state, { meta, payload, error }) => {
 
             const part = state[key];
-
-            // Ignore outdated errors.
 
             if (
                 part.requestId !== meta.requestId
             ) {
-
                 return;
-
             }
 
             part.requestId = null;
 
-            // ---------------------------------------------
-            // REQUEST CANCELLATION
-            // ---------------------------------------------
 
             if (
                 meta.aborted ||
+
                 payload?.isAborted
             ) {
 
@@ -444,27 +313,19 @@ function bind(
                         : "succeeded";
 
                 return;
-
             }
 
-            // ---------------------------------------------
-            // REQUEST FAILURE
-            // ---------------------------------------------
 
             part.data = null;
 
             part.status = "failed";
 
-            part.error = payload ?? {
-
-                message: error.message,
-
-            };
-
+            part.error =
+                payload ?? {
+                    message: error.message,
+                };
         }
-
     );
-
 }
 
 
@@ -473,52 +334,27 @@ function bind(
 // =========================================================
 
 const slice = createSlice({
-
     name: "studentDailyTasks",
 
     initialState: initial(),
 
-    // =====================================================
-    // LOCAL REDUCERS
-    // =====================================================
-
     reducers: {
-
-        // -------------------------------------------------
-        // CLEAR SELECTED DAILY PLAN
-        // -------------------------------------------------
 
         clearDailyPlan(state) {
 
             state.detail = {
-
                 ...slot(),
 
                 planId: null,
-
             };
-
         },
-
-        // -------------------------------------------------
-        // RESET DAILY TASKS
-        // -------------------------------------------------
 
         resetStudentDailyTasks: state =>
             initial(state.ownerId),
-
     },
 
 
-    // =====================================================
-    // EXTRA REDUCERS
-    // =====================================================
-
     extraReducers(builder) {
-
-        // -------------------------------------------------
-        // HOME
-        // -------------------------------------------------
 
         bind(
             builder,
@@ -526,19 +362,11 @@ const slice = createSlice({
             fetchDailyHome
         );
 
-        // -------------------------------------------------
-        // TODAY
-        // -------------------------------------------------
-
         bind(
             builder,
             "today",
             fetchDailyToday
         );
-
-        // -------------------------------------------------
-        // DETAIL
-        // -------------------------------------------------
 
         bind(
             builder,
@@ -546,84 +374,66 @@ const slice = createSlice({
             fetchDailyPlan
         );
 
-        // -------------------------------------------------
-        // HISTORY
-        // -------------------------------------------------
-
         bind(
             builder,
             "history",
             fetchDailyHistory
         );
 
-        // -------------------------------------------------
-        // NEW LOGIN
-        // -------------------------------------------------
+
+        // =================================================
+        // LOGIN SUCCESS
+        // =================================================
 
         builder.addCase(
-
             signUserSuccess,
 
             (_, action) =>
                 initial(
                     owner(action.payload)
                 )
-
         );
 
-        // -------------------------------------------------
-        // AUTHENTICATION CHECK
-        // -------------------------------------------------
+
+        // =================================================
+        // AUTH CHECK SUCCESS
+        // =================================================
 
         builder.addCase(
-
             checkAuthSuccess,
 
             (state, action) => {
 
-                const next = owner(
-                    action.payload
-                );
+                const next =
+                    owner(action.payload);
 
                 if (
                     !next ||
+
                     state.ownerId !== next
                 ) {
-
                     return initial(next);
-
                 }
-
             }
-
         );
 
-        // -------------------------------------------------
-        // LOGOUT AND AUTHENTICATION FAILURE
-        // -------------------------------------------------
+
+        // =================================================
+        // AUTHENTICATION RESET
+        // =================================================
 
         builder.addMatcher(
-
             isAnyOf(
-
                 signUserStart,
-
                 signUserFailure,
-
                 signUserFailer,
-
                 checkAuthFailure,
-
                 logoutUser
-
             ),
 
             () => initial()
-
         );
-
     },
-
 });
 
 
@@ -632,11 +442,8 @@ const slice = createSlice({
 // =========================================================
 
 export const {
-
     clearDailyPlan,
-
     resetStudentDailyTasks,
-
 } = slice.actions;
 
 
@@ -664,59 +471,42 @@ export const selectDailyHistory = state =>
 // REFRESH DAILY PROGRESS
 // =========================================================
 //
-// Refresh previously requested daily task resources.
+// Assignment boshlanganda yoki yechim yuborilganda
+// avval yuklangan ma’lumotlarni yangilaydi.
 //
 // =========================================================
 
-export const refreshDailyProgress = () =>
-    (dispatch, getState) => {
+export const refreshDailyProgress =
+    () => (dispatch, getState) => {
 
         const {
-
             home,
-
             today,
-
             detail,
-
         } = getState().studentDailyTasks;
 
         const jobs = [];
 
-        // -------------------------------------------------
-        // REFRESH HOME
-        // -------------------------------------------------
 
         if (home.status !== "idle") {
 
             jobs.push(
-                dispatch(
-                    fetchDailyHome()
-                )
+                dispatch(fetchDailyHome())
             );
-
         }
 
-        // -------------------------------------------------
-        // REFRESH TODAY
-        // -------------------------------------------------
 
         if (today.status !== "idle") {
 
             jobs.push(
-                dispatch(
-                    fetchDailyToday()
-                )
+                dispatch(fetchDailyToday())
             );
-
         }
 
-        // -------------------------------------------------
-        // REFRESH SELECTED DAILY PLAN
-        // -------------------------------------------------
 
         if (
             detail.planId &&
+
             detail.status !== "idle"
         ) {
 
@@ -727,42 +517,96 @@ export const refreshDailyProgress = () =>
                     )
                 )
             );
-
         }
 
-        return Promise.all(jobs);
 
+        return Promise.all(jobs);
     };
 
 
 // =========================================================
-// SUBMISSION PROGRESS EVENTS
+// ASSIGNMENT PROGRESS EVENTS
 // =========================================================
 
 const changed = isAnyOf(
-
     startAssignmentSubmission.fulfilled,
 
     submitAssignmentSolution.fulfilled
-
 );
+
+
+// =========================================================
+// DAILY PLAN NOTIFICATION VALIDATION
+// =========================================================
+
+function publishedPlan(notice, userId) {
+
+    if (
+        notice?.content_type !== "task" ||
+
+        notice.metadata?.event !==
+            ASSIGNMENT_NOTIFICATION_EVENTS.DAILY_PLAN_PUBLISHED ||
+
+        !normalizeNotificationResourceId(
+            notice.id
+        )
+    ) {
+        return null;
+    }
+
+
+    const recipient =
+        notice.recipient?.id ??
+        notice.recipient_id ??
+        notice.recipient;
+
+
+    if (
+        recipient != null &&
+
+        String(recipient) !== userId
+    ) {
+        return null;
+    }
+
+
+    return normalizeNotificationResourceId(
+        notice.metadata.plan_id
+    );
+}
 
 
 // =========================================================
 // DAILY PROGRESS MIDDLEWARE
 // =========================================================
+//
+// Handles:
+//
+// - Assignment started
+// - Assignment submitted
+// - Daily plan published
+// - Duplicate notification prevention
+// - Authentication session isolation
+//
+// =========================================================
 
-export const dailyProgressMiddleware =
-    store =>
-    next =>
-    action => {
+export const dailyProgressMiddleware = store => {
+
+    // Har bir Redux store uchun alohida cache.
+
+    const seen = new Set();
+
+
+    return next => action => {
 
         const before = store.getState();
 
-        // Verify the current submission request.
+
+        // ================================================
+        // SUBMISSION PROGRESS VALIDATION
+        // ================================================
 
         const refresh =
-
             changed(action) &&
 
             action.meta.requestId != null &&
@@ -771,34 +615,137 @@ export const dailyProgressMiddleware =
                 ?.write
                 ?.requestId === action.meta.requestId;
 
+
+        // ================================================
+        // CONTINUE REDUX FLOW
+        // ================================================
+
         const result = next(action);
 
-        // Refresh only for the current account.
+
+        const {
+            studentDailyTasks: daily,
+            auth,
+        } = store.getState();
+
+
+        // ================================================
+        // SESSION RESET
+        // ================================================
 
         if (
-            refresh &&
+            !daily?.ownerId ||
 
-            before.studentDailyTasks?.ownerId &&
+            daily.ownerId !==
+                before.studentDailyTasks?.ownerId ||
 
-            before.studentDailyTasks.ownerId ===
-                store.getState()
-                    .studentDailyTasks
-                    ?.ownerId
+            signUserSuccess.match(action) ||
+
+            resetStudentDailyTasks.match(action)
         ) {
+
+            seen.clear();
+
+            return result;
+        }
+
+
+        // ================================================
+        // ASSIGNMENT PROGRESS REFRESH
+        // ================================================
+
+        if (refresh) {
 
             store.dispatch(
                 refreshDailyProgress()
             );
-
         }
 
-        return result;
 
+        // ================================================
+        // REAL-TIME NOTIFICATION VALIDATION
+        // ================================================
+
+        if (
+            !addNotification.match(action) ||
+
+            !auth?.isLoggedIn ||
+
+            auth.isLoading !== false ||
+
+            owner(auth.user) !== daily.ownerId
+        ) {
+            return result;
+        }
+
+
+        // ================================================
+        // DAILY PLAN IDENTIFICATION
+        // ================================================
+
+        const planId = publishedPlan(
+            action.payload,
+            daily.ownerId
+        );
+
+
+        // ================================================
+        // DUPLICATE PROTECTION
+        // ================================================
+
+        if (
+            !planId ||
+
+            seen.has(planId)
+        ) {
+            return result;
+        }
+
+
+        seen.add(planId);
+
+
+        // Cache hajmi chegaralangan.
+
+        if (seen.size > 256) {
+
+            seen.delete(
+                seen.values().next().value
+            );
+        }
+
+
+        // ================================================
+        // REFRESH HOME DAILY TASKS
+        // ================================================
+
+        if (daily.home.status !== "idle") {
+
+            store.dispatch(
+                fetchDailyHome()
+            );
+        }
+
+
+        // ================================================
+        // REFRESH TODAY DAILY TASKS
+        // ================================================
+
+        if (daily.today.status !== "idle") {
+
+            store.dispatch(
+                fetchDailyToday()
+            );
+        }
+
+
+        return result;
     };
+};
 
 
 // =========================================================
-// EXPORT REDUCER
+// EXPORT
 // =========================================================
 
 export default slice.reducer;

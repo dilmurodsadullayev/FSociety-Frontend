@@ -39,6 +39,7 @@ import {
 } from "../../utils/imageUtils";
 
 import PublicFramedAvatar from "../ui/PublicFramedAvatar";
+import { getDailyPlanMeta } from "./dropdown/notificationUtils";
 
 
 // =========================================================
@@ -204,7 +205,8 @@ const NotificationCard = ({
         sender.image_url ||
         getUserAvatarUrl(sender);
 
-    const meta = getNotificationMeta(
+    const daily = getDailyPlanMeta(notification);
+    const meta = daily ?? getNotificationMeta(
         notification
     );
 
@@ -227,7 +229,7 @@ const NotificationCard = ({
     //
     // =====================================================
 
-    const tone =
+    const tone = daily ? "" :
         TYPE_TONES[meta.type || type] ||
         TYPE_TONES.info;
 

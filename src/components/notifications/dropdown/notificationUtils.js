@@ -1,8 +1,9 @@
-import { getAssignmentNotificationUrl } from "../../../utils/assignments/assignmentNotificationLinks";
+import { ASSIGNMENT_NOTIFICATION_EVENTS, getAssignmentNotificationUrl } from "../../../utils/assignments/assignmentNotificationLinks";
 
 import {
     AlertTriangle,
     Award,
+    CalendarCheck,
     CheckCircle2,
     Coins,
     Info,
@@ -367,7 +368,30 @@ const TYPE_META = {
 // NOTIFICATION META
 // =========================================================
 
+const dailyTone =
+    "!border-teal-200 !bg-teal-50 !text-teal-800 " +
+    "dark:!border-teal-400/30 dark:!bg-teal-500/15 dark:!text-teal-300";
+
+const dailyMeta = Object.freeze({
+    type: "task",
+    Icon: CalendarCheck,
+    label: "Kunlik reja",
+    iconBox: dailyTone,
+    pill: dailyTone,
+    glow: "from-teal-500/[0.12]",
+    dot: "bg-teal-400",
+});
+
+export const getDailyPlanMeta = notification =>
+    notification?.content_type === "task" &&
+    notification.metadata?.event === ASSIGNMENT_NOTIFICATION_EVENTS.DAILY_PLAN_PUBLISHED
+        ? dailyMeta
+        : null;
+
 export const getNotificationMeta = (notification) => {
+    const daily = getDailyPlanMeta(notification);
+    if (daily) return daily;
+
     const type = getContentType(notification);
 
     // =====================================================
