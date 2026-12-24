@@ -768,12 +768,7 @@ const LOADER_STYLES = `
 
     .fs-loader-brand-original
     .fs-loader-brand-face {
-
-        width:
-            calc(
-                var(--fs-brand-word-width)
-                + 2px
-            );
+        width: max-content;
     }
 
     .fs-loader-brand-final
@@ -787,22 +782,22 @@ const LOADER_STYLES = `
 
        No delete animation.
        No repeating wordmark cycle.
+
+       The word keeps its real width and is revealed
+       in equal steps, so no letter is cut in half.
     ==================================================== */
 
     .fs-loader-brand-typing {
+        position: relative;
+
         display: block;
 
-        width: 0;
-
-        box-sizing: content-box;
-
-        overflow: hidden;
+        width: max-content;
 
         white-space: nowrap;
+    }
 
-        border-right:
-            2px solid var(--fs-cursor-color);
-
+    .fs-loader-brand-typing > span {
         animation:
             fsLoaderBrandTyping
             var(--fs-brand-type-duration)
@@ -811,9 +806,35 @@ const LOADER_STYLES = `
                 end
             )
             var(--fs-brand-type-delay)
+            both;
+    }
+
+    .fs-loader-brand-typing::after {
+        content: "";
+
+        position: absolute;
+
+        top: 10%;
+
+        bottom: 10%;
+
+        left: 0;
+
+        width: 2px;
+
+        background: var(--fs-cursor-color);
+
+        animation:
+            fsLoaderBrandCaretMove
+            var(--fs-brand-type-duration)
+            steps(
+                var(--fs-brand-letter-count),
+                end
+            )
+            var(--fs-brand-type-delay)
             both,
 
-            fsLoaderCursorBlink
+            fsLoaderBrandCaretBlink
             520ms
             step-end
             2
@@ -823,12 +844,35 @@ const LOADER_STYLES = `
     @keyframes fsLoaderBrandTyping {
 
         from {
-            width: 0;
+            clip-path: inset(0 100% 0 0);
         }
 
         to {
-            width:
-                var(--fs-brand-word-width);
+            clip-path: inset(0 0 0 0);
+        }
+    }
+
+    @keyframes fsLoaderBrandCaretMove {
+
+        from {
+            left: 0;
+        }
+
+        to {
+            left: 100%;
+        }
+    }
+
+    @keyframes fsLoaderBrandCaretBlink {
+
+        0%,
+        49% {
+            opacity: 1;
+        }
+
+        50%,
+        100% {
+            opacity: 0;
         }
     }
 
@@ -1167,17 +1211,10 @@ const LOADER_STYLES = `
            DISABLE BRAND TYPEWRITER
         ================================================ */
 
-        .fs-loader-brand-typing {
+        .fs-loader-brand-typing > span,
+        .fs-loader-brand-typing::after {
 
             animation: none !important;
-
-            width:
-                var(--fs-brand-word-width)
-                !important;
-
-            border-right-color:
-                transparent
-                !important;
         }
 
 
