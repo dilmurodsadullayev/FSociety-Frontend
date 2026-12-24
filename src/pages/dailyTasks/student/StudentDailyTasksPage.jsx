@@ -25,9 +25,11 @@ import {
     selectDailyToday,
 } from "../../../features/dailyTasks/studentDailyTasksSlice";
 
-import StudentDailyHistory from "../../../components/dailyTasks/student/StudentDailyHistory";
+import StudentDailyHistory
+    from "../../../components/dailyTasks/student/StudentDailyHistory";
 
-import StudentDailyPlan from "../../../components/dailyTasks/student/StudentDailyPlan";
+import StudentDailyPlan
+    from "../../../components/dailyTasks/student/StudentDailyPlan";
 
 import {
     StudentDailySkeleton,
@@ -37,20 +39,63 @@ import {
 
 
 // =========================================================
+// TAB SWITCH SKELETON DURATION
+// =========================================================
+
+const SWITCH_MS = 220;
+
+
+// =========================================================
 // STUDENT DAILY TASKS PAGE
 // =========================================================
 
 export default function StudentDailyTasksPage() {
-
     const dispatch = useDispatch();
-
 
     // =====================================================
     // LOCAL STATE
     // =====================================================
 
+    const [selection, select] = useState(null);
+
     const [history, setHistory] = useState(false);
 
+    const [switching, setSwitching] = useState(false);
+
+    const [todayOwner, setTodayOwner] = useState(null);
+
+    // =====================================================
+    // CHANGE TAB
+    // =====================================================
+
+    function changeTab(past) {
+        if (past === history) {
+            return;
+        }
+
+        setSwitching(true);
+
+        setTodayOwner(null);
+
+        setHistory(past);
+    }
+
+    // =====================================================
+    // TAB TRANSITION LOADING
+    // =====================================================
+
+    useEffect(() => {
+        if (!switching) return;
+
+        const timer = setTimeout(
+            () => setSwitching(false),
+
+            SWITCH_MS
+        );
+
+        return () => clearTimeout(timer);
+
+    }, [switching, history]);
 
     // =====================================================
     // WINTER MODE
@@ -65,33 +110,34 @@ export default function StudentDailyTasksPage() {
         ? Snowflake
         : Terminal;
 
-
     // =====================================================
-    // CURRENT OWNER
+    // CURRENT STUDENT
     // =====================================================
 
     const owner = useSelector(
-        state => state.studentDailyTasks.ownerId
+        (state) => state.studentDailyTasks.ownerId
     );
 
-
     // =====================================================
-    // AUTHENTICATION CHECK
+    // AUTHENTICATION READY
     // =====================================================
 
     const ready = useSelector(
         ({ auth }) =>
             auth.isLoggedIn === true &&
+
             auth.isLoading === false &&
+
             !!owner &&
+
             String(
-                auth.user?.id ?? auth.user?.pk
+                auth.user?.id ??
+                auth.user?.pk
             ) === owner
     );
 
-
     // =====================================================
-    // REDUX STATE
+    // REDUX DAILY TASKS
     // =====================================================
 
     const {
@@ -99,7 +145,6 @@ export default function StudentDailyTasksPage() {
         status,
         error,
     } = useSelector(selectDailyToday);
-
 
     // =====================================================
     // LOADING STATE
@@ -110,6 +155,12 @@ export default function StudentDailyTasksPage() {
         status === "idle" ||
         status === "loading";
 
+    const enteringToday =
+        !history &&
+        (
+            switching ||
+            todayOwner !== owner
+        );
 
     // =====================================================
     // ERROR STATE
@@ -119,15 +170,15 @@ export default function StudentDailyTasksPage() {
         ready &&
         (
             status === "failed" ||
+
             (
                 status === "succeeded" &&
                 !Array.isArray(data)
             )
         );
 
-
     // =====================================================
-    // VALID PLANS
+    // AVAILABLE PLANS
     // =====================================================
 
     const plans =
@@ -135,27 +186,40 @@ export default function StudentDailyTasksPage() {
             ? data
             : [];
 
-
     // =====================================================
-    // REFRESH TODAY
+    // REFRESH DAILY TASKS
     // =====================================================
 
-    const refresh = () =>
+    const refresh = () => {
         dispatch(fetchDailyToday());
-
+    };
 
     // =====================================================
-    // FETCH TODAY'S TASKS
+    // FETCH TODAY PLANS
     // =====================================================
 
     useEffect(() => {
-        if (!ready || history) return;
+        if (!ready || history) {
+            return;
+        }
 
         const request = dispatch(
             fetchDailyToday()
         );
 
-        return () => request.abort();
+        let active = true;
+
+        request.then(() => {
+            if (active) {
+                setTodayOwner(owner);
+            }
+        });
+
+        return () => {
+            active = false;
+
+            request.abort();
+        };
 
     }, [
         dispatch,
@@ -164,6 +228,18 @@ export default function StudentDailyTasksPage() {
         history,
     ]);
 
+    // =====================================================
+    // SELECTED PLAN
+    // =====================================================
+
+    const plan =
+        plans.find(
+            (item) =>
+                selection?.owner === owner &&
+                item.plan_id === selection.id
+        ) ||
+
+        plans[0];
 
     // =====================================================
     // RENDER
@@ -173,115 +249,165 @@ export default function StudentDailyTasksPage() {
         <main
             className="
                 mx-auto
+
                 w-full
-                min-w-0
-                max-w-4xl
-                space-y-5
-                px-3 py-5
+                max-w-6xl
+
+                space-y-4
+
+                px-3
+                py-5
+
                 text-slate-900
                 dark:text-slate-100
+
                 sm:px-6
             "
         >
-
-            {/* PAGE HEADER */}
+            {/* ========================================= */}
+            {/* PAGE HEADER                               */}
+            {/* ========================================= */}
 
             <header
                 className="
-                    overflow-hidden
-                    rounded-3xl
+                    rounded-2xl
+
                     border
-                    border-slate-200
-                    bg-white/95
+                    border-indigo-200
+
+                    bg-gradient-to-r
+                    from-white
+                    via-sky-50
+                    to-indigo-50
+
+                    p-4
+
                     shadow-sm
-                    backdrop-blur
+
                     dark:border-white/10
-                    dark:bg-[#0d141e]/95
+
+                    dark:from-[#101b2d]
+                    dark:via-[#101d30]
+                    dark:to-[#191831]
+
+                    sm:px-6
+                    sm:py-5
                 "
             >
-
-                {/* TOP GRADIENT */}
-
                 <div
-                    className={
-                        "h-1 bg-gradient-to-r " +
-                        (
-                            winter
-                                ? "from-cyan-400 via-sky-500 to-indigo-500"
-                                : "from-teal-500 via-emerald-400 to-cyan-500"
-                        )
-                    }
-                />
+                    className="
+                        flex
+                        flex-col
+                        gap-3
 
-
-                {/* HEADER CONTENT */}
-
-                <div className="space-y-4 p-4 sm:p-6">
-
-                    {/* FSOCIETY BRAND */}
+                        md:flex-row
+                        md:items-center
+                        md:justify-between
+                    "
+                >
+                    {/* ================================= */}
+                    {/* HEADER INFORMATION                */}
+                    {/* ================================= */}
 
                     <div
                         className="
-                            flex items-center gap-2
-                            font-mono
-                            text-xs
-                            font-bold
-                            tracking-widest
-                            text-cyan-800
-                            dark:text-cyan-300
+                            flex
+                            items-center
+                            gap-3
                         "
                     >
+                        {/* WINTER / NORMAL ICON */}
+
                         <Mark
-                            size={17}
+                            size={52}
                             aria-hidden="true"
+                            className="
+                                shrink-0
+
+                                rounded-xl
+
+                                border
+                                border-indigo-300/40
+
+                                bg-indigo-500/10
+
+                                p-2.5
+
+                                text-indigo-700
+                                dark:text-indigo-300
+                            "
                         />
 
-                        FSOCIETY / REJALAR
+                        {/* TITLE */}
+
+                        <div>
+                            <p
+                                className="
+                                    font-mono
+
+                                    text-xs
+                                    font-bold
+
+                                    tracking-widest
+
+                                    text-cyan-800
+                                    dark:text-cyan-300
+                                "
+                            >
+                                FSOCIETY://REJALAR
+                            </p>
+
+                            <h1
+                                className="
+                                    text-xl
+                                    font-bold
+                                    tracking-tight
+
+                                    sm:text-[26px]
+                                    sm:leading-8
+                                "
+                            >
+                                {history
+                                    ? "Rejalar"
+                                    : "Bugungi"
+                                }{" "}
+
+                                <span
+                                    className="
+                                        bg-gradient-to-r
+
+                                        from-indigo-700
+                                        to-cyan-700
+
+                                        bg-clip-text
+
+                                        text-transparent
+
+                                        dark:from-violet-300
+                                        dark:to-cyan-300
+                                    "
+                                >
+                                    {history
+                                        ? "tarixi"
+                                        : "topshiriqlar"
+                                    }
+                                </span>
+                            </h1>
+                        </div>
                     </div>
 
-
-                    {/* PAGE TITLE */}
-
-                    <h1
-                        className="
-                            text-2xl
-                            font-bold
-                            tracking-tight
-                            sm:text-3xl
-                        "
-                    >
-                        {history
-                            ? "Rejalar tarixi"
-                            : "Bugungi topshiriqlar"}
-                    </h1>
-
-
-                    {/* PAGE DESCRIPTION */}
-
-                    <p
-                        className="
-                            text-sm
-                            text-slate-600
-                            dark:text-slate-300
-                        "
-                    >
-                        {history
-                            ? "Natijalarni ko‘rish uchun bugungi yoki avvalgi rejani oching."
-                            : "Foiz mentor qabul qilgan asosiy yechimlar bo‘yicha hisoblanadi. Bonuslar alohida sanaladi."}
-                    </p>
-
-
-                    {/* NAVIGATION */}
+                    {/* ================================= */}
+                    {/* HEADER ACTIONS                    */}
+                    {/* ================================= */}
 
                     <div
                         className="
-                            flex flex-wrap
+                            flex
                             items-center
                             gap-2
                         "
                     >
-
-                        {/* TODAY AND HISTORY */}
+                        {/* TODAY / HISTORY TABS */}
 
                         <div
                             role="group"
@@ -290,166 +416,271 @@ export default function StudentDailyTasksPage() {
                                 grid
                                 flex-1
                                 grid-cols-2
-                                rounded-2xl
-                                bg-slate-100
+
+                                rounded-xl
+
+                                border
+                                border-slate-200
+
+                                bg-white/80
+
                                 p-1
-                                dark:bg-slate-800
-                                sm:max-w-xs
+
+                                dark:border-white/10
+                                dark:bg-slate-950/60
                             "
                         >
                             {[
-                                [false, "Bugun", CalendarDays],
-                                [true, "Tarix", History],
-                            ].map(([
-                                past,
-                                label,
-                                Icon,
-                            ]) => (
+                                [
+                                    false,
+                                    "Bugun",
+                                    CalendarDays,
+                                ],
 
-                                <button
-                                    key={label}
-                                    type="button"
-                                    aria-pressed={history === past}
-
-                                    onClick={() => setHistory(past)}
-
-                                    className={
-                                        `flex
-                                        min-h-11
-                                        items-center
-                                        justify-center
-                                        gap-1
-                                        rounded-xl
-                                        px-2
-                                        text-sm
-                                        font-semibold
-                                        focus-visible:ring-2
-                                        focus-visible:ring-cyan-500 ` +
-                                        (
+                                [
+                                    true,
+                                    "Tarix",
+                                    History,
+                                ],
+                            ].map(
+                                ([past, label, Icon]) => (
+                                    <button
+                                        key={label}
+                                        type="button"
+                                        aria-pressed={
                                             history === past
-                                                ? "bg-white text-teal-800 shadow-sm dark:bg-slate-950 dark:text-cyan-300"
-                                                : ""
-                                        )
-                                    }
-                                >
-                                    <Icon
-                                        size={16}
-                                        aria-hidden="true"
-                                    />
+                                        }
+                                        onClick={() =>
+                                            changeTab(past)
+                                        }
+                                        className={`
+                                            flex
 
-                                    {label}
-                                </button>
+                                            min-h-11
 
-                            ))}
+                                            items-center
+                                            justify-center
+                                            gap-1.5
+
+                                            rounded-lg
+
+                                            px-2
+
+                                            text-sm
+                                            font-semibold
+
+                                            focus-visible:ring-2
+                                            focus-visible:ring-cyan-500
+
+                                            sm:px-4
+
+                                            ${
+                                                history === past
+                                                    ? `
+                                                        bg-gradient-to-r
+                                                        from-indigo-700
+                                                        to-violet-700
+
+                                                        text-white
+                                                        shadow-sm
+                                                    `
+                                                    : `
+                                                        text-slate-700
+
+                                                        hover:bg-indigo-50
+
+                                                        dark:text-slate-300
+                                                        dark:hover:bg-white/10
+                                                    `
+                                            }
+                                        `}
+                                    >
+                                        <Icon
+                                            size={16}
+                                            aria-hidden="true"
+                                        />
+
+                                        {label}
+                                    </button>
+                                )
+                            )}
                         </div>
 
+                        {/* ============================= */}
+                        {/* REFRESH BUTTON                */}
+                        {/* ============================= */}
 
-                        {/* REFRESH BUTTON */}
-
-                        {!history && !failed && (
-                            <button
-                                type="button"
-                                disabled={loading}
-                                onClick={refresh}
-
-                                aria-label={
-                                    loading
-                                        ? "Yuklanmoqda"
-                                        : "Yangilash"
-                                }
-
-                                className="
-                                    ml-auto
-                                    inline-flex
-                                    min-h-11
-                                    min-w-11
-                                    items-center
-                                    justify-center
-                                    gap-2
-                                    rounded-xl
-                                    border
-                                    border-slate-400/50
-                                    px-3
-                                    text-sm
-                                    disabled:opacity-60
-                                "
-                            >
-
-                                <RefreshCw
-                                    size={16}
-                                    aria-hidden="true"
-
-                                    className={
-                                        loading
-                                            ? "motion-safe:animate-spin"
-                                            : ""
+                        {!history &&
+                            (enteringToday || !failed) && (
+                                <button
+                                    type="button"
+                                    disabled={
+                                        loading ||
+                                        enteringToday
                                     }
-                                />
+                                    onClick={refresh}
+                                    title="Yangilash"
+                                    aria-label={
+                                        loading || enteringToday
+                                            ? "Yuklanmoqda"
+                                            : "Yangilash"
+                                    }
+                                    className="
+                                        grid
 
-                                <span className="hidden sm:inline">
-                                    {loading
-                                        ? "Yuklanmoqda…"
-                                        : "Yangilash"}
-                                </span>
+                                        h-11
+                                        w-11
 
-                            </button>
-                        )}
+                                        shrink-0
 
+                                        place-items-center
+
+                                        rounded-xl
+
+                                        border
+                                        border-indigo-300/40
+
+                                        bg-indigo-500/10
+
+                                        text-indigo-700
+
+                                        hover:bg-indigo-500/20
+
+                                        focus-visible:ring-2
+
+                                        disabled:opacity-50
+
+                                        dark:text-indigo-200
+                                    "
+                                >
+                                    <RefreshCw
+                                        size={17}
+                                        aria-hidden="true"
+                                        className={
+                                            loading || enteringToday
+                                                ? "motion-safe:animate-spin"
+                                                : ""
+                                        }
+                                    />
+                                </button>
+                            )}
                     </div>
-
                 </div>
 
+                {/* ===================================== */}
+                {/* MULTIPLE DAILY PLANS                  */}
+                {/* ===================================== */}
+
+                {!history &&
+                    !enteringToday &&
+                    !failed &&
+                    plans.length > 1 && (
+                        <label
+                            className="
+                                mt-3
+
+                                flex
+                                flex-col
+                                gap-2
+
+                                border-t
+                                border-slate-400/20
+
+                                pt-3
+
+                                text-sm
+
+                                sm:flex-row
+                                sm:items-center
+                            "
+                        >
+                            <span className="font-semibold">
+                                Rejalar · {plans.length}
+                            </span>
+
+                            <select
+                                value={plan.plan_id}
+                                onChange={(event) =>
+                                    select({
+                                        owner,
+
+                                        id: plans[
+                                            event.target.selectedIndex
+                                        ].plan_id,
+                                    })
+                                }
+                                className="
+                                    min-h-11
+                                    min-w-0
+
+                                    rounded-xl
+
+                                    border
+                                    border-slate-400/30
+
+                                    bg-white
+
+                                    px-3
+
+                                    dark:bg-slate-900
+
+                                    sm:flex-1
+                                "
+                            >
+                                {plans.map((item) => (
+                                    <option
+                                        key={item.plan_id}
+                                        value={item.plan_id}
+                                    >
+                                        {item.title}
+
+                                        {item.mentor
+                                            ? ` · @${item.mentor}`
+                                            : ""
+                                        }
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                    )}
             </header>
 
-
-            {/* PAGE CONTENT */}
+            {/* ========================================= */}
+            {/* PAGE CONTENT                              */}
+            {/* ========================================= */}
 
             {!ready ? (
-
-                // AUTHENTICATION LOADING
-
-                <StudentDailySkeleton />
+                <StudentDailySkeleton
+                    history={history}
+                />
 
             ) : history ? (
+                <StudentDailyHistory
+                    key={owner}
+                    switching={switching}
+                />
 
-                // HISTORY PAGE
-
-                <StudentDailyHistory key={owner} />
+            ) : enteringToday ? (
+                <StudentDailySkeleton />
 
             ) : failed ? (
-
-                // ERROR STATE
-
                 <StudentDailyError
                     error={error}
                     onRetry={refresh}
                 />
 
-            ) : plans.length > 0 ? (
-
-                // TODAY'S PLANS
-
-                plans.map(plan => (
-                    <StudentDailyPlan
-                        key={plan.plan_id}
-                        plan={plan}
-                    />
-                ))
+            ) : plan ? (
+                <StudentDailyPlan
+                    key={plan.plan_id}
+                    plan={plan}
+                />
 
             ) : loading ? (
-
-                // LOADING SKELETON
-
                 <StudentDailySkeleton />
 
             ) : (
-
-                // EMPTY STATE
-
                 <StudentDailyEmpty />
-
             )}
-
         </main>
     );
 }

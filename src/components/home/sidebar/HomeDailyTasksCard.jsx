@@ -1,5 +1,6 @@
 import React, {
     useEffect,
+    useState,
 } from "react";
 
 import {
@@ -10,133 +11,326 @@ import {
 import { Link } from "react-router-dom";
 
 import {
-    motion,
-    useReducedMotion,
-} from "framer-motion";
-
-import {
     ArrowRight,
+    ArrowUpRight,
     CalendarDays,
-    Clock,
-    Timer,
-    Pencil,
+    CalendarPlus,
+    CheckCheck,
+    ChevronLeft,
+    ChevronRight,
+    Code2,
     RefreshCw,
     Snowflake,
-    Star,
-    Trophy,
+    Timer,
 } from "lucide-react";
 
-import {
-    useNewYear,
-} from "../../../features/newYear/context/NewYearContext";
+import { useNewYear } from "../../../features/newYear/context/NewYearContext";
 
 import {
     fetchDailyHome,
     selectDailyHome,
 } from "../../../features/dailyTasks/studentDailyTasksSlice";
 
-import HomeDailyTasksSkeleton
-    from "./HomeDailyTasksSkeleton";
+import mentorApi from "../../../services/dailyTasks/mentorDailyTasksApi";
 
 import useDailyHomeClock, {
     taskTiming,
 } from "../../../hooks/dailyTasks/useDailyHomeClock";
 
+import HomeDailyTasksSkeleton from "./HomeDailyTasksSkeleton";
+
 
 // =========================================================
-// MOTIVATIONAL MESSAGE
+// CONFIGURATION
 // =========================================================
 
-function message(plan, pending) {
-    const next = plan.next_item;
+const mentorPath =
+    "/assignments/mentor/daily-tasks";
 
 
-    // Waiting for mentor
-
-    if (!next?.can_work) {
-        return pending
-            ? "Mentor javobini shu yerda kuzating."
-            : "";
-    }
-
-
-    // Changes requested
-
-    if (next.status === "changes_requested") {
-        return "Mentor izohini o‘qib, yechimni tuzating.";
-    }
+const labels = {
+    active: "Faol",
+    draft: "Qoralama",
+    scheduled: "Rejalashtirilgan",
+    completed: "Yakunlangan",
+    cancelled: "Bekor qilingan",
+};
 
 
-    // Optional bonus
+// =========================================================
+// SHARED STYLES
+// =========================================================
 
-    if (next.is_bonus) {
-        return "Qo‘shimcha mashq ixtiyoriy.";
-    }
-
-
-    // Last required task
-
-    if (
-        plan.required_done > 0 &&
-        plan.required_total - plan.required_done === 1
-    ) {
-        return "Yana bitta asosiy topshiriq qoldi!";
-    }
+const muted = `
+    text-xs
+    text-slate-600
+    dark:text-slate-300
+`;
 
 
-    // Started or new task
+const focus = `
+    focus-visible:outline
+    focus-visible:outline-2
+    focus-visible:outline-cyan-500
+`;
 
-    return next.status === "in_progress"
-        ? "Boshlagan mashqingizni davom ettiring."
-        : "Birinchi qadam — topshiriq shartini o‘qish.";
+
+const button = `
+    mt-3
+
+    flex
+    min-h-11
+
+    items-center
+    justify-center
+    gap-2
+
+    rounded-xl
+
+    bg-gradient-to-r
+    from-indigo-700
+    to-violet-700
+
+    px-3
+
+    text-sm
+    font-bold
+    text-white
+
+    hover:brightness-110
+
+    ${focus}
+`;
+
+
+// =========================================================
+// ERROR / RETRY
+// =========================================================
+
+function Retry({ retry }) {
+    return (
+        <div className="mt-3">
+            <p
+                role="alert"
+                className="
+                    text-sm
+
+                    text-rose-700
+                    dark:text-rose-300
+                "
+            >
+                Rejalarni yuklab bo‘lmadi.
+            </p>
+
+            <button
+                onClick={retry}
+                type="button"
+                className={`
+                    ${button}
+                    w-full
+                `}
+            >
+                <RefreshCw
+                    size={16}
+                    aria-hidden="true"
+                />
+
+                Qayta yuklash
+            </button>
+        </div>
+    );
 }
 
 
 // =========================================================
-// PLAN SUMMARY
+// MENTOR DAILY TASKS
 // =========================================================
 
-function PlanSummary({
+function Mentor() {
+    const [page, setPage] = useState(null);
+
+    const [attempt, retry] = useState(0);
+
+
+    // =====================================================
+    // FETCH MENTOR PLANS
+    // =====================================================
+
+    useEffect(() => {
+        const controller = new AbortController();
+
+        const { signal } = controller;
+
+        setPage(null);
+
+        mentorApi
+            .getPlans(
+                {
+                    page_size: 2,
+                },
+                {
+                    signal,
+                }
+            )
+            .then(data => {
+                if (!signal.aborted) {
+                    setPage(
+                        Array.isArray(data?.results)
+                            ? data
+                            : false
+                    );
+                }
+            })
+            .catch(() => {
+                if (!signal.aborted) {
+                    setPage(false);
+                }
+            });
+
+        return () => {
+            controller.abort();
+        };
+    }, [attempt]);
+
+
+    // =====================================================
+    // MENTOR LOADING
+    // =====================================================
+
+    if (page === null) {
+        return (
+            <HomeDailyTasksSkeleton mentor />
+        );
+    }
+
+
+    // =====================================================
+    // MENTOR CONTENT
+    // =====================================================
+
+    return (
+        <>
+            {!page ? (
+                <Retry
+                    retry={() =>
+                        retry(value => value + 1)
+                    }
+                />
+            ) : page.results.length ? (
+                <div className="mt-3 space-y-2">
+                    {/* Total plans */}
+
+                    <p className={muted}>
+                        Jami rejalar · {page.count}
+                    </p>
+
+
+                    {/* Mentor plans */}
+
+                    {page.results.map(plan => (
+                        <div
+                            key={plan.plan_id}
+                            className="
+                                rounded-xl
+
+                                bg-slate-500/[0.08]
+
+                                px-3
+                                py-2
+                            "
+                        >
+                            <p
+                                className="
+                                    text-sm
+                                    font-bold
+
+                                    [overflow-wrap:anywhere]
+                                "
+                            >
+                                {plan.title}
+                            </p>
+
+                            <p className={muted}>
+                                {plan.date
+                                    ?.split("-")
+                                    .reverse()
+                                    .join(".") || "Sana yo‘q"}
+
+                                {" · "}
+
+                                {labels[plan.status] ||
+                                    plan.status}
+                            </p>
+                        </div>
+                    ))}
+                </div>
+            ) : (
+                <p className="mt-4 text-sm">
+                    Hali reja yaratmagansiz.
+                </p>
+            )}
+
+
+            {/* Mentor actions */}
+
+            <Link
+                className={button}
+                to={mentorPath}
+            >
+                <CalendarPlus size={17} />
+
+                {page && !page.results.length
+                    ? "Reja yaratish"
+                    : "Rejalarni boshqarish"}
+            </Link>
+        </>
+    );
+}
+
+
+// =========================================================
+// STUDENT PLAN
+// =========================================================
+
+function Plan({
     plan,
-    winter,
     now,
+    winter,
 }) {
-
-    // =====================================================
-    // NEXT TASK
-    // =====================================================
-
     const next = plan.next_item;
-
-
-    // =====================================================
-    // TASK STATISTICS
-    // =====================================================
 
     const counts = plan.counts || {};
 
-    const pending =
+
+    // =====================================================
+    // WAITING RESULTS
+    // =====================================================
+
+    const waiting =
         (counts.submitted || 0) +
         (counts.under_review || 0);
 
 
     // =====================================================
-    // DEADLINE
+    // TIME INFORMATION
     // =====================================================
 
-    const timing = taskTiming(
+    const time = taskTiming(
         plan,
         now
     );
 
 
     // =====================================================
-    // MOTIVATIONAL MESSAGE
+    // PROGRESS
     // =====================================================
 
-    const hint = message(
-        plan,
-        pending
+    const percent = Math.min(
+        100,
+        Math.max(
+            0,
+            Number(plan.percent) || 0
+        )
     );
 
 
@@ -153,43 +347,564 @@ function PlanSummary({
 
 
     // =====================================================
-    // STATUS BADGES
+    // RENDER
     // =====================================================
 
-    const badges = [
+    return (
+        <>
+            {/* ========================================= */}
+            {/* PLAN SUMMARY                              */}
+            {/* ========================================= */}
 
-        [
-            plan.is_complete,
-            Trophy,
-            "Asosiy reja bajarildi!",
-            "text-emerald-800 dark:text-emerald-300",
-        ],
+            <div
+                className="
+                    my-3
 
-        [
-            pending > 0,
-            Clock,
-            "Tekshiruvda · " + pending,
-            "text-sky-800 dark:text-sky-300",
-        ],
+                    flex
+                    items-center
+                    gap-3
+                "
+            >
+                {/* Plan information */}
 
-        [
-            counts.changes_requested > 0,
-            Pencil,
-            "Tuzatish kerak · " + counts.changes_requested,
-            "text-orange-800 dark:text-orange-300",
-        ],
+                <div className="min-w-0 flex-1">
+                    <h3
+                        className="
+                            text-lg
+                            font-bold
+                            leading-tight
 
-        [
-            plan.bonus_total > 0,
-            Star,
-            "Bonus · " +
-                plan.bonus_done +
-                "/" +
-                plan.bonus_total,
-            "text-amber-800 dark:text-amber-300",
-        ],
+                            [overflow-wrap:anywhere]
+                        "
+                    >
+                        {plan.title}
+                    </h3>
 
-    ].filter(([visible]) => visible);
+
+                    {/* Mentor */}
+
+                    <p
+                        className={`
+                            ${muted}
+
+                            mt-1
+                            [overflow-wrap:anywhere]
+                        `}
+                    >
+                        Mentor ·{" "}
+
+                        {plan.mentor
+                            ? "@" + plan.mentor
+                            : "Ko‘rsatilmagan"}
+                    </p>
+
+
+                    {/* Required task count */}
+
+                    {plan.required_total > 0 && (
+                        <p
+                            className="
+                                mt-1
+
+                                text-xs
+                                font-semibold
+                            "
+                        >
+                            Asosiy ·{" "}
+
+                            {plan.required_done}
+                            /
+                            {plan.required_total}
+                        </p>
+                    )}
+                </div>
+
+
+                {/* ===================================== */}
+                {/* CIRCULAR PROGRESS                     */}
+                {/* ===================================== */}
+
+                {plan.required_total > 0 && (
+                    <div
+                        role="progressbar"
+                        aria-label={
+                            plan.title +
+                            " — asosiy topshiriqlar"
+                        }
+                        aria-valuenow={percent}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        className="
+                            relative
+
+                            grid
+
+                            h-16
+                            w-16
+
+                            shrink-0
+                            place-items-center
+                        "
+                    >
+                        <svg
+                            viewBox="0 0 64 64"
+                            aria-hidden="true"
+                            className="
+                                absolute
+                                inset-0
+
+                                -rotate-90
+                            "
+                        >
+                            {/* Progress track */}
+
+                            <circle
+                                cx="32"
+                                cy="32"
+                                r="27"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="5"
+                                className="
+                                    text-slate-200
+                                    dark:text-slate-700
+                                "
+                            />
+
+
+                            {/* Completed progress */}
+
+                            <circle
+                                cx="32"
+                                cy="32"
+                                r="27"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="5"
+                                pathLength="100"
+                                strokeDasharray="100"
+                                strokeDashoffset={
+                                    100 - percent
+                                }
+                                strokeLinecap={
+                                    percent
+                                        ? "round"
+                                        : "butt"
+                                }
+                                className={
+                                    winter
+                                        ? `
+                                            text-cyan-700
+                                            dark:text-cyan-300
+                                        `
+                                        : `
+                                            text-indigo-600
+                                            dark:text-indigo-300
+                                        `
+                                }
+                            />
+                        </svg>
+
+
+                        {/* Percentage */}
+
+                        <b
+                            className="
+                                text-sm
+                                tabular-nums
+                            "
+                        >
+                            {percent}%
+                        </b>
+                    </div>
+                )}
+            </div>
+
+
+            {/* ========================================= */}
+            {/* TASK STATISTICS                           */}
+            {/* ========================================= */}
+
+            <div
+                className="
+                    flex
+                    flex-wrap
+                    gap-1.5
+
+                    text-xs
+                    font-semibold
+                "
+            >
+                {/* Completed */}
+
+                {plan.is_complete && (
+                    <span
+                        className="
+                            text-emerald-700
+                            dark:text-emerald-300
+                        "
+                    >
+                        Asosiy reja bajarildi!
+                    </span>
+                )}
+
+
+                {/* Waiting */}
+
+                {waiting > 0 && (
+                    <span
+                        className="
+                            text-sky-700
+                            dark:text-sky-300
+                        "
+                    >
+                        Tekshiruvda · {waiting}
+                    </span>
+                )}
+
+
+                {/* Changes requested */}
+
+                {counts.changes_requested > 0 && (
+                    <span
+                        className="
+                            text-orange-700
+                            dark:text-orange-300
+                        "
+                    >
+                        Tuzatish kerak ·{" "}
+                        {counts.changes_requested}
+                    </span>
+                )}
+
+
+                {/* Bonus */}
+
+                {plan.bonus_total > 0 && (
+                    <span
+                        className="
+                            text-amber-800
+                            dark:text-amber-300
+                        "
+                    >
+                        Bonus ·{" "}
+
+                        {plan.bonus_done}
+                        /
+                        {plan.bonus_total}
+                    </span>
+                )}
+            </div>
+
+
+            {/* ========================================= */}
+            {/* NEXT TASK                                 */}
+            {/* ========================================= */}
+
+            {next?.can_work && (
+                time.expired ? (
+                    <p
+                        role="status"
+                        className="mt-2 text-sm"
+                    >
+                        Vaqt tugadi. Barcha rejalarni
+                        tekshiring.
+                    </p>
+                ) : (
+                    <div className="mt-3">
+                        {/* Next task card */}
+
+                        <div
+                            className="
+                                rounded-xl
+
+                                border
+                                border-indigo-200
+
+                                bg-indigo-50
+
+                                p-3
+
+                                dark:border-indigo-400/20
+                                dark:bg-indigo-400/10
+                            "
+                        >
+                            <div
+                                className="
+                                    flex
+                                    items-center
+                                    gap-2
+                                "
+                            >
+                                <Code2
+                                    size={19}
+                                    className="
+                                        shrink-0
+
+                                        text-sky-600
+                                        dark:text-cyan-300
+                                    "
+                                />
+
+                                <div className="min-w-0">
+                                    <p className={muted}>
+                                        {next.is_bonus
+                                            ? "Keyingi bonus"
+                                            : "Keyingi topshiriq"}
+                                    </p>
+
+                                    <p
+                                        className="
+                                            text-sm
+                                            font-bold
+
+                                            [overflow-wrap:anywhere]
+                                        "
+                                    >
+                                        {next.title}
+                                    </p>
+                                </div>
+                            </div>
+
+
+                            {/* Countdown */}
+
+                            {time.label && (
+                                <p
+                                    className={`
+                                        mt-2
+
+                                        flex
+                                        items-center
+                                        gap-1.5
+
+                                        text-xs
+                                        tabular-nums
+
+                                        ${
+                                            time.urgent
+                                                ? `
+                                                    text-orange-700
+                                                    dark:text-orange-300
+                                                `
+                                                : muted
+                                        }
+                                    `}
+                                >
+                                    <Timer
+                                        size={14}
+                                        className="shrink-0"
+                                        aria-hidden="true"
+                                    />
+
+                                    {time.label}
+                                </p>
+                            )}
+                        </div>
+
+
+                        {/* Assignment action */}
+
+                        <Link
+                            className={button}
+                            aria-label={
+                                action +
+                                " — " +
+                                next.title
+                            }
+                            to={
+                                "/assignments/" +
+                                encodeURIComponent(
+                                    next.slug
+                                ) +
+                                "?daily_item_id=" +
+                                encodeURIComponent(
+                                    next.item_id
+                                )
+                            }
+                        >
+                            {action}
+
+                            <ArrowRight size={16} />
+                        </Link>
+                    </div>
+                )
+            )}
+        </>
+    );
+}
+
+
+// =========================================================
+// STUDENT DAILY TASKS
+// =========================================================
+
+function Student({
+    owner,
+    winter,
+}) {
+    const store = useStore();
+
+    const {
+        data,
+        status,
+    } = useSelector(selectDailyHome);
+
+    const now = useDailyHomeClock(
+        owner,
+        data
+    );
+
+    const [selected, select] = useState(null);
+
+
+    // =====================================================
+    // FETCH STUDENT PLANS
+    // =====================================================
+
+    useEffect(() => {
+        const current = selectDailyHome(
+            store.getState()
+        );
+
+        if (current.status !== "loading") {
+            store.dispatch(
+                fetchDailyHome()
+            );
+        }
+    }, [
+        owner,
+        store,
+    ]);
+
+
+    // =====================================================
+    // LOADING STATE
+    // =====================================================
+
+    if (
+        data == null &&
+        ["idle", "loading"].includes(status)
+    ) {
+        return <HomeDailyTasksSkeleton />;
+    }
+
+
+    // =====================================================
+    // ERROR STATE
+    // =====================================================
+
+    if (
+        status === "failed" ||
+        !Array.isArray(data)
+    ) {
+        return (
+            <Retry
+                retry={() =>
+                    store.dispatch(
+                        fetchDailyHome()
+                    )
+                }
+            />
+        );
+    }
+
+
+    // =====================================================
+    // EMPTY STATE
+    // =====================================================
+
+    if (!data.length) {
+        return (
+            <>
+                <div
+                    className="
+                        mt-4
+
+                        flex
+                        items-center
+                        gap-3
+                    "
+                >
+                    <CheckCheck
+                        size={40}
+                        className="
+                            shrink-0
+
+                            rounded-full
+
+                            bg-teal-500/10
+
+                            p-2
+
+                            text-teal-600
+                            dark:text-teal-300
+                        "
+                    />
+
+                    <div>
+                        <p
+                            className="
+                                text-sm
+                                font-bold
+                            "
+                        >
+                            Bugun topshiriq yo‘q
+                        </p>
+
+                        <p
+                            className={`
+                                ${muted}
+                                mt-1
+                            `}
+                        >
+                            Mentor reja e’lon qilsa,
+                            shu yerda ko‘rinadi.
+                        </p>
+                    </div>
+                </div>
+
+                <Link
+                    className={button}
+                    to="/assignments"
+                >
+                    Mustaqil mashq tanlash
+
+                    <ArrowRight size={16} />
+                </Link>
+            </>
+        );
+    }
+
+
+    // =====================================================
+    // SELECTED PLAN
+    // =====================================================
+
+    const index = Math.max(
+        0,
+        data.findIndex(
+            plan => plan.plan_id === selected
+        )
+    );
+
+
+    // =====================================================
+    // PLAN NAVIGATION
+    // =====================================================
+
+    const step = delta => {
+        const nextIndex =
+            (
+                index +
+                delta +
+                data.length
+            ) % data.length;
+
+        select(
+            data[nextIndex].plan_id
+        );
+    };
 
 
     // =====================================================
@@ -197,280 +912,81 @@ function PlanSummary({
     // =====================================================
 
     return (
-        <div
-            className="
-                space-y-3
-                border-t
-                border-slate-400/20
-                pt-4
-            "
-        >
+        <>
+            {/* Multiple plans */}
 
-            {/* PLAN INFORMATION */}
-
-            <div className="[overflow-wrap:anywhere]">
-
-                <h3 className="font-bold">
-                    {plan.title}
-                </h3>
-
-                <p
+            {data.length > 1 && (
+                <div
                     className="
-                        text-xs
-                        text-slate-600
-                        dark:text-slate-400
+                        mt-2
+
+                        flex
+                        items-center
+                        justify-between
+
+                        rounded-xl
+
+                        bg-slate-400/10
                     "
                 >
-                    @{plan.mentor}
-                </p>
+                    <button
+                        type="button"
+                        aria-label="Oldingi reja"
+                        onClick={() => step(-1)}
+                        className={`
+                            grid
 
-            </div>
+                            h-11
+                            w-11
 
+                            place-items-center
 
-            {/* REQUIRED PROGRESS */}
-
-            {plan.required_total > 0 && (
-                <div className="space-y-2">
-
-                    <div
-                        className="
-                            flex
-                            justify-between
-                            text-sm
-                            font-semibold
-                            tabular-nums
-                        "
+                            ${focus}
+                        `}
                     >
-
-                        <span>
-                            Asosiy · {plan.required_done}/
-                            {plan.required_total}
-                        </span>
-
-                        <span>
-                            {plan.percent}%
-                        </span>
-
-                    </div>
+                        <ChevronLeft size={18} />
+                    </button>
 
 
-                    {/* ANIMATED PROGRESS BAR */}
-
-                    <div
-                        role="progressbar"
-
-                        aria-label={
-                            plan.title +
-                            " — asosiy topshiriqlar"
-                        }
-
-                        aria-valuenow={plan.percent}
-                        aria-valuemin={0}
-                        aria-valuemax={100}
-
+                    <span
                         className="
-                            h-2
-                            overflow-hidden
-                            rounded-full
-                            bg-slate-200
-                            dark:bg-slate-700
-                        "
-                    >
-
-                        <div
-                            style={{
-                                width: plan.percent + "%",
-                            }}
-
-                            className={
-                                `h-full
-                                rounded-full
-                                bg-gradient-to-r
-                                motion-safe:transition-[width]
-                                motion-safe:duration-500 ` +
-                                (
-                                    winter
-                                        ? "from-sky-500 to-indigo-500"
-                                        : "from-teal-600 to-emerald-400"
-                                )
-                            }
-                        />
-
-                    </div>
-
-                </div>
-            )}
-
-
-            {/* STATUS BADGES */}
-
-            {badges.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-
-                    {badges.map(([
-                        ,
-                        Icon,
-                        label,
-                        color,
-                    ]) => (
-
-                        <span
-                            key={label}
-
-                            className={
-                                `inline-flex
-                                items-center
-                                gap-1
-                                rounded-lg
-                                bg-slate-400/10
-                                px-2 py-1
-                                text-xs
-                                font-semibold ` +
-                                color
-                            }
-                        >
-
-                            <Icon
-                                size={14}
-                                aria-hidden="true"
-                            />
-
-                            {label}
-
-                        </span>
-
-                    ))}
-
-                </div>
-            )}
-
-
-            {/* MOTIVATIONAL MESSAGE */}
-
-            {next?.can_work && timing.expired ? (
-
-                <p
-                    role="status"
-                    className="text-sm"
-                >
-                    Vaqt tugadi. Barcha rejalardan
-                    holatni tekshiring.
-                </p>
-
-            ) : hint && (
-
-                <p
-                    className="
-                        text-sm
-                        font-medium
-                        text-slate-700
-                        dark:text-slate-200
-                    "
-                >
-                    {hint}
-                </p>
-
-            )}
-
-
-            {/* NEXT ASSIGNMENT */}
-
-            {next?.can_work && !timing.expired && (
-                <div className="space-y-2">
-
-                    {/* NEXT TASK TITLE */}
-
-                    <p
-                        className="
-                            text-sm
-                            [overflow-wrap:anywhere]
-                        "
-                    >
-                        {next.is_bonus
-                            ? "Keyingi bonus"
-                            : "Keyingi topshiriq"}
-
-                        {" "}· {next.title}
-                    </p>
-
-
-                    {/* DEADLINE COUNTDOWN */}
-
-                    {timing.label && (
-                        <p
-                            className={
-                                `flex
-                                items-center
-                                gap-1.5
-                                text-xs
-                                font-semibold
-                                tabular-nums ` +
-                                (
-                                    timing.urgent
-                                        ? "text-orange-800 dark:text-orange-300"
-                                        : "text-slate-600 dark:text-slate-300"
-                                )
-                            }
-                        >
-
-                            <Timer
-                                size={15}
-                                aria-hidden="true"
-                            />
-
-                            {timing.label}
-
-                        </p>
-                    )}
-
-
-                    {/* ACTION BUTTON */}
-
-                    <Link
-                        to={
-                            "/assignments/" +
-                            encodeURIComponent(next.slug) +
-                            "?daily_item_id=" +
-                            encodeURIComponent(next.item_id)
-                        }
-
-                        aria-label={
-                            action + " — " + next.title
-                        }
-
-                        className={
-                            `flex
-                            min-h-11
-                            items-center
-                            justify-center
-                            gap-2
-                            rounded-xl
-                            text-sm
+                            text-xs
                             font-bold
-                            text-white
-                            focus-visible:ring-2
-                            focus-visible:ring-cyan-500 ` +
-                            (
-                                winter
-                                    ? "bg-sky-700 hover:bg-sky-800"
-                                    : "bg-teal-700 hover:bg-teal-800"
-                            )
-                        }
+                        "
                     >
+                        Reja {index + 1} / {data.length}
+                    </span>
 
-                        {action}
 
-                        <ArrowRight
-                            size={16}
-                            aria-hidden="true"
-                        />
+                    <button
+                        type="button"
+                        aria-label="Keyingi reja"
+                        onClick={() => step(1)}
+                        className={`
+                            grid
 
-                    </Link>
+                            h-11
+                            w-11
 
+                            place-items-center
+
+                            ${focus}
+                        `}
+                    >
+                        <ChevronRight size={18} />
+                    </button>
                 </div>
             )}
 
-        </div>
+
+            {/* Selected plan */}
+
+            <Plan
+                plan={data[index]}
+                winter={winter}
+                now={now}
+            />
+        </>
     );
 }
 
@@ -480,100 +996,36 @@ function PlanSummary({
 // =========================================================
 
 export default function HomeDailyTasksCard() {
-
-    // =====================================================
-    // REDUX STORE
-    // =====================================================
-
-    const store = useStore();
-
-
-    // =====================================================
-    // REDUCED MOTION
-    // =====================================================
-
-    const reduced = useReducedMotion();
-
-
-    // =====================================================
-    // WINTER SETTINGS
-    // =====================================================
-
     const { settings } = useNewYear();
 
     const winter =
         settings?.winterBackgroundEnabled ?? true;
 
-    const Mark = winter
-        ? Snowflake
-        : CalendarDays;
-
 
     // =====================================================
-    // CURRENT OWNER
+    // AUTHENTICATION
     // =====================================================
+
+    const user = useSelector(
+        state => state.auth.user
+    );
+
 
     const owner = useSelector(
         ({ auth, studentDailyTasks }) =>
-
             auth.isLoggedIn === true &&
-
             auth.isLoading === false &&
-
             String(
-                auth.user?.id ?? auth.user?.pk
+                auth.user?.id ??
+                auth.user?.pk
             ) === studentDailyTasks.ownerId
-
                 ? studentDailyTasks.ownerId
                 : null
     );
 
 
     // =====================================================
-    // REDUX STATE
-    // =====================================================
-
-    const {
-        data,
-        status,
-    } = useSelector(selectDailyHome);
-
-
-    // =====================================================
-    // DAILY CLOCK
-    // =====================================================
-
-    const now = useDailyHomeClock(
-        owner,
-        data
-    );
-
-
-    // =====================================================
-    // FETCH DAILY TASKS
-    // =====================================================
-
-    useEffect(() => {
-
-        if (
-            owner &&
-            selectDailyHome(
-                store.getState()
-            ).status !== "loading"
-        ) {
-            store.dispatch(
-                fetchDailyHome()
-            );
-        }
-
-    }, [
-        owner,
-        store,
-    ]);
-
-
-    // =====================================================
-    // GUEST USER
+    // GUEST
     // =====================================================
 
     if (!owner) {
@@ -582,74 +1034,19 @@ export default function HomeDailyTasksCard() {
 
 
     // =====================================================
-    // ERROR STATE
+    // ROLE DETECTION
     // =====================================================
 
-    if (status === "failed") {
-        return (
-            <button
-                type="button"
-
-                onClick={() =>
-                    store.dispatch(
-                        fetchDailyHome()
-                    )
-                }
-
-                className="
-                    mt-3
-                    flex
-                    min-h-11
-                    w-full
-                    items-center
-                    justify-center
-                    gap-2
-                    rounded-xl
-                    border
-                    border-slate-400/50
-                    text-sm
-                    text-slate-800
-                    dark:text-slate-100
-                "
-            >
-
-                <RefreshCw
-                    size={16}
-                    aria-hidden="true"
-                />
-
-                Rejalarni qayta yuklash
-
-            </button>
-        );
-    }
+    const mentor =
+        user.is_superuser === true &&
+        user.is_active !== false;
 
 
-    // =====================================================
-    // INITIAL LOADING
-    // =====================================================
-
-    if (
-        data == null &&
-        (
-            status === "idle" ||
-            status === "loading"
-        )
-    ) {
-        return <HomeDailyTasksSkeleton />;
-    }
-
-
-    // =====================================================
-    // EMPTY STATE
-    // =====================================================
-
-    if (
-        !Array.isArray(data) ||
-        !data.length
-    ) {
-        return null;
-    }
+    const Icon = mentor
+        ? CalendarPlus
+        : winter
+            ? Snowflake
+            : CalendarDays;
 
 
     // =====================================================
@@ -657,120 +1054,182 @@ export default function HomeDailyTasksCard() {
     // =====================================================
 
     return (
-        <motion.section
-
-            aria-label="Bugungi topshiriqlar"
-
-            aria-busy={status === "loading"}
-
-            initial={
-                reduced
-                    ? false
-                    : {
-                        opacity: 0,
-                        y: 6,
-                    }
+        <section
+            aria-label={
+                mentor
+                    ? "Mentor rejalari"
+                    : "Bugungi topshiriqlar"
             }
-
-            animate={{
-                opacity: 1,
-                y: 0,
-            }}
-
-            transition={{
-                duration: reduced ? 0 : 0.2,
-            }}
-
             className="
-                mt-3
+                relative
+
+                mt-4
+
                 min-w-0
-                space-y-4
+                overflow-hidden
+
                 rounded-3xl
+
                 border
-                border-cyan-500/20
-                bg-[#f9fbff]
-                p-5
+                border-sky-500/20
+
+                bg-white
+
+                p-4
+
                 text-slate-900
                 shadow-sm
-                dark:bg-[#0d1117]
+
+                dark:bg-[#101b2d]
                 dark:text-slate-100
-                sm:mt-4
             "
         >
+            {/* ========================================= */}
+            {/* TOP GRADIENT LINE                         */}
+            {/* ========================================= */}
 
-            {/* HEADER */}
-
-            <h2
+            <div
+                aria-hidden="true"
                 className="
+                    absolute
+
+                    inset-x-0
+                    top-0
+
+                    h-0.5
+
+                    bg-gradient-to-r
+
+                    from-cyan-400
+                    via-blue-500
+                    to-violet-400
+                "
+            />
+
+
+            {/* Background glow */}
+
+            <div
+                className="
+                    pointer-events-none
+
+                    absolute
+
+                    -right-10
+                    -top-16
+
+                    h-32
+                    w-44
+
+                    rounded-full
+
+                    bg-sky-400/10
+
+                    blur-2xl
+                "
+            />
+
+
+            {/* ========================================= */}
+            {/* CARD HEADER                               */}
+            {/* ========================================= */}
+
+            <div
+                className="
+                    relative
+
                     flex
                     items-center
                     gap-2
-                    font-bold
+
+                    border-b
+                    border-slate-400/20
+
+                    pb-3
                 "
             >
-
-                <Mark
+                <Icon
                     size={32}
-
                     aria-hidden="true"
-
                     className="
                         shrink-0
+
                         rounded-xl
+
                         bg-cyan-500/10
+
                         p-1.5
+
                         text-cyan-700
+
                         dark:text-cyan-300
                     "
                 />
 
-                Bugungi topshiriqlar
 
-            </h2>
+                <h2
+                    className="
+                        min-w-0
+                        flex-1
+
+                        text-sm
+                        font-bold
+
+                        [overflow-wrap:anywhere]
+                    "
+                >
+                    {mentor
+                        ? "Mentor rejalari"
+                        : "Bugungi topshiriqlar"}
+                </h2>
 
 
-            {/* DAILY PLANS */}
+                {/* All plans link */}
 
-            {data.map(plan => (
-                <PlanSummary
-                    key={plan.plan_id}
-                    plan={plan}
+                {!mentor && (
+                    <Link
+                        to="/daily-tasks"
+                        aria-label="Barcha rejalar"
+                        title="Barcha rejalar"
+                        className={`
+                            grid
+
+                            h-11
+                            w-11
+
+                            shrink-0
+                            place-items-center
+
+                            rounded-xl
+
+                            bg-slate-400/10
+
+                            hover:bg-sky-400/20
+
+                            ${focus}
+                        `}
+                    >
+                        <ArrowUpRight size={18} />
+                    </Link>
+                )}
+            </div>
+
+
+            {/* ========================================= */}
+            {/* ROLE BASED CONTENT                        */}
+            {/* ========================================= */}
+
+            {mentor ? (
+                <Mentor
+                    key={owner}
+                />
+            ) : (
+                <Student
+                    key={owner}
+                    owner={owner}
                     winter={winter}
-                    now={now}
                 />
-            ))}
-
-
-            {/* ALL DAILY TASKS */}
-
-            <Link
-                to="/daily-tasks"
-
-                className="
-                    flex
-                    min-h-11
-                    items-center
-                    justify-center
-                    gap-2
-                    rounded-xl
-                    bg-cyan-500/10
-                    text-sm
-                    font-semibold
-                    text-cyan-800
-                    hover:bg-cyan-500/20
-                    dark:text-cyan-300
-                "
-            >
-
-                Barcha rejalar
-
-                <ArrowRight
-                    size={16}
-                    aria-hidden="true"
-                />
-
-            </Link>
-
-        </motion.section>
+            )}
+        </section>
     );
 }

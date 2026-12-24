@@ -3,11 +3,64 @@ import React, {
     useState,
 } from "react";
 
+import { useSelector } from "react-redux";
+
 import {
-    useSelector,
-} from "react-redux";
+    Search,
+    X,
+    Users,
+    UserMinus,
+} from "lucide-react";
 
 import UserService from "../../../services/user";
+
+
+// =========================================================
+// SHARED STYLES
+// =========================================================
+
+const grid = `
+    grid
+    min-w-0
+    grid-cols-1
+    gap-2
+
+    sm:grid-cols-2
+`;
+
+const btn = `
+    inline-flex
+
+    min-h-11
+
+    items-center
+    justify-center
+    gap-1.5
+
+    rounded-xl
+
+    border
+    border-slate-400/30
+
+    px-3
+
+    text-xs
+    font-semibold
+
+    hover:border-indigo-500
+
+    focus-visible:ring-2
+    focus-visible:ring-indigo-500
+
+    disabled:opacity-40
+`;
+
+const muted = `
+    text-xs
+
+    text-slate-600
+    dark:text-slate-300
+`;
 
 
 // =========================================================
@@ -15,8 +68,11 @@ import UserService from "../../../services/user";
 // =========================================================
 
 function Avatar({ user }) {
+    const [failed, setFailed] = useState(null);
 
-    const [broken, setBroken] = useState(false);
+    // =====================================================
+    // RESOLVE IMAGE SOURCE
+    // =====================================================
 
     const src = [
         user.image_url,
@@ -24,42 +80,219 @@ function Avatar({ user }) {
         user.avatar_url,
         user.avatar,
     ].find(
-        value =>
+        (value) =>
             typeof value === "string" &&
             /^(https?:\/\/|\/(?![/\\]))/i.test(value)
     );
 
-    return src && !broken ? (
+    // =====================================================
+    // FALLBACK INITIALS
+    // =====================================================
 
-        <img
-            className="
-                h-8
-                w-8
-                rounded-full
-                object-cover
-            "
-            src={src}
-            alt=""
-            referrerPolicy="no-referrer"
-            onError={() => setBroken(true)}
-        />
+    const initials =
+        [
+            user.first_name,
+            user.last_name,
+        ]
+            .map(
+                (value) => value?.trim()?.[0]
+            )
+            .join("") ||
 
-    ) : (
+        user.username?.[0] ||
 
+        "?";
+
+    // =====================================================
+    // IMAGE AVATAR
+    // =====================================================
+
+    if (src && src !== failed) {
+        return (
+            <img
+                src={src}
+                alt=""
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                className="
+                    h-9
+                    w-9
+                    shrink-0
+
+                    rounded-full
+
+                    object-cover
+                "
+                onError={() => setFailed(src)}
+            />
+        );
+    }
+
+    // =====================================================
+    // INITIALS AVATAR
+    // =====================================================
+
+    return (
         <span
             aria-hidden="true"
             className="
                 grid
-                h-8
-                w-8
+
+                h-9
+                w-9
+                shrink-0
+
                 place-items-center
+
                 rounded-full
-                bg-cyan-500/15
+
+                bg-indigo-500/10
+
+                text-xs
+                font-bold
+
+                text-indigo-800
+                dark:text-indigo-200
             "
         >
-            {user.username.slice(0, 1).toUpperCase()}
+            {initials.toUpperCase()}
         </span>
+    );
+}
 
+
+// =========================================================
+// STUDENT INFORMATION
+// =========================================================
+
+function Student({ user }) {
+    const name = [
+        user.first_name,
+        user.last_name,
+    ]
+        .filter(Boolean)
+        .join(" ");
+
+    return (
+        <>
+            {/* AVATAR */}
+
+            <Avatar user={user} />
+
+            {/* STUDENT INFORMATION */}
+
+            <span
+                className="
+                    min-w-0
+                    flex-1
+
+                    text-left
+                    text-sm
+
+                    [overflow-wrap:anywhere]
+                "
+            >
+                {/* FULL NAME */}
+
+                {name && (
+                    <strong className="block">
+                        {name}
+                    </strong>
+                )}
+
+                {/* USERNAME */}
+
+                <span
+                    className="
+                        text-cyan-800
+                        dark:text-cyan-200
+                    "
+                >
+                    {user.username
+                        ? `@${user.username}`
+                        : `O‘quvchi №${user.id}`
+                    }
+                </span>
+            </span>
+        </>
+    );
+}
+
+
+// =========================================================
+// STUDENT SEARCH SKELETON
+// =========================================================
+
+function Skeleton() {
+    return (
+        <div
+            role="status"
+            className={grid}
+        >
+            <span className="sr-only">
+                Qidirilmoqda…
+            </span>
+
+            {[1, 2, 3, 4].map((number) => (
+                <div
+                    key={number}
+                    aria-hidden="true"
+                    className="
+                        flex
+                        items-center
+                        gap-2
+
+                        rounded-xl
+
+                        border
+                        border-slate-400/20
+
+                        p-2
+
+                        motion-safe:animate-pulse
+                    "
+                >
+                    {/* AVATAR SKELETON */}
+
+                    <span
+                        className="
+                            h-9
+                            w-9
+
+                            rounded-full
+
+                            bg-slate-400/20
+                        "
+                    />
+
+                    {/* TEXT SKELETON */}
+
+                    <div className="flex-1 space-y-2">
+                        <div
+                            className="
+                                h-3
+                                w-3/4
+
+                                rounded
+
+                                bg-slate-400/20
+                            "
+                        />
+
+                        <div
+                            className="
+                                h-2
+                                w-1/2
+
+                                rounded
+
+                                bg-slate-400/20
+                            "
+                        />
+                    </div>
+                </div>
+            ))}
+        </div>
     );
 }
 
@@ -69,14 +302,16 @@ function Avatar({ user }) {
 // =========================================================
 
 export default function DailyStudentPicker({
-    selected,
+    selected = [],
     onChange,
 }) {
+    // =====================================================
+    // CURRENT MENTOR
+    // =====================================================
 
     const owner = useSelector(
-        state => state.mentorDailyTasks.ownerId
+        (state) => state.mentorDailyTasks.ownerId
     );
-
 
     // =====================================================
     // LOCAL STATE
@@ -90,7 +325,6 @@ export default function DailyStudentPicker({
 
     const [result, setResult] = useState(null);
 
-
     // =====================================================
     // NORMALIZE SEARCH
     // =====================================================
@@ -100,6 +334,10 @@ export default function DailyStudentPicker({
         .replace(/^@/, "")
         .trim();
 
+    // =====================================================
+    // SEARCH REQUEST KEY
+    // =====================================================
+
     const key = JSON.stringify([
         owner,
         search,
@@ -107,104 +345,137 @@ export default function DailyStudentPicker({
         attempt,
     ]);
 
+    // =====================================================
+    // CURRENT SEARCH RESULTS
+    // =====================================================
+
     const current =
         result?.key === key
             ? result
             : null;
 
+    const rows = current?.users || [];
 
     // =====================================================
-    // SEARCH STUDENTS
+    // SELECTED STUDENT IDS
+    // =====================================================
+
+    const ids = new Set(
+        selected.map(
+            (user) => Number(user.id)
+        )
+    );
+
+    // =====================================================
+    // SELECT ALL STATE
+    // =====================================================
+
+    const all =
+        rows.length > 0 &&
+        rows.every(
+            (user) => ids.has(user.id)
+        );
+
+    // =====================================================
+    // FETCH STUDENTS
     // =====================================================
 
     useEffect(() => {
-
-        if (!owner || !search) {
-            return;
-        }
+        if (!owner || !search) return;
 
         let active = true;
 
-        const timer = setTimeout(async () => {
+        // =================================================
+        // DEBOUNCED SEARCH — 350 MS
+        // =================================================
 
-            try {
+        const timer = setTimeout(
+            async () => {
+                try {
+                    const data =
+                        await UserService.getUsers(
+                            page,
 
-                const data = await UserService.getUsers(
-                    page,
-                    8,
-                    search,
-                    "Reyting"
-                );
+                            8,
 
-                if (!active) {
-                    return;
-                }
+                            search,
 
+                            "Reyting"
+                        );
 
-                // =========================================
-                // FILTER AND DEDUPLICATE STUDENTS
-                // =========================================
+                    if (!active) return;
 
-                const users = new Map();
+                    // =====================================
+                    // UNIQUE STUDENTS
+                    // =====================================
 
-                for (
-                    const user of
-                    Array.isArray(data)
+                    const users = new Map();
+
+                    const results = Array.isArray(data)
                         ? data
-                        : data.results
-                ) {
+                        : data.results;
 
-                    const id = Number(
-                        user?.id ?? user?.pk
-                    );
+                    for (const user of results) {
+                        const id = Number(
+                            user?.id ?? user?.pk
+                        );
 
-                    if (
-                        !Number.isSafeInteger(id) ||
-                        id < 1 ||
-                        String(id) === owner ||
-                        user.is_active === false ||
-                        !user.username
-                    ) {
-                        continue;
+                        // =================================
+                        // INVALID STUDENT PROTECTION
+                        // =================================
+
+                        if (
+                            !Number.isSafeInteger(id) ||
+
+                            id < 1 ||
+
+                            id === Number(owner) ||
+
+                            user.is_active === false ||
+
+                            !user.username
+                        ) {
+                            continue;
+                        }
+
+                        users.set(id, {
+                            ...user,
+
+                            id,
+                        });
                     }
 
-                    users.set(id, {
-                        ...user,
-                        id,
-                    });
-                }
-
-
-                // =========================================
-                // SAVE SEARCH RESULTS
-                // =========================================
-
-                setResult({
-                    key,
-                    users: [...users.values()],
-                    next: Boolean(data.next),
-                });
-
-            } catch {
-
-                if (active) {
+                    // =====================================
+                    // SAVE SEARCH RESULTS
+                    // =====================================
 
                     setResult({
                         key,
-                        failed: true,
+
+                        users: [...users.values()],
+
+                        next: Boolean(data.next),
                     });
+
+                } catch {
+                    if (active) {
+                        setResult({
+                            key,
+
+                            failed: true,
+                        });
+                    }
                 }
-            }
+            },
 
-        }, 350);
-
+            350
+        );
 
         // =================================================
         // CLEANUP
         // =================================================
 
         return () => {
-
             active = false;
 
             clearTimeout(timer);
@@ -217,250 +488,517 @@ export default function DailyStudentPicker({
         key,
     ]);
 
-
     // =====================================================
-    // TOGGLE STUDENT
+    // SINGLE AND MULTIPLE SELECTION
     // =====================================================
 
-    function toggle(user) {
+    function choose(users, checked) {
+        onChange((previous) => {
+            // =============================================
+            // PRESERVE PREVIOUS SELECTION
+            // =============================================
 
-        onChange(previous =>
+            const map = new Map(
+                previous.map((user) => [
+                    Number(user.id),
 
-            previous.some(
-                item => item.id === user.id
-            )
-
-                ? previous.filter(
-                    item => item.id !== user.id
-                )
-
-                : [
-                    ...previous,
                     user,
-                ]
-        );
+                ])
+            );
+
+            // =============================================
+            // ADD OR REMOVE STUDENTS
+            // =============================================
+
+            for (const user of users) {
+                if (checked) {
+                    map.set(
+                        Number(user.id),
+
+                        user
+                    );
+
+                } else {
+                    map.delete(
+                        Number(user.id)
+                    );
+                }
+            }
+
+            return [...map.values()];
+        });
     }
 
+    // =====================================================
+    // CHANGE SEARCH QUERY
+    // =====================================================
+
+    function changeQuery(value) {
+        setQuery(value);
+
+        setPage(1);
+    }
 
     // =====================================================
     // RENDER
     // =====================================================
 
     return (
-
         <div
             className="
+                min-w-0
                 space-y-3
-                rounded-xl
+
+                rounded-2xl
+
                 border
-                border-cyan-500/30
-                p-4
+                border-slate-200
+
+                bg-slate-50
+
+                p-3
+
+                text-slate-900
+
+                dark:border-white/10
+                dark:bg-slate-950/30
+                dark:text-slate-100
             "
         >
-
             {/* ========================================= */}
-            {/* SELECTED STUDENTS                         */}
+            {/* SELECTED STUDENTS HEADER                  */}
             {/* ========================================= */}
-
-            <strong>
-                Tanlanganlar ({selected.length})
-            </strong>
 
             <div
                 className="
                     flex
                     flex-wrap
-                    gap-2
+
+                    items-center
+                    justify-between
+                    gap-1
                 "
             >
+                <strong
+                    aria-live="polite"
+                    className="
+                        flex
+                        items-center
+                        gap-2
 
-                {selected.map(user => (
-
-                    <button
-                        key={user.id}
-                        type="button"
-                        onClick={() => toggle(user)}
-                        aria-label={
-                            `@${user.username} tanlovdan chiqarish`
-                        }
+                        text-sm
+                    "
+                >
+                    <Users
+                        size={17}
                         className="
-                            rounded-full
-                            bg-cyan-500/15
-                            px-3
-                            py-1
+                            text-indigo-600
+                            dark:text-indigo-300
                         "
+                    />
+
+                    Tanlanganlar ({selected.length})
+                </strong>
+
+                {/* CLEAR ALL SELECTIONS */}
+
+                {!!selected.length && (
+                    <button
+                        type="button"
+                        className="
+                            min-h-11
+
+                            text-xs
+                            font-semibold
+
+                            text-rose-700
+
+                            hover:underline
+
+                            dark:text-rose-300
+                        "
+                        onClick={() => onChange([])}
                     >
-                        @{user.username} ×
+                        Tanlovni tozalash
                     </button>
-
-                ))}
-
+                )}
             </div>
 
+            {/* ========================================= */}
+            {/* SELECTED STUDENT CARDS                    */}
+            {/* ========================================= */}
+
+            {!!selected.length && (
+                <div
+                    className={`
+                        ${grid}
+
+                        max-h-48
+
+                        overflow-y-auto
+                        overscroll-contain
+                    `}
+                >
+                    {selected.map((user) => (
+                        <button
+                            key={user.id}
+                            type="button"
+                            onClick={() =>
+                                choose([user], false)
+                            }
+                            aria-label={
+                                (user.username || user.id) +
+                                " tanlovdan chiqarish"
+                            }
+                            className="
+                                group
+
+                                flex
+                                min-w-0
+
+                                items-center
+                                gap-2
+
+                                rounded-xl
+
+                                border
+                                border-cyan-500/30
+
+                                bg-cyan-500/10
+
+                                p-2
+
+                                hover:border-rose-400
+                            "
+                        >
+                            {/* STUDENT INFORMATION */}
+
+                            <Student user={user} />
+
+                            {/* REMOVE STUDENT */}
+
+                            <UserMinus
+                                size={16}
+                                className="
+                                    shrink-0
+
+                                    text-slate-500
+
+                                    group-hover:text-rose-500
+
+                                    dark:text-slate-300
+                                "
+                            />
+                        </button>
+                    ))}
+                </div>
+            )}
 
             {/* ========================================= */}
             {/* SEARCH INPUT                              */}
             {/* ========================================= */}
 
-            <label className="block">
+            <label
+                className="
+                    block
 
+                    text-sm
+                    font-medium
+                "
+            >
                 Username orqali qidirish
 
-                <input
-                    type="search"
-                    value={query}
-                    maxLength={150}
-                    placeholder="@username"
+                <span
                     className="
                         mt-1
-                        w-full
+
+                        flex
+                        items-center
+                        gap-2
+
                         rounded-xl
+
                         border
-                        border-slate-400
-                        bg-transparent
-                        p-3
+                        border-slate-300
+
+                        bg-white
+
+                        px-3
+
+                        focus-within:ring-2
+                        focus-within:ring-indigo-500
+
+                        dark:border-white/15
+                        dark:bg-slate-900
                     "
-                    onKeyDown={event => {
+                >
+                    {/* SEARCH ICON */}
 
-                        if (event.key === "Enter") {
-                            event.preventDefault();
+                    <Search
+                        size={17}
+                        className="
+                            shrink-0
+
+                            text-slate-500
+                            dark:text-slate-300
+                        "
+                    />
+
+                    {/* SEARCH FIELD */}
+
+                    <input
+                        type="search"
+                        value={query}
+                        placeholder="@username"
+                        maxLength={150}
+                        autoComplete="off"
+                        spellCheck={false}
+                        className="
+                            min-h-11
+                            w-full
+                            min-w-0
+
+                            bg-transparent
+
+                            text-base
+
+                            outline-none
+
+                            sm:text-sm
+                        "
+                        onKeyDown={(event) => {
+                            if (event.key === "Enter") {
+                                event.preventDefault();
+                            }
+                        }}
+                        onChange={(event) =>
+                            changeQuery(
+                                event.target.value
+                            )
                         }
-                    }}
-                    onChange={event => {
-
-                        setQuery(event.target.value);
-
-                        setPage(1);
-                    }}
-                />
-
+                    />
+                </span>
             </label>
 
-
             {/* ========================================= */}
-            {/* LOADING STATE                             */}
+            {/* SEARCH INSTRUCTION                        */}
             {/* ========================================= */}
 
-            {search && !current && (
-
-                <p role="status">
-                    Qidirilmoqda…
+            {!search && (
+                <p className={muted}>
+                    O‘quvchini topish uchun username yozing.
+                    Tanlov qidiruv o‘zgarganda saqlanadi.
                 </p>
-
             )}
 
+            {/* ========================================= */}
+            {/* SKELETON LOADING                          */}
+            {/* ========================================= */}
+
+            {search && owner && !current && (
+                <Skeleton />
+            )}
 
             {/* ========================================= */}
-            {/* ERROR STATE                               */}
+            {/* SEARCH ERROR                              */}
             {/* ========================================= */}
 
             {search && current?.failed && (
+                <div
+                    role="alert"
+                    className="
+                        flex
+                        flex-wrap
 
-                <p role="alert">
+                        items-center
+                        justify-between
+                        gap-2
 
-                    Qidiruvda xato.{" "}
+                        text-rose-700
+                        dark:text-rose-300
+                    "
+                >
+                    Qidiruvda xato.
 
                     <button
                         type="button"
-                        className="underline"
+                        className={btn}
                         onClick={() =>
                             setAttempt(
-                                previous => previous + 1
+                                (value) => value + 1
                             )
                         }
                     >
                         Qayta urinish
                     </button>
-
-                </p>
-
+                </div>
             )}
-
 
             {/* ========================================= */}
             {/* SEARCH RESULTS                            */}
             {/* ========================================= */}
 
             {search && current?.users && (
-
                 <>
-
-                    {!current.users.length && (
-
-                        <p>
-                            Bu sahifada mos o‘quvchi topilmadi.
-                        </p>
-
-                    )}
-
+                    {/* ================================= */}
+                    {/* SEARCH ACTIONS                    */}
+                    {/* ================================= */}
 
                     <div
                         className="
-                            grid
+                            flex
+                            flex-wrap
+
+                            items-center
+                            justify-between
                             gap-2
-                            sm:grid-cols-2
                         "
                     >
+                        {/* SELECT ALL ON CURRENT PAGE */}
 
-                        {current.users.map(user => (
-
-                            <label
-                                key={user.id}
-                                className="
-                                    flex
-                                    cursor-pointer
-                                    items-center
-                                    gap-2
-                                    rounded-xl
-                                    bg-slate-500/10
-                                    p-3
-                                "
+                        {rows.length > 1 ? (
+                            <button
+                                type="button"
+                                className={btn}
+                                onClick={() =>
+                                    choose(rows, !all)
+                                }
                             >
+                                {all
+                                    ? "Shu sahifadagi tanlovni bekor qilish"
 
-                                <input
-                                    type="checkbox"
-                                    aria-label={
-                                        `@${user.username}`
-                                    }
-                                    checked={
-                                        selected.some(
-                                            item =>
-                                                item.id === user.id
-                                        )
-                                    }
-                                    onChange={() =>
-                                        toggle(user)
-                                    }
-                                />
+                                    : `Shu sahifadagi barchani tanlash (${rows.length})`
+                                }
+                            </button>
+                        ) : (
+                            <span
+                                role="status"
+                                className={muted}
+                            >
+                                {rows.length
+                                    ? "1 ta natija"
 
-                                <Avatar user={user} />
+                                    : "Bu sahifada mos o‘quvchi topilmadi."
+                                }
+                            </span>
+                        )}
 
-                                <span className="break-all">
-                                    @{user.username}
-                                </span>
+                        {/* CLEAR SEARCH */}
 
-                            </label>
+                        <button
+                            type="button"
+                            className={btn}
+                            onClick={() =>
+                                changeQuery("")
+                            }
+                        >
+                            <X size={15} />
 
-                        ))}
-
+                            Qidiruvni tozalash
+                        </button>
                     </div>
 
+                    {/* ================================= */}
+                    {/* STUDENT RESULT CARDS              */}
+                    {/* ================================= */}
+
+                    <div className={grid}>
+                        {rows.map((user) => {
+                            const checked = ids.has(
+                                user.id
+                            );
+
+                            return (
+                                <label
+                                    key={user.id}
+                                    className={`
+                                        flex
+                                        min-w-0
+
+                                        cursor-pointer
+
+                                        items-center
+                                        gap-2
+
+                                        rounded-xl
+
+                                        border
+
+                                        p-2
+
+                                        focus-within:ring-2
+                                        focus-within:ring-indigo-500
+
+                                        ${
+                                            checked
+                                                ? `
+                                                    border-indigo-500
+                                                    bg-indigo-500/10
+                                                `
+                                                : `
+                                                    border-slate-200
+
+                                                    bg-white
+
+                                                    hover:border-indigo-400
+
+                                                    dark:border-white/10
+                                                    dark:bg-slate-900
+                                                `
+                                        }
+                                    `}
+                                >
+                                    {/* CHECKBOX */}
+
+                                    <input
+                                        type="checkbox"
+                                        aria-label={`@${user.username}`}
+                                        checked={checked}
+                                        className="
+                                            h-5
+                                            w-5
+                                            shrink-0
+
+                                            accent-indigo-600
+                                        "
+                                        onChange={(event) =>
+                                            choose(
+                                                [user],
+
+                                                event.target.checked
+                                            )
+                                        }
+                                    />
+
+                                    {/* STUDENT INFORMATION */}
+
+                                    <Student user={user} />
+                                </label>
+                            );
+                        })}
+                    </div>
 
                     {/* ================================= */}
                     {/* PAGINATION                        */}
                     {/* ================================= */}
 
                     {(page > 1 || current.next) && (
-
-                        <div
+                        <nav
+                            aria-label="O‘quvchilar sahifalari"
                             className="
                                 flex
+                                flex-wrap
+
+                                items-center
                                 justify-between
+                                gap-1
                             "
                         >
+                            {/* PREVIOUS PAGE */}
 
                             <button
                                 type="button"
+                                className={btn}
                                 disabled={page === 1}
                                 onClick={() =>
                                     setPage(page - 1)
@@ -469,12 +1007,15 @@ export default function DailyStudentPicker({
                                 Oldingi
                             </button>
 
-                            <span>
-                                {page}
-                            </span>
+                            {/* CURRENT PAGE */}
+
+                            <span>{page}</span>
+
+                            {/* NEXT PAGE */}
 
                             <button
                                 type="button"
+                                className={btn}
                                 disabled={!current.next}
                                 onClick={() =>
                                     setPage(page + 1)
@@ -482,15 +1023,10 @@ export default function DailyStudentPicker({
                             >
                                 Keyingi
                             </button>
-
-                        </div>
-
+                        </nav>
                     )}
-
                 </>
-
             )}
-
         </div>
     );
 }

@@ -12,6 +12,8 @@ import HomeSidebar from "./HomeSidebar";
 
 import WelcomeCard from "./home/sidebar/WelcomeCard";
 
+import SnowCap from "../features/newYear/components/SnowCap";
+
 import SiteUpdates from "./SiteUpdates";
 
 // =========================================================
@@ -269,11 +271,14 @@ const Main = () => {
 
                 <div
                     className="
+                        relative
                         order-1
                         min-w-0
                         lg:hidden
                     "
                 >
+                    <SnowCap />
+
                     <WelcomeCard
                         isLoggedIn={isLoggedIn}
 
@@ -326,15 +331,10 @@ const Main = () => {
                     primary trending problems section.
                 ======================================== */}
 
-                <div
-                    className={`
-                        ${homeStyles.mainCard}
+                <div className="relative order-2 min-w-0 lg:order-2">
+                    <SnowCap inset={30} />
 
-                        order-2
-                        min-w-0
-                        lg:order-2
-                    `}
-                >
+                <div className={`${homeStyles.mainCard} min-w-0`}>
 
                     {/* ==================================
                         1. HOME HERO
@@ -446,6 +446,7 @@ const Main = () => {
 
                     <HomeCommunity />
 
+                </div>
                 </div>
 
             </div>

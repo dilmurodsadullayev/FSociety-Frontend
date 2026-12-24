@@ -5,7 +5,6 @@ import {
     fireEvent,
     render,
     screen,
-    waitFor,
 } from "@testing-library/react";
 
 import "@testing-library/jest-dom";
@@ -26,14 +25,12 @@ import studentDailyTasks, {
     fetchDailyHome,
 } from "../../../features/dailyTasks/studentDailyTasksSlice";
 
-import HomeDailyTasksCard from "./HomeDailyTasksCard";
+import HomeDailyTasksCard
+    from "./HomeDailyTasksCard";
 
-
-// =========================================================
-// WINTER MODE MOCK
-// =========================================================
 
 let mockWinter = true;
+
 
 jest.mock(
     "../../../features/newYear/context/NewYearContext",
@@ -47,31 +44,20 @@ jest.mock(
 );
 
 
-// =========================================================
-// API MOCK
-// =========================================================
-
 jest.mock("../../../services/api", () => ({
     __esModule: true,
 
     default: {
         get: jest.fn(),
+        request: jest.fn(),
     },
 }));
 
 
-// =========================================================
-// REACT ROUTER MOCK
-// =========================================================
-
 jest.mock(
     "react-router-dom",
     () => ({
-        Link: ({
-            to,
-            children,
-            ...props
-        }) => (
+        Link: ({ to, children, ...props }) => (
             <a href={to} {...props}>
                 {children}
             </a>
@@ -82,10 +68,6 @@ jest.mock(
     }
 );
 
-
-// =========================================================
-// LUCIDE REACT MOCK
-// =========================================================
 
 jest.mock("lucide-react", () => ({
     ...jest.requireActual("lucide-react"),
@@ -99,27 +81,6 @@ jest.mock("lucide-react", () => ({
     ),
 }));
 
-
-// =========================================================
-// FRAMER MOTION MOCK
-// =========================================================
-
-jest.mock("framer-motion", () => ({
-    motion: {
-        section: ({ children }) => (
-            <section>
-                {children}
-            </section>
-        ),
-    },
-
-    useReducedMotion: () => true,
-}));
-
-
-// =========================================================
-// DAILY PLAN FIXTURE
-// =========================================================
 
 const plan = {
     plan_id: 3,
@@ -161,14 +122,12 @@ const plan = {
 };
 
 
-// =========================================================
-// RENDER HELPER
-// =========================================================
-
 function start(
     login = true,
     dual = false,
+    user = {}
 ) {
+
     const store = configureStore({
         reducer: {
             auth,
@@ -176,13 +135,17 @@ function start(
         },
     });
 
+
     if (login) {
+
         store.dispatch(
             signUserSuccess({
                 id: 1,
+                ...user,
             })
         );
     }
+
 
     const view = render(
         <React.StrictMode>
@@ -200,6 +163,7 @@ function start(
         </React.StrictMode>
     );
 
+
     return {
         ...view,
         store,
@@ -207,12 +171,11 @@ function start(
 }
 
 
-// =========================================================
-// TEST SETUP
-// =========================================================
-
 beforeEach(() => {
+
     api.get.mockReset();
+
+    api.request.mockReset();
 
     jest.useFakeTimers();
 
@@ -222,21 +185,14 @@ beforeEach(() => {
 });
 
 
-// =========================================================
-// TEST CLEANUP
-// =========================================================
-
 afterEach(() => {
     jest.useRealTimers();
 });
 
 
-// =========================================================
-// TEST 1 — GUEST USER
-// =========================================================
-
 test(
     "Mehmon uchun so‘rov yuborilmaydi",
+
     () => {
 
         expect(
@@ -246,48 +202,38 @@ test(
         expect(
             api.get
         ).not.toHaveBeenCalled();
-
     }
 );
 
 
-// =========================================================
-// TEST 2 — SKELETON AND EMPTY STATE
-// =========================================================
-
 test(
-    "Bo‘sh javobdan keyin skeleton yo‘qoladi",
+    "Topshiriq bo‘lmasa empty state ko‘rinadi",
+
     async () => {
 
         api.get.mockResolvedValue({
             data: [],
         });
 
-        const view = start();
+        start();
 
         expect(
             screen.getByRole("status")
         ).toBeInTheDocument();
 
-        await waitFor(() =>
-            expect(
-                view.container
-            ).toBeEmptyDOMElement()
+        await screen.findByText(
+            "Bugun topshiriq yo‘q"
         );
-
     }
 );
 
-
-// =========================================================
-// TEST 3–4 — WINTER MODE AND TASK LINKS
-// =========================================================
 
 test.each([
     true,
     false,
 ])(
     "Qishki rejim %s va tuzatish havolasi",
+
     async winter => {
 
         mockWinter = winter;
@@ -300,9 +246,6 @@ test.each([
 
         await screen.findByText("Python");
 
-
-        // Winter icon
-
         expect(
             screen.getByTestId(
                 winter
@@ -312,8 +255,6 @@ test.each([
         ).toBeInTheDocument();
 
 
-        // Progress bar
-
         expect(
             screen.getByRole("progressbar")
         ).toHaveAttribute(
@@ -321,8 +262,6 @@ test.each([
             "66"
         );
 
-
-        // Assignment link
 
         expect(
             screen.getByRole("link", {
@@ -334,8 +273,6 @@ test.each([
         );
 
 
-        // Daily tasks link
-
         expect(
             screen.getByRole("link", {
                 name: "Barcha rejalar",
@@ -344,17 +281,13 @@ test.each([
             "href",
             "/daily-tasks"
         );
-
     }
 );
 
 
-// =========================================================
-// TEST 5 — PENDING REVIEW
-// =========================================================
-
 test(
     "Tekshiruvdagi topshiriqqa boshlash tugmasi chiqmaydi",
+
     async () => {
 
         api.get.mockResolvedValue({
@@ -380,17 +313,13 @@ test(
         expect(
             screen.getAllByRole("link")
         ).toHaveLength(1);
-
     }
 );
 
 
-// =========================================================
-// TEST 6 — ERROR AND RETRY
-// =========================================================
-
 test(
     "Xatodan keyin qayta yuklash",
+
     async () => {
 
         api.get
@@ -412,17 +341,13 @@ test(
         expect(
             api.get
         ).toHaveBeenCalledTimes(2);
-
     }
 );
 
 
-// =========================================================
-// TEST 7 — ACCOUNT ISOLATION
-// =========================================================
-
 test(
-    "Yangilashda karta qoladi, akkaunt almashganda yashiriladi",
+    "Akkaunt almashganda eski reja yo‘qoladi",
+
     async () => {
 
         api.get
@@ -436,30 +361,24 @@ test(
                 data: [],
             });
 
-        const {
-            store,
-            container,
-        } = start();
+
+        const { store } = start();
 
         await screen.findByText("Python");
 
 
-        // Refresh current user data
-
         act(() => {
-            store.dispatch(
-                fetchDailyHome()
-            );
+            store.dispatch(fetchDailyHome());
         });
+
 
         expect(
             screen.getByText("Python")
         ).toBeInTheDocument();
 
 
-        // Switch account
-
         act(() => {
+
             store.dispatch(
                 signUserSuccess({
                     id: 2,
@@ -468,37 +387,33 @@ test(
         });
 
 
-        // Previous account data must disappear
-
-        await waitFor(() =>
-            expect(
-                container
-            ).toBeEmptyDOMElement()
+        await screen.findByText(
+            "Bugun topshiriq yo‘q"
         );
 
+
+        expect(
+            screen.queryByText("Python")
+        ).not.toBeInTheDocument();
     }
 );
 
-
-// =========================================================
-// TEST 8–9 — DEADLINE AND MIDNIGHT REFRESH
-// =========================================================
 
 test.each([
     "22:30",
     "00:00",
 ])(
     "Ikki karta uchun bitta yangilash — %s",
+
     async time => {
 
-        const midnight = time === "00:00";
+        const midnight =
+            time === "00:00";
 
         const clock = midnight
             ? "23:59:59"
             : "22:29:59";
 
-
-        // Set current time
 
         jest.setSystemTime(
             new Date(
@@ -509,19 +424,17 @@ test.each([
         );
 
 
-        // Prepare next assignment
-
         const next = {
             ...plan.next_item,
+
             status: "not_started",
         };
+
 
         if (midnight) {
             next.deadline = null;
         }
 
-
-        // First request and refresh response
 
         api.get
             .mockResolvedValueOnce({
@@ -540,49 +453,182 @@ test.each([
             });
 
 
-        // Render mobile and desktop cards
+        start(true, true);
 
-        const { container } = start(
-            true,
-            true
-        );
-
-
-        // Wait for both cards
 
         expect(
-            await screen.findAllByText(
-                /Yana bitta/
-            )
+            await screen.findAllByText("Python")
         ).toHaveLength(2);
 
-
-        // Only one initial API request
 
         expect(
             api.get
         ).toHaveBeenCalledTimes(1);
 
 
-        // Advance timer by one second
-
         await act(async () => {
             jest.advanceTimersByTime(1000);
         });
 
-
-        // Only one additional refresh request
 
         expect(
             api.get
         ).toHaveBeenCalledTimes(2);
 
 
-        // Empty response hides both cards
+        expect(
+            screen.getAllByText(
+                "Bugun topshiriq yo‘q"
+            )
+        ).toHaveLength(2);
+    }
+);
+
+
+test(
+    "Mentor o‘z rejasini boshqaradi",
+
+    async () => {
+
+        api.request.mockResolvedValue({
+            data: {
+                count: 1,
+
+                results: [
+                    {
+                        ...plan,
+
+                        status: "active",
+                    },
+                ],
+            },
+        });
+
+
+        start(true, false, {
+            is_superuser: true,
+        });
+
+
+        await screen.findByText("Python");
+
 
         expect(
-            container
-        ).toBeEmptyDOMElement();
+            screen.getByRole("link", {
+                name: "Rejalarni boshqarish",
+            })
+        ).toHaveAttribute(
+            "href",
+            "/assignments/mentor/daily-tasks"
+        );
 
+
+        expect(
+            api.get
+        ).not.toHaveBeenCalled();
+    }
+);
+
+
+test(
+    "Rejasi yo‘q mentor reja yaratishi mumkin",
+
+    async () => {
+
+        api.request.mockResolvedValue({
+            data: {
+                count: 0,
+
+                results: [],
+            },
+        });
+
+
+        start(true, false, {
+            is_superuser: true,
+        });
+
+
+        await screen.findByText(
+            "Reja yaratish"
+        );
+    }
+);
+
+
+test(
+    "Staff o‘quvchi bo‘lib qoladi",
+
+    async () => {
+
+        api.get.mockResolvedValue({
+            data: [],
+        });
+
+
+        start(true, false, {
+            is_staff: true,
+        });
+
+
+        await screen.findByText(
+            "Bugun topshiriq yo‘q"
+        );
+
+
+        expect(
+            api.request
+        ).not.toHaveBeenCalled();
+    }
+);
+
+
+test(
+    "Rejalarni almashtirish",
+
+    async () => {
+
+        api.get.mockResolvedValue({
+            data: [
+                plan,
+
+                {
+                    ...plan,
+
+                    title: "React",
+
+                    plan_id: 8,
+                },
+            ],
+        });
+
+
+        start();
+
+        await screen.findByText("Python");
+
+
+        fireEvent.click(
+            screen.getByRole("button", {
+                name: "Keyingi reja",
+            })
+        );
+
+
+        expect(
+            screen.getByText("React")
+        ).toBeInTheDocument();
+
+
+        fireEvent.click(
+            screen.getByRole("button", {
+                name: "Oldingi reja",
+            })
+        );
+
+
+        expect(
+            screen.getByText("Python")
+        ).toBeInTheDocument();
     }
 );

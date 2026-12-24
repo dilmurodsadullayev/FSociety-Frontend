@@ -1,9 +1,27 @@
-import { createAsyncThunk, createSlice, isAnyOf } from "@reduxjs/toolkit";
-import api, { getDailyTasksError } from "../../services/dailyTasks/mentorDailyTasksApi";
 import {
-    signUserStart, signUserSuccess, signUserFailure, signUserFailer,
-    checkAuthSuccess, checkAuthFailure, logoutUser,
+    createAsyncThunk,
+    createSlice,
+    isAnyOf,
+} from "@reduxjs/toolkit";
+
+import api, {
+    getDailyTasksError,
+} from "../../services/dailyTasks/mentorDailyTasksApi";
+
+import {
+    signUserStart,
+    signUserSuccess,
+    signUserFailure,
+    signUserFailer,
+    checkAuthSuccess,
+    checkAuthFailure,
+    logoutUser,
 } from "../auth/Auth";
+
+
+// =========================================================
+// INITIAL STATE
+// =========================================================
 
 const slot = () => ({
     data: null,
@@ -32,12 +50,25 @@ const initial = (ownerId = null) => ({
     },
 });
 
+
+// =========================================================
+// OWNER
+// =========================================================
+
 function owner(payload) {
     const user = payload?.user ?? payload;
+
     const id = user?.id ?? user?.pk;
 
-    return /^[1-9]\d*$/.test(String(id)) ? String(id) : null;
+    return /^[1-9]\d*$/.test(String(id))
+        ? String(id)
+        : null;
 }
+
+
+// =========================================================
+// UNIVERSAL ASYNC THUNK
+// =========================================================
 
 function task(name, run, write = false) {
     return createAsyncThunk(
@@ -52,29 +83,60 @@ function task(name, run, write = false) {
             } = tools;
 
             try {
-                const result = await run(arg, { signal });
+                const result = await run(
+                    arg,
+                    { signal }
+                );
 
-                const state = getState().mentorDailyTasks;
+                const state =
+                    getState().mentorDailyTasks;
+
+
+                // =========================================
+                // MULTIPLE ASSIGNMENT SUPPORT
+                // =========================================
+
+                const deferred =
+                    name === "addItem" &&
+                    arg?.deferRefresh === true;
+
+
+                // =========================================
+                // AUTO REFRESH
+                // =========================================
 
                 if (
                     write &&
+                    !deferred &&
                     !signal.aborted &&
                     state.mutation.requestId === requestId
                 ) {
                     if (state.list.params) {
-                        dispatch(fetchMentorPlans(state.list.params));
+                        dispatch(
+                            fetchMentorPlans(
+                                state.list.params
+                            )
+                        );
                     }
 
                     const id = state.mutation.planId;
 
-                    if (id && id === state.detail.planId) {
-                        dispatch(fetchMentorPlan(id));
+                    if (
+                        id &&
+                        id === state.detail.planId
+                    ) {
+                        dispatch(
+                            fetchMentorPlan(id)
+                        );
                     }
                 }
 
                 return result;
+
             } catch (error) {
-                if (signal.aborted) throw error;
+                if (signal.aborted) {
+                    throw error;
+                }
 
                 return tools.rejectWithValue(
                     getDailyTasksError(error)
@@ -101,23 +163,30 @@ function task(name, run, write = false) {
     );
 }
 
-// ============================================================
-// MENTOR — READ OPERATIONS
-// ============================================================
+
+// =========================================================
+// FETCH PLANS
+// =========================================================
 
 export const fetchMentorPlans = task(
     "list",
     api.getPlans
 );
 
+
+// =========================================================
+// FETCH PLAN DETAIL
+// =========================================================
+
 export const fetchMentorPlan = task(
     "detail",
     api.getPlan
 );
 
-// ============================================================
-// MENTOR — PLAN OPERATIONS
-// ============================================================
+
+// =========================================================
+// CREATE PLAN
+// =========================================================
 
 export const createDailyPlan = task(
     "create",
@@ -125,124 +194,244 @@ export const createDailyPlan = task(
     true
 );
 
+
+// =========================================================
+// UPDATE PLAN
+// =========================================================
+
 export const updateDailyPlan = task(
     "update",
+
     ({ planId, data }, opts) =>
-        api.updatePlan(planId, data, opts),
+        api.updatePlan(
+            planId,
+            data,
+            opts
+        ),
+
     true
 );
+
+
+// =========================================================
+// PUBLISH PLAN
+// =========================================================
 
 export const publishDailyPlan = task(
     "publish",
+
     ({ planId }, opts) =>
-        api.publishPlan(planId, opts),
+        api.publishPlan(
+            planId,
+            opts
+        ),
+
     true
 );
+
+
+// =========================================================
+// CANCEL PLAN
+// =========================================================
 
 export const cancelDailyPlan = task(
     "cancel",
+
     ({ planId }, opts) =>
-        api.cancelPlan(planId, opts),
+        api.cancelPlan(
+            planId,
+            opts
+        ),
+
     true
 );
 
-// ============================================================
-// MENTOR — ITEM OPERATIONS
-// ============================================================
+
+// =========================================================
+// ADD ASSIGNMENT
+// =========================================================
 
 export const addDailyItem = task(
     "addItem",
-    ({ planId, assignmentId, isBonus }, opts) =>
-        api.addItem(planId, assignmentId, isBonus, opts),
+
+    ({
+        planId,
+        assignmentId,
+        isBonus,
+    }, opts) =>
+        api.addItem(
+            planId,
+            assignmentId,
+            isBonus,
+            opts
+        ),
+
     true
 );
+
+
+// =========================================================
+// UPDATE ASSIGNMENT
+// =========================================================
 
 export const updateDailyItem = task(
     "updateItem",
-    ({ planId, itemId, isBonus }, opts) =>
-        api.updateItem(planId, itemId, isBonus, opts),
+
+    ({
+        planId,
+        itemId,
+        isBonus,
+    }, opts) =>
+        api.updateItem(
+            planId,
+            itemId,
+            isBonus,
+            opts
+        ),
+
     true
 );
+
+
+// =========================================================
+// REMOVE ASSIGNMENT
+// =========================================================
 
 export const removeDailyItem = task(
     "removeItem",
+
     ({ planId, itemId }, opts) =>
-        api.removeItem(planId, itemId, opts),
+        api.removeItem(
+            planId,
+            itemId,
+            opts
+        ),
+
     true
 );
+
+
+// =========================================================
+// REORDER ASSIGNMENTS
+// =========================================================
 
 export const reorderDailyItems = task(
     "reorder",
+
     ({ planId, itemIds }, opts) =>
-        api.reorderItems(planId, itemIds, opts),
+        api.reorderItems(
+            planId,
+            itemIds,
+            opts
+        ),
+
     true
 );
 
-// ============================================================
-// ASYNC REDUCER HANDLERS
-// ============================================================
+
+// =========================================================
+// UNIVERSAL REDUCER BINDING
+// =========================================================
 
 function bind(builder, key, thunk) {
-    builder.addCase(thunk.pending, (state, { meta }) => {
-        const part = state[key];
+    // PENDING
 
-        Object.assign(part, slot(), {
-            status: "loading",
-            requestId: meta.requestId,
-        });
+    builder.addCase(
+        thunk.pending,
 
-        if (key === "list") {
-            const {
-                page = 1,
-                page_size = 6,
-            } = meta.arg ?? {};
+        (state, { meta }) => {
+            const part = state[key];
 
-            part.params = {
-                page,
-                page_size,
-            };
-        } else if (key === "detail") {
-            part.planId = String(meta.arg).trim();
-        } else {
-            part.operation = thunk.typePrefix.split("/")[1];
+            Object.assign(
+                part,
+                slot(),
+                {
+                    status: "loading",
+                    requestId: meta.requestId,
+                }
+            );
 
-            part.planId =
-                meta.arg?.planId == null
-                    ? null
-                    : String(meta.arg.planId).trim();
+            if (key === "list") {
+                const {
+                    page = 1,
+                    page_size = 6,
+                } = meta.arg ?? {};
+
+                part.params = {
+                    page,
+                    page_size,
+                };
+
+            } else if (key === "detail") {
+                part.planId = String(
+                    meta.arg
+                ).trim();
+
+            } else {
+                part.operation =
+                    thunk.typePrefix.split("/")[1];
+
+                part.planId =
+                    meta.arg?.planId == null
+                        ? null
+                        : String(
+                            meta.arg.planId
+                        ).trim();
+            }
         }
-    });
+    );
 
-    builder.addCase(thunk.fulfilled, (state, { meta, payload }) => {
-        const part = state[key];
 
-        if (part.requestId !== meta.requestId) return;
+    // FULFILLED
 
-        Object.assign(part, {
-            status: "succeeded",
-            requestId: null,
-            data: payload,
-        });
-    });
+    builder.addCase(
+        thunk.fulfilled,
+
+        (state, { meta, payload }) => {
+            const part = state[key];
+
+            if (part.requestId !== meta.requestId) {
+                return;
+            }
+
+            Object.assign(part, {
+                status: "succeeded",
+                requestId: null,
+                data: payload,
+            });
+        }
+    );
+
+
+    // REJECTED
 
     builder.addCase(
         thunk.rejected,
+
         (state, { meta, payload, error }) => {
             const part = state[key];
 
-            if (part.requestId !== meta.requestId) return;
+            if (part.requestId !== meta.requestId) {
+                return;
+            }
 
             part.requestId = null;
 
-            if (meta.aborted || payload?.isAborted) {
+            if (
+                meta.aborted ||
+                payload?.isAborted
+            ) {
                 part.status =
-                    key === "mutation" ? "uncertain" : "idle";
+                    key === "mutation"
+                        ? "uncertain"
+                        : "idle";
 
                 return;
             }
 
             part.status =
-                key === "mutation" && payload?.isNetworkError
+                key === "mutation" &&
+                payload?.isNetworkError
                     ? "uncertain"
                     : "failed";
 
@@ -253,9 +442,10 @@ function bind(builder, key, thunk) {
     );
 }
 
-// ============================================================
-// MENTOR DAILY TASKS SLICE
-// ============================================================
+
+// =========================================================
+// SLICE
+// =========================================================
 
 const slice = createSlice({
     name: "mentorDailyTasks",
@@ -269,14 +459,24 @@ const slice = createSlice({
 
         clearMentorMutation(state) {
             if (!state.mutation.requestId) {
-                state.mutation = initial().mutation;
+                state.mutation =
+                    initial().mutation;
             }
         },
     },
 
     extraReducers(builder) {
-        bind(builder, "list", fetchMentorPlans);
-        bind(builder, "detail", fetchMentorPlan);
+        bind(
+            builder,
+            "list",
+            fetchMentorPlans
+        );
+
+        bind(
+            builder,
+            "detail",
+            fetchMentorPlan
+        );
 
         for (const thunk of [
             createDailyPlan,
@@ -288,21 +488,40 @@ const slice = createSlice({
             removeDailyItem,
             reorderDailyItems,
         ]) {
-            bind(builder, "mutation", thunk);
+            bind(
+                builder,
+                "mutation",
+                thunk
+            );
         }
+
+
+        // AUTH SUCCESS
 
         builder.addCase(
             signUserSuccess,
-            (_, action) => initial(owner(action.payload))
+
+            (_, action) =>
+                initial(owner(action.payload))
         );
 
-        builder.addCase(checkAuthSuccess, (state, action) => {
-            const next = owner(action.payload);
+        builder.addCase(
+            checkAuthSuccess,
 
-            if (!next || state.ownerId !== next) {
-                return initial(next);
+            (state, action) => {
+                const next = owner(action.payload);
+
+                if (
+                    !next ||
+                    state.ownerId !== next
+                ) {
+                    return initial(next);
+                }
             }
-        });
+        );
+
+
+        // AUTH RESET
 
         builder.addMatcher(
             isAnyOf(
@@ -312,35 +531,39 @@ const slice = createSlice({
                 checkAuthFailure,
                 logoutUser
             ),
+
             () => initial()
         );
     },
 });
 
-// ============================================================
+
+// =========================================================
 // ACTIONS
-// ============================================================
+// =========================================================
 
 export const {
     clearMentorPlan,
     clearMentorMutation,
 } = slice.actions;
 
-// ============================================================
-// SELECTORS
-// ============================================================
 
-export const selectMentorPlans = state =>
+// =========================================================
+// SELECTORS
+// =========================================================
+
+export const selectMentorPlans = (state) =>
     state.mentorDailyTasks.list;
 
-export const selectMentorPlan = state =>
+export const selectMentorPlan = (state) =>
     state.mentorDailyTasks.detail;
 
-export const selectMentorMutation = state =>
+export const selectMentorMutation = (state) =>
     state.mentorDailyTasks.mutation;
 
-// ============================================================
-// REDUCER
-// ============================================================
+
+// =========================================================
+// EXPORT
+// =========================================================
 
 export default slice.reducer;

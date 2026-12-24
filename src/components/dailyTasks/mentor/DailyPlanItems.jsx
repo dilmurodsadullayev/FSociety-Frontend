@@ -1,4 +1,5 @@
 import React, {
+    useRef,
     useState,
 } from "react";
 
@@ -11,7 +12,15 @@ import {
     ArrowUp,
     ArrowDown,
     Trash2,
+    Clock,
+    Star,
+    Loader2,
 } from "lucide-react";
+
+import { siteToast } from "../../ui/AuthToast";
+
+import MentorActionConfirmation
+    from "../../ui/MentorActionConfirmation";
 
 import {
     updateDailyItem,
@@ -24,17 +33,44 @@ import {
 
 
 // =========================================================
-// BUTTON STYLES
+// SHARED BUTTON STYLES
 // =========================================================
 
 const btn = `
-    rounded-lg
+    inline-flex
+
+    min-h-11
+    min-w-11
+
+    items-center
+    justify-center
+    gap-2
+
+    rounded-xl
+
     border
-    border-slate-400/40
-    p-2
-    text-sm
-    hover:border-cyan-500
-    disabled:opacity-30
+    border-slate-300
+
+    bg-white
+
+    px-2
+
+    text-xs
+    font-semibold
+
+    transition-colors
+
+    enabled:hover:border-indigo-500
+    enabled:hover:bg-indigo-500/10
+
+    focus-visible:ring-2
+    focus-visible:ring-indigo-500
+
+    disabled:cursor-not-allowed
+    disabled:opacity-40
+
+    dark:border-white/15
+    dark:bg-slate-800
 `;
 
 
@@ -43,42 +79,184 @@ const btn = `
 // =========================================================
 
 const messages = {
+    updateItem: "Topshiriq turi yangilandi.",
 
-    updateItem:
-        "Topshiriq turi yangilandi.",
+    reorder: "Yangi tartib saqlandi.",
 
-    reorder:
-        "Yangi tartib saqlandi.",
-
-    removeItem:
-        "Topshiriq rejadan olib tashlandi.",
+    removeItem: "Topshiriq rejadan olib tashlandi.",
 };
+
+
+// =========================================================
+// REMOVE CONFIRMATION CONFIG
+// =========================================================
+
+const removeConfig = {
+    caption: "FSOCIETY / KUNLIK REJA",
+
+    itemLabel: "TOPSHIRIQ",
+
+    confirmTitle:
+        "Topshiriqni rejadan chiqarasizmi?",
+
+    description:
+        "Topshiriq faqat shu rejadan chiqariladi. " +
+        "U katalogda qoladi.",
+
+    icon: Trash2,
+
+    iconClass: `
+        bg-rose-500/10
+
+        text-rose-700
+        dark:text-rose-300
+    `,
+
+    accentClass: "bg-rose-500",
+
+    buttonClass: `
+        bg-rose-700
+        text-white
+
+        hover:bg-rose-800
+    `,
+
+    buttonLabel: "Ha, chiqarish",
+
+    cancelLabel: "Ortga",
+};
+
+
+// =========================================================
+// UZBEK MONTHS
+// =========================================================
+
+const months = [
+    "yanvar",
+    "fevral",
+    "mart",
+    "aprel",
+    "may",
+    "iyun",
+    "iyul",
+    "avgust",
+    "sentabr",
+    "oktabr",
+    "noyabr",
+    "dekabr",
+];
+
+
+// =========================================================
+// TASHKENT TIME FORMATTER
+// =========================================================
+
+const clock = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Tashkent",
+
+    year: "numeric",
+
+    month: "numeric",
+
+    day: "numeric",
+
+    hour: "2-digit",
+
+    minute: "2-digit",
+
+    hourCycle: "h23",
+});
+
+
+// =========================================================
+// ASSIGNMENT DEADLINE
+// =========================================================
+
+function Deadline({ value }) {
+    const time = value
+        ? Date.parse(value)
+        : NaN;
+
+    // =====================================================
+    // INVALID OR EMPTY DEADLINE
+    // =====================================================
+
+    if (!Number.isFinite(time)) {
+        return (
+            <span>
+                {value
+                    ? "Muddat noaniq"
+                    : "Muddat belgilanmagan"
+                }
+            </span>
+        );
+    }
+
+    // =====================================================
+    // DATE PARTS
+    // =====================================================
+
+    const parts = Object.fromEntries(
+        clock
+            .formatToParts(time)
+            .map((part) => [
+                part.type,
+                part.value,
+            ])
+    );
+
+    // =====================================================
+    // RENDER
+    // =====================================================
+
+    return (
+        <time
+            dateTime={value}
+            title="Toshkent vaqti"
+        >
+            Muddat ·{" "}
+            {Number(parts.day)}-
+            {months[Number(parts.month) - 1]}{" "}
+            {parts.year},{" "}
+            {parts.hour}:{parts.minute}
+        </time>
+    );
+}
 
 
 // =========================================================
 // DAILY PLAN ITEMS
 // =========================================================
 
-export default function DailyPlanItems({
-    plan,
-}) {
-
+export default function DailyPlanItems({ plan }) {
     const dispatch = useDispatch();
+
+    // =====================================================
+    // REDUX
+    // =====================================================
 
     const mutation = useSelector(
         selectMentorMutation
     );
 
-
     // =====================================================
     // LOCAL STATE
     // =====================================================
 
-    const [confirm, setConfirm] = useState(null);
+    const [confirmId, setConfirmId] = useState(null);
 
+    const [pending, setPending] = useState(null);
+
+    const [error, setError] = useState("");
 
     // =====================================================
-    // PLAN DATA
+    // DOUBLE REQUEST PROTECTION
+    // =====================================================
+
+    const lock = useRef(false);
+
+    // =====================================================
+    // PLAN INFORMATION
     // =====================================================
 
     const {
@@ -86,58 +264,137 @@ export default function DailyPlanItems({
         items,
     } = plan;
 
-    const draft =
-        plan.status === "draft";
+    const draft = plan.status === "draft";
 
+    // =====================================================
+    // SELECTED REMOVE TARGET
+    // =====================================================
+
+    const target =
+        draft &&
+        items.find(
+            (item) => item.item_id === confirmId
+        );
 
     // =====================================================
     // MUTATION STATE
     // =====================================================
 
-    const message =
+    const own =
         draft &&
         mutation.planId === String(planId) &&
-        messages[mutation.operation];
+        !!messages[mutation.operation];
 
     const uncertain =
-        message &&
+        own &&
         mutation.status === "uncertain";
 
     const busy =
-        mutation.status === "loading";
+        mutation.status === "loading" ||
+        pending !== null;
 
-    const locked =
-        busy ||
-        !!uncertain ||
-        confirm !== null;
+    const locked = busy || uncertain;
 
+    // =====================================================
+    // APPLY CHANGE
+    // =====================================================
+
+    async function apply(
+        operation,
+        id,
+        action
+    ) {
+        if (
+            !draft ||
+            locked ||
+            lock.current
+        ) {
+            return;
+        }
+
+        lock.current = true;
+
+        setPending(id);
+
+        setError("");
+
+        try {
+            const result = await dispatch(action);
+
+            // =============================================
+            // SUCCESS
+            // =============================================
+
+            if (
+                result.meta.requestStatus === "fulfilled"
+            ) {
+                setConfirmId(null);
+
+                siteToast.success(
+                    messages[operation]
+                );
+
+            } else if (!result.meta.condition) {
+                // =========================================
+                // NETWORK / UNKNOWN RESULT
+                // =========================================
+
+                const unknown =
+                    result.meta.aborted ||
+                    result.payload?.isAborted ||
+                    result.payload?.isNetworkError;
+
+                const text = unknown
+                    ? "Rejani qayta yuklab tekshiring."
+
+                    : result.payload?.message ||
+                      "O‘zgarish saqlanmadi.";
+
+                if (unknown) {
+                    setConfirmId(null);
+                }
+
+                setError(text);
+
+                siteToast.error(text);
+            }
+
+        } finally {
+            lock.current = false;
+
+            setPending(null);
+        }
+    }
 
     // =====================================================
     // REORDER ASSIGNMENTS
     // =====================================================
 
-    function move(index, offset) {
+    function move(index, step) {
+        const next = index + step;
 
-        const next = index + offset;
+        // =================================================
+        // BOUNDARY PROTECTION
+        // =================================================
 
         if (
-            locked ||
             next < 0 ||
             next >= items.length
         ) {
             return;
         }
 
-
-        // Create a new array.
-        // Never mutate Redux state directly.
+        // =================================================
+        // CURRENT ITEM ORDER
+        // =================================================
 
         const itemIds = items.map(
-            item => item.item_id
+            (item) => item.item_id
         );
 
-
-        // Swap positions.
+        // =================================================
+        // SWAP ITEMS
+        // =================================================
 
         [
             itemIds[index],
@@ -147,74 +404,88 @@ export default function DailyPlanItems({
             itemIds[index],
         ];
 
+        // =================================================
+        // SAVE NEW ORDER
+        // =================================================
 
-        // Send the complete order.
+        return apply(
+            "reorder",
 
-        dispatch(
+            items[index].item_id,
+
             reorderDailyItems({
-
                 planId,
-
                 itemIds,
             })
         );
     }
-
 
     // =====================================================
     // RENDER
     // =====================================================
 
     return (
+        <div
+            className="
+                min-w-0
+                space-y-2
 
-        <div className="space-y-3">
-
+                [overflow-wrap:anywhere]
+            "
+        >
             {/* ========================================= */}
-            {/* SUCCESS MESSAGE                           */}
-            {/* ========================================= */}
-
-            {message &&
-                mutation.status === "succeeded" && (
-
-                <p role="status">
-                    {message}
-                </p>
-
-            )}
-
-
-            {/* ========================================= */}
-            {/* ERROR MESSAGE                             */}
+            {/* ERROR STATE                               */}
             {/* ========================================= */}
 
-            {message &&
-                mutation.status === "failed" && (
+            {own &&
+                mutation.status === "failed" &&
+                !target && (
+                    <p
+                        role="alert"
+                        className="
+                            rounded-xl
 
-                <p role="alert">
+                            bg-rose-500/10
 
-                    {mutation.error?.message ||
-                        "O‘zgarish saqlanmadi."}
+                            p-3
 
-                </p>
-
-            )}
-
+                            text-rose-800
+                            dark:text-rose-300
+                        "
+                    >
+                        {error ||
+                            mutation.error?.message ||
+                            "O‘zgarish saqlanmadi."}
+                    </p>
+                )}
 
             {/* ========================================= */}
             {/* UNCERTAIN REQUEST                         */}
             {/* ========================================= */}
 
             {uncertain && (
+                <div
+                    role="alert"
+                    className="
+                        flex
+                        flex-wrap
+                        items-center
+                        justify-between
+                        gap-2
 
-                <p role="alert">
+                        rounded-xl
 
-                    Natijani tasdiqlay olmadik.{" "}
+                        bg-amber-500/10
+
+                        p-3
+                    "
+                >
+                    Natijani tasdiqlay olmadik.
 
                     <button
                         type="button"
-                        className="underline"
+                        className={btn}
                         onClick={() => {
-
                             dispatch(
                                 clearMentorMutation()
                             );
@@ -226,41 +497,15 @@ export default function DailyPlanItems({
                     >
                         Rejani qayta yuklash
                     </button>
-
-                </p>
-
+                </div>
             )}
 
-
             {/* ========================================= */}
-            {/* REQUIRED ASSIGNMENT WARNING               */}
-            {/* ========================================= */}
-
-            {draft &&
-                items.length > 0 &&
-                items.every(item => item.is_bonus) && (
-
-                <p
-                    className="
-                        text-amber-700
-                        dark:text-amber-300
-                    "
-                >
-                    E’lon qilish uchun kamida bitta
-                    asosiy topshiriq kerak.
-                </p>
-
-            )}
-
-
-            {/* ========================================= */}
-            {/* ASSIGNMENT ITEMS                          */}
+            {/* ASSIGNMENT LIST                           */}
             {/* ========================================= */}
 
             <ol className="space-y-2">
-
                 {items.map((item, index) => {
-
                     const {
                         item_id: itemId,
                         title,
@@ -268,18 +513,31 @@ export default function DailyPlanItems({
                     } = item;
 
                     return (
-
                         <li
                             key={itemId}
+                            aria-busy={pending === itemId}
                             className="
-                                space-y-3
+                                grid
+                                min-w-0
+                                grid-cols-1
+                                items-center
+                                gap-3
+
                                 rounded-xl
-                                bg-slate-100
+
+                                border
+                                border-slate-200
+
+                                bg-white
+
                                 p-3
-                                dark:bg-white/5
+
+                                dark:border-white/10
+                                dark:bg-[#152136]
+
+                                md:grid-cols-[minmax(0,1fr)_auto]
                             "
                         >
-
                             {/* ========================= */}
                             {/* ASSIGNMENT INFORMATION    */}
                             {/* ========================= */}
@@ -287,96 +545,206 @@ export default function DailyPlanItems({
                             <div
                                 className="
                                     flex
-                                    items-center
-                                    gap-3
+                                    min-w-0
+                                    items-start
+                                    gap-2.5
                                 "
                             >
-
-                                {/* POSITION */}
-
-                                <span className="font-mono">
-                                    {item.position}.
-                                </span>
-
-
-                                {/* TITLE */}
+                                {/* POSITION / LOADING */}
 
                                 <span
                                     className="
-                                        min-w-0
-                                        flex-1
-                                        break-words
+                                        grid
+
+                                        h-9
+                                        min-w-9
+                                        shrink-0
+
+                                        place-items-center
+
+                                        rounded-lg
+
+                                        bg-indigo-500/10
+
+                                        px-1
+
+                                        font-mono
+                                        text-sm
+                                        font-bold
+
+                                        text-indigo-700
+                                        dark:text-indigo-300
                                     "
                                 >
-                                    {title}
+                                    {pending === itemId ? (
+                                        <Loader2
+                                            size={16}
+                                            className="
+                                                motion-safe:animate-spin
+                                            "
+                                        />
+                                    ) : (
+                                        item.position
+                                    )}
                                 </span>
 
+                                {/* TITLE AND METADATA */}
 
-                                {/* BONUS / REQUIRED */}
-
-                                <span
-                                    className={
-                                        bonus
-
-                                            ? "text-amber-700 dark:text-amber-300"
-
-                                            : "text-cyan-700 dark:text-cyan-300"
-                                    }
+                                <div
+                                    className="
+                                        min-w-0
+                                        space-y-1.5
+                                    "
                                 >
+                                    {/* TITLE */}
 
-                                    {bonus
-                                        ? "Bonus"
-                                        : "Asosiy"}
+                                    <h3
+                                        className="
+                                            text-sm
+                                            font-semibold
 
-                                </span>
+                                            text-slate-900
+                                            dark:text-slate-100
+                                        "
+                                    >
+                                        {title}
+                                    </h3>
 
+                                    {/* METADATA */}
+
+                                    <div
+                                        className="
+                                            flex
+                                            flex-wrap
+                                            items-center
+                                            gap-2
+
+                                            text-xs
+                                        "
+                                    >
+                                        {/* ASSIGNMENT TYPE */}
+
+                                        <span
+                                            className={`
+                                                inline-flex
+                                                items-center
+                                                gap-1
+
+                                                rounded-md
+
+                                                px-2
+                                                py-1
+
+                                                font-semibold
+
+                                                ${
+                                                    bonus
+                                                        ? `
+                                                            bg-amber-500/10
+                                                            text-amber-800
+                                                            dark:text-amber-300
+                                                        `
+                                                        : `
+                                                            bg-cyan-500/10
+                                                            text-cyan-800
+                                                            dark:text-cyan-300
+                                                        `
+                                                }
+                                            `}
+                                        >
+                                            {bonus && (
+                                                <Star size={12} />
+                                            )}
+
+                                            {bonus
+                                                ? "Bonus"
+                                                : "Asosiy"
+                                            }
+                                        </span>
+
+                                        {/* DEADLINE */}
+
+                                        <span
+                                            className="
+                                                flex
+                                                min-w-0
+                                                items-center
+                                                gap-1.5
+
+                                                text-slate-600
+                                                dark:text-slate-300
+                                            "
+                                        >
+                                            <Clock
+                                                size={14}
+                                                className="shrink-0"
+                                            />
+
+                                            <Deadline
+                                                value={item.deadline}
+                                            />
+                                        </span>
+                                    </div>
+                                </div>
                             </div>
-
 
                             {/* ========================= */}
                             {/* DRAFT ACTIONS             */}
                             {/* ========================= */}
 
                             {draft && (
-
                                 <div
                                     className="
                                         flex
                                         flex-wrap
                                         items-center
-                                        gap-2
+                                        gap-1.5
+
+                                        border-t
+                                        border-slate-400/20
+
+                                        pt-2
+
+                                        md:border-0
+                                        md:pt-0
                                     "
                                 >
-
-                                    {/* BONUS TOGGLE */}
+                                    {/* ================= */}
+                                    {/* CHANGE TYPE       */}
+                                    {/* ================= */}
 
                                     <button
                                         type="button"
-                                        className={btn}
+                                        className={`
+                                            ${btn}
+
+                                            grow
+                                            md:grow-0
+                                        `}
                                         disabled={locked}
                                         onClick={() =>
-                                            dispatch(
+                                            apply(
+                                                "updateItem",
+
+                                                itemId,
+
                                                 updateDailyItem({
-
                                                     planId,
-
                                                     itemId,
-
-                                                    isBonus:
-                                                        !bonus,
+                                                    isBonus: !bonus,
                                                 })
                                             )
                                         }
                                     >
-
                                         {bonus
                                             ? "Asosiy qilish"
-                                            : "Bonus qilish"}
-
+                                            : "Bonus qilish"
+                                        }
                                     </button>
 
-
-                                    {/* MOVE UP */}
+                                    {/* ================= */}
+                                    {/* MOVE UP           */}
+                                    {/* ================= */}
 
                                     <button
                                         type="button"
@@ -388,17 +756,17 @@ export default function DailyPlanItems({
                                         aria-label={
                                             title + " — yuqoriga"
                                         }
+                                        title="Yuqoriga"
                                         onClick={() =>
                                             move(index, -1)
                                         }
                                     >
-
-                                        <ArrowUp size={18} />
-
+                                        <ArrowUp size={17} />
                                     </button>
 
-
-                                    {/* MOVE DOWN */}
+                                    {/* ================= */}
+                                    {/* MOVE DOWN         */}
+                                    {/* ================= */}
 
                                     <button
                                         type="button"
@@ -410,117 +778,122 @@ export default function DailyPlanItems({
                                         aria-label={
                                             title + " — pastga"
                                         }
+                                        title="Pastga"
                                         onClick={() =>
                                             move(index, 1)
                                         }
                                     >
-
-                                        <ArrowDown size={18} />
-
+                                        <ArrowDown size={17} />
                                     </button>
 
-
-                                    {/* REMOVE ITEM */}
+                                    {/* ================= */}
+                                    {/* REMOVE ASSIGNMENT */}
+                                    {/* ================= */}
 
                                     <button
                                         type="button"
-                                        className={
-                                            btn +
-                                            " ml-auto text-rose-600 dark:text-rose-300"
-                                        }
+                                        className={`
+                                            ${btn}
+
+                                            text-rose-700
+                                            dark:text-rose-300
+                                        `}
+                                        aria-haspopup="dialog"
                                         aria-label={
                                             title +
                                             " — rejadan chiqarish"
                                         }
+                                        title="Rejadan chiqarish"
                                         disabled={locked}
-                                        onClick={() =>
-                                            setConfirm(itemId)
-                                        }
-                                    >
-
-                                        <Trash2 size={18} />
-
-                                    </button>
-
-                                </div>
-
-                            )}
-
-
-                            {/* ========================= */}
-                            {/* REMOVE CONFIRMATION       */}
-                            {/* ========================= */}
-
-                            {draft &&
-                                confirm === itemId && (
-
-                                <div
-                                    className="
-                                        space-y-2
-                                        text-sm
-                                    "
-                                >
-
-                                    <p className="break-words">
-
-                                        «{title}»ni rejadan
-                                        chiqaramizmi?
-                                        Topshiriq katalogda qoladi.
-
-                                    </p>
-
-
-                                    {/* CANCEL */}
-
-                                    <button
-                                        type="button"
-                                        className={btn}
-                                        onClick={() =>
-                                            setConfirm(null)
-                                        }
-                                    >
-                                        Bekor qilish
-                                    </button>
-
-
-                                    {/* CONFIRM REMOVE */}
-
-                                    <button
-                                        type="button"
-                                        className={
-                                            btn + " ml-2"
-                                        }
-                                        disabled={
-                                            busy ||
-                                            !!uncertain
-                                        }
                                         onClick={() => {
+                                            setError("");
 
-                                            setConfirm(null);
-
-                                            dispatch(
-                                                removeDailyItem({
-
-                                                    planId,
-
-                                                    itemId,
-                                                })
-                                            );
+                                            setConfirmId(itemId);
                                         }}
                                     >
-                                        Ha, chiqarish
+                                        <Trash2 size={17} />
                                     </button>
-
                                 </div>
-
                             )}
-
                         </li>
                     );
                 })}
-
             </ol>
 
+            {/* ========================================= */}
+            {/* UNIVERSAL REMOVE CONFIRMATION MODAL       */}
+            {/* ========================================= */}
+
+            {target && !uncertain && (
+                <MentorActionConfirmation
+                    config={removeConfig}
+
+                    itemTitle={target.title}
+
+                    pending={busy}
+
+                    error={error}
+
+                    details={
+                        <div
+                            className="
+                                mt-2
+                                space-y-1
+
+                                text-xs
+
+                                text-slate-600
+                                dark:text-slate-300
+                            "
+                        >
+                            {/* PLAN TITLE */}
+
+                            <p>
+                                Reja · {plan.title}
+                            </p>
+
+                            {/* ASSIGNMENT TYPE */}
+
+                            <p>
+                                {target.is_bonus
+                                    ? "Bonus"
+                                    : "Asosiy"
+                                }{" "}
+                                topshiriq
+                            </p>
+
+                            {/* ASSIGNMENT DEADLINE */}
+
+                            <Deadline
+                                value={target.deadline}
+                            />
+                        </div>
+                    }
+
+                    onCancel={() => {
+                        if (
+                            !lock.current &&
+                            !busy
+                        ) {
+                            setConfirmId(null);
+                        }
+                    }}
+
+                    onConfirm={() =>
+                        apply(
+                            "removeItem",
+
+                            target.item_id,
+
+                            removeDailyItem({
+                                planId,
+
+                                itemId: target.item_id,
+                            })
+                        )
+                    }
+                />
+            )}
         </div>
     );
 }

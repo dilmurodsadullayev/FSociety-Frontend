@@ -1,10 +1,11 @@
 import React from "react";
-
 import { Link } from "react-router-dom";
 
 import {
     AlertCircle,
+    ArrowRight,
     CalendarDays,
+    History,
     RefreshCw,
 } from "lucide-react";
 
@@ -14,32 +15,50 @@ import {
 // =========================================================
 
 const panel = `
+    min-w-0
+
     rounded-2xl
     border
     border-slate-200
+
     bg-white
     p-4
+
+    text-slate-900
     shadow-sm
+
     dark:border-white/10
-    dark:bg-slate-900
-    sm:p-6
+    dark:bg-[#101b2d]
+    dark:text-slate-100
+
+    sm:p-5
 `;
+
 
 const action = `
     inline-flex
     min-h-11
+
     items-center
     justify-center
     gap-2
+
     rounded-xl
-    bg-teal-700
+
+    bg-gradient-to-r
+    from-indigo-700
+    to-violet-700
+
     px-4
+
     text-sm
     font-semibold
     text-white
-    hover:bg-teal-800
+
+    hover:brightness-110
+
     focus-visible:ring-2
-    focus-visible:ring-teal-500
+    focus-visible:ring-cyan-500
 `;
 
 
@@ -50,10 +69,14 @@ const action = `
 function Block({ size }) {
     return (
         <div
-            className={
-                "rounded-lg bg-slate-200 dark:bg-slate-700 " +
-                size
-            }
+            className={`
+                rounded-lg
+
+                bg-slate-200
+                dark:bg-white/10
+
+                ${size}
+            `}
         />
     );
 }
@@ -63,196 +86,297 @@ function Block({ size }) {
 // STUDENT DAILY SKELETON
 // =========================================================
 
-export function StudentDailySkeleton() {
+export function StudentDailySkeleton({
+    history = false,
+    label,
+}) {
     return (
         <div
             role="status"
-            className={panel}
+            className="motion-safe:animate-pulse"
         >
             <span className="sr-only">
-                Bugungi topshiriqlar yuklanmoqda…
+                {label ||
+                    (
+                        history
+                            ? "Rejalar tarixi yuklanmoqda…"
+                            : "Bugungi topshiriqlar yuklanmoqda…"
+                    )}
             </span>
 
-            <div
-                aria-hidden="true"
-                className="
-                    space-y-5
-                    motion-safe:animate-pulse
-                "
-            >
 
-                {/* PLAN HEADER SKELETON */}
+            {/* ========================================= */}
+            {/* HISTORY SKELETON                          */}
+            {/* ========================================= */}
 
-                <div className="space-y-2">
-
-                    <Block size="h-6 w-2/3" />
-
-                    <Block size="h-4 w-1/3" />
-
-                </div>
-
-
-                {/* PROGRESS SKELETON */}
-
+            {history ? (
                 <div
-                    className="
-                        space-y-4
-                        rounded-2xl
-                        bg-slate-50
-                        p-4
-                        dark:bg-white/5
-                    "
+                    aria-hidden="true"
+                    className="space-y-3"
                 >
-
-                    {/* PROGRESS TITLE */}
-
-                    <div className="flex justify-between">
-
-                        <Block size="h-6 w-1/2" />
-
-                        <Block size="h-6 w-12" />
-
-                    </div>
-
-
-                    {/* PROGRESS BAR */}
-
-                    <Block size="h-2.5 w-full" />
-
-
-                    {/* STATISTICS CARDS */}
-
-                    <div
-                        className="
-                            grid gap-2
-                            sm:grid-cols-3
-                        "
-                    >
-                        {[1, 2, 3].map(id => (
-                            <Block
-                                key={id}
-                                size="h-12 sm:h-20"
-                            />
-                        ))}
-                    </div>
-
-                </div>
-
-
-                {/* TASK CARDS SKELETON */}
-
-                <div className="space-y-3">
-
-                    <Block size="h-5 w-44 max-w-full" />
-
                     {[1, 2, 3].map(id => (
                         <div
                             key={id}
-                            className="
-                                flex flex-col gap-4
-                                rounded-2xl
-                                border
-                                border-slate-200
-                                p-4
-                                dark:border-white/10
-                                sm:flex-row
-                                sm:items-center
-                            "
-                        >
+                            className={`
+                                ${panel}
 
-                            {/* TASK INFORMATION */}
+                                flex
+                                items-center
+                                gap-4
+                            `}
+                        >
+                            <Block
+                                size="h-11 w-11 shrink-0"
+                            />
 
                             <div className="flex-1 space-y-2">
-
                                 <Block size="h-5 w-2/3" />
 
-                                <Block size="h-5 w-1/2" />
-
+                                <Block size="h-4 w-1/2" />
                             </div>
 
-
-                            {/* ACTION BUTTON */}
-
-                            <Block size="h-11 w-full sm:w-28" />
-
+                            <Block
+                                size="hidden h-11 w-40 sm:block"
+                            />
                         </div>
                     ))}
-
                 </div>
+            ) : (
+                /* ===================================== */
+                /* TODAY SKELETON                        */
+                /* ===================================== */
 
-            </div>
+                <div
+                    aria-hidden="true"
+                    className="
+                        grid
+                        items-start
+                        gap-4
+
+                        lg:grid-cols-[340px_minmax(0,1fr)]
+                    "
+                >
+                    {/* ================================= */}
+                    {/* LEFT SIDEBAR SKELETON             */}
+                    {/* ================================= */}
+
+                    <div
+                        className={`
+                            ${panel}
+                            space-y-4
+                        `}
+                    >
+                        {/* Plan title */}
+
+                        <Block size="h-7 w-2/3" />
+
+
+                        {/* Mentor and date */}
+
+                        <div
+                            className="
+                                grid
+                                grid-cols-2
+                                gap-3
+                            "
+                        >
+                            <Block size="h-9" />
+
+                            <Block size="h-9" />
+                        </div>
+
+
+                        {/* Progress skeleton */}
+
+                        <div
+                            className="
+                                space-y-2
+
+                                rounded-2xl
+
+                                bg-slate-50
+                                p-3
+
+                                dark:bg-slate-950/30
+                            "
+                        >
+                            <Block size="h-6 w-3/4" />
+
+                            <Block size="h-2" />
+
+                            {[1, 2, 3].map(id => (
+                                <Block
+                                    key={id}
+                                    size="h-9"
+                                />
+                            ))}
+                        </div>
+                    </div>
+
+
+                    {/* ================================= */}
+                    {/* RIGHT TASKS SKELETON              */}
+                    {/* ================================= */}
+
+                    <div
+                        className={`
+                            ${panel}
+                            space-y-3
+                        `}
+                    >
+                        <Block size="h-6 w-1/2" />
+
+                        {[1, 2].map(id => (
+                            <div
+                                key={id}
+                                className="
+                                    flex
+                                    flex-col
+                                    gap-3
+
+                                    rounded-2xl
+                                    border
+                                    border-slate-200
+
+                                    p-4
+
+                                    dark:border-white/10
+
+                                    sm:min-h-[108px]
+                                    sm:flex-row
+                                    sm:items-center
+                                "
+                            >
+                                <div
+                                    className="
+                                        flex-1
+                                        space-y-3
+                                    "
+                                >
+                                    <Block
+                                        size="h-5 w-1/2"
+                                    />
+
+                                    <Block
+                                        size="h-5 w-4/5"
+                                    />
+                                </div>
+
+                                <Block
+                                    size="h-11 sm:w-32"
+                                />
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
 
 
 // =========================================================
-// STUDENT DAILY EMPTY STATE
+// EMPTY STATE
 // =========================================================
 
-export function StudentDailyEmpty() {
+export function StudentDailyEmpty({
+    history = false,
+}) {
+    const Icon = history
+        ? History
+        : CalendarDays;
+
     return (
         <section
-            className={
-                panel + " space-y-3 text-center"
-            }
+            className={`
+                ${panel}
+
+                flex
+                flex-col
+                items-center
+                gap-3
+
+                text-center
+            `}
         >
+            {/* Empty state icon */}
 
-            {/* EMPTY ICON */}
-
-            <CalendarDays
-                className="
-                    mx-auto
-                    text-teal-700
-                    dark:text-teal-300
-                "
-                size={32}
+            <Icon
+                size={48}
                 aria-hidden="true"
+                className="
+                    rounded-2xl
+
+                    bg-indigo-500/10
+
+                    p-3
+
+                    text-indigo-700
+
+                    dark:text-indigo-300
+                "
             />
 
 
-            {/* TITLE */}
+            {/* Empty state title */}
 
-            <h2 className="text-lg font-bold">
-                Bugun sizga reja biriktirilmagan
+            <h2
+                className="
+                    text-xl
+                    font-bold
+                "
+            >
+                {history
+                    ? "Hozircha rejalar yo‘q."
+                    : "Bugun sizga topshiriq berilmagan"}
             </h2>
 
 
-            {/* DESCRIPTION */}
+            {/* Empty state description */}
 
             <p
                 className="
                     text-sm
                     text-slate-600
+
                     dark:text-slate-300
                 "
             >
-                O‘tgan mavzuni takrorlash uchun katalogdan
-                mashq tanlashingiz mumkin.
+                {history
+                    ? "O‘tgan kunlardagi rejalaringiz shu yerda ko‘rinadi."
+                    : "O‘tgan mavzuni takrorlash uchun katalogdan mashq tanlashingiz mumkin."}
             </p>
 
 
-            {/* ASSIGNMENTS BUTTON */}
+            {/* Assignments catalog */}
 
-            <Link
-                to="/assignments"
-                className={action}
-            >
-                Mustaqil mashq tanlash
-            </Link>
+            {!history && (
+                <Link
+                    to="/assignments"
+                    className={action}
+                >
+                    Mustaqil mashq tanlash
 
+                    <ArrowRight
+                        size={16}
+                        aria-hidden="true"
+                    />
+                </Link>
+            )}
         </section>
     );
 }
 
 
 // =========================================================
-// STUDENT DAILY ERROR STATE
+// ERROR STATE
 // =========================================================
 
 export function StudentDailyError({
     error,
     onRetry,
+    title = "Bugungi rejalarni yuklab bo‘lmadi",
+    children,
 }) {
     const message =
         typeof error?.message === "string"
@@ -261,57 +385,81 @@ export function StudentDailyError({
 
     return (
         <section
-            className={
-                panel + " space-y-3 text-center"
-            }
-        >
+            className={`
+                ${panel}
 
-            {/* ERROR ICON */}
+                space-y-3
+                text-center
+            `}
+        >
+            {/* Error icon */}
 
             <AlertCircle
-                className="
-                    mx-auto
-                    text-rose-600
-                    dark:text-rose-400
-                "
                 size={32}
                 aria-hidden="true"
+                className="
+                    mx-auto
+
+                    text-rose-600
+
+                    dark:text-rose-300
+                "
             />
 
 
-            {/* ERROR MESSAGE */}
+            {/* Error message */}
 
             <div
                 role="alert"
                 className="space-y-2"
             >
-                <h2 className="text-lg font-bold">
-                    Bugungi rejalarni yuklab bo‘lmadi
+                <h2
+                    className="
+                        text-lg
+                        font-bold
+                    "
+                >
+                    {title}
                 </h2>
 
                 {message && (
-                    <p className="break-words text-sm">
+                    <p
+                        className="
+                            text-sm
+                            [overflow-wrap:anywhere]
+                        "
+                    >
                         {message}
                     </p>
                 )}
             </div>
 
 
-            {/* RETRY BUTTON */}
+            {/* Error actions */}
 
-            <button
-                type="button"
-                className={action}
-                onClick={onRetry}
+            <div
+                className="
+                    flex
+                    flex-wrap
+                    justify-center
+                    gap-2
+                "
             >
-                <RefreshCw
-                    size={16}
-                    aria-hidden="true"
-                />
+                <button
+                    type="button"
+                    className={action}
+                    onClick={onRetry}
+                >
+                    <RefreshCw
+                        size={16}
+                        aria-hidden="true"
+                    />
 
-                Qayta urinish
-            </button>
+                    Qayta urinish
+                </button>
 
+                {children}
+            </div>
         </section>
     );
 }

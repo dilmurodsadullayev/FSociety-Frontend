@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router-dom";
 
 import {
     motion,
@@ -6,6 +7,7 @@ import {
 } from "framer-motion";
 
 import {
+    ArrowUpRight,
     CalendarDays,
     GraduationCap,
     ListChecks,
@@ -13,20 +15,52 @@ import {
 } from "lucide-react";
 
 import StudentDailyProgress from "./StudentDailyProgress";
-
 import StudentDailyTaskCard from "./StudentDailyTaskCard";
 
 
 // =========================================================
-// DATE FORMATTER
+// UZBEK MONTHS
 // =========================================================
 
-const dateFormat = new Intl.DateTimeFormat("uz-UZ", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "Asia/Tashkent",
-});
+const months = [
+    "yanvar",
+    "fevral",
+    "mart",
+    "aprel",
+    "may",
+    "iyun",
+    "iyul",
+    "avgust",
+    "sentabr",
+    "oktabr",
+    "noyabr",
+    "dekabr",
+];
+
+
+// =========================================================
+// SHARED PANEL STYLES
+// =========================================================
+
+const panel = `
+    min-w-0
+
+    rounded-3xl
+    border
+    border-slate-200
+
+    bg-white
+    px-4
+
+    text-slate-900
+    shadow-sm
+
+    dark:border-white/10
+    dark:bg-[#101b2d]
+    dark:text-slate-100
+
+    sm:px-5
+`;
 
 
 // =========================================================
@@ -34,19 +68,11 @@ const dateFormat = new Intl.DateTimeFormat("uz-UZ", {
 // =========================================================
 
 export default function StudentDailyPlan({ plan }) {
-
-    // =====================================================
-    // REDUCED MOTION
-    // =====================================================
-
     const reduced = useReducedMotion();
 
-
-    // =====================================================
-    // PLAN DATE
-    // =====================================================
-
-    const date = Date.parse(plan.date);
+    const date = new Date(
+        plan.date || NaN
+    );
 
 
     // =====================================================
@@ -79,199 +105,342 @@ export default function StudentDailyPlan({ plan }) {
     return (
         <motion.article
             id={"plan-" + plan.plan_id}
-
             initial={
                 reduced
                     ? false
                     : {
                         opacity: 0,
-                        y: 8,
+                        y: 6,
                     }
             }
-
             animate={{
                 opacity: 1,
                 y: 0,
             }}
-
             transition={{
-                duration: reduced ? 0 : 0.22,
+                duration: reduced ? 0 : 0.2,
             }}
-
             className="
+                grid
                 min-w-0
-                space-y-5
-                rounded-3xl
-                border
-                border-slate-200
-                bg-white/95
-                p-3
-                shadow-sm
-                backdrop-blur
-                dark:border-white/10
-                dark:bg-[#0d141e]/95
-                sm:p-6
+                items-start
+                gap-4
+
+                lg:grid-cols-[340px_minmax(0,1fr)]
             "
         >
+            {/* ========================================= */}
+            {/* LEFT SIDEBAR                              */}
+            {/* ========================================= */}
 
-            {/* PLAN HEADER */}
-
-            <header className="space-y-2">
-
-                {/* PLAN TITLE */}
+            <section
+                className={`${panel} py-4`}
+            >
+                {/* Plan title */}
 
                 <h2
                     className="
-                        break-words
                         text-xl
                         font-bold
-                        sm:text-2xl
+                        tracking-tight
+
+                        [overflow-wrap:anywhere]
                     "
                 >
                     {plan.title}
                 </h2>
 
 
-                {/* PLAN INFORMATION */}
+                {/* ===================================== */}
+                {/* PLAN INFORMATION                      */}
+                {/* ===================================== */}
 
                 <div
                     className="
-                        flex flex-wrap
-                        gap-x-5 gap-y-2
+                        my-3
+
+                        grid
+                        gap-3
+
                         text-sm
-                        text-slate-600
-                        dark:text-slate-300
+
+                        min-[375px]:grid-cols-2
                     "
                 >
+                    {/* ================================= */}
+                    {/* MENTOR INFORMATION                */}
+                    {/* ================================= */}
 
-                    {/* MENTOR */}
-
-                    <span
+                    <div
                         className="
-                            inline-flex
+                            flex
                             min-w-0
                             items-center
-                            gap-2
+                            gap-3
                         "
                     >
                         <GraduationCap
-                            size={17}
-                            className="shrink-0"
                             aria-hidden="true"
+                            size={36}
+                            className="
+                                shrink-0
+                                rounded-xl
+
+                                bg-cyan-50
+                                p-2
+
+                                text-cyan-800
+
+                                dark:bg-cyan-400/10
+                                dark:text-cyan-300
+
+                                min-[375px]:hidden
+                            "
                         />
 
-                        <span className="break-all">
-                            @{plan.mentor}
-                        </span>
-                    </span>
+                        <div className="min-w-0">
+                            <p
+                                className="
+                                    text-xs
+                                    text-slate-600
+
+                                    dark:text-slate-300
+                                "
+                            >
+                                Rejani tuzgan mentor
+                            </p>
 
 
-                    {/* PLAN DATE */}
+                            {/* Mentor profile link */}
 
-                    {Number.isFinite(date) && (
-                        <time
-                            dateTime={plan.date}
+                            {plan.mentor ? (
+                                <Link
+                                    to={
+                                        "/" +
+                                        encodeURIComponent(
+                                            plan.mentor
+                                        ) +
+                                        "/profile"
+                                    }
+                                    title="Mentor profilini ochish"
+                                    className="
+                                        inline-flex
+                                        max-w-full
+                                        items-center
+                                        gap-1
+
+                                        rounded
+
+                                        font-bold
+                                        text-cyan-800
+
+                                        hover:underline
+
+                                        focus-visible:ring-2
+
+                                        dark:text-cyan-300
+                                    "
+                                >
+                                    <span
+                                        className="
+                                            min-w-0
+                                            [overflow-wrap:anywhere]
+                                        "
+                                    >
+                                        @{plan.mentor}
+                                    </span>
+
+                                    <ArrowUpRight
+                                        size={15}
+                                        aria-hidden="true"
+                                        className="shrink-0"
+                                    />
+                                </Link>
+                            ) : (
+                                "Ko‘rsatilmagan"
+                            )}
+                        </div>
+                    </div>
+
+
+                    {/* ================================= */}
+                    {/* PLAN DATE                         */}
+                    {/* ================================= */}
+
+                    {Number.isFinite(date.getTime()) && (
+                        <div
                             className="
-                                inline-flex
+                                flex
                                 items-center
-                                gap-2
+                                gap-3
                             "
                         >
                             <CalendarDays
-                                size={16}
                                 aria-hidden="true"
+                                size={36}
+                                className="
+                                    shrink-0
+                                    rounded-xl
+
+                                    bg-indigo-50
+                                    p-2
+
+                                    text-indigo-700
+
+                                    dark:bg-indigo-400/10
+                                    dark:text-indigo-300
+
+                                    min-[375px]:hidden
+                                "
                             />
 
-                            {dateFormat.format(date)}
-                        </time>
-                    )}
+                            <div>
+                                <p
+                                    className="
+                                        text-xs
+                                        text-slate-600
 
+                                        dark:text-slate-300
+                                    "
+                                >
+                                    Reja sanasi
+                                </p>
+
+                                <time
+                                    dateTime={plan.date}
+                                    className="font-semibold"
+                                >
+                                    {date.getUTCDate()}-
+                                    {months[date.getUTCMonth()]}
+                                    {" "}
+                                    {date.getUTCFullYear()}
+                                </time>
+                            </div>
+                        </div>
+                    )}
                 </div>
 
-            </header>
+
+                {/* ===================================== */}
+                {/* STUDENT PROGRESS                      */}
+                {/* ===================================== */}
+
+                <StudentDailyProgress
+                    plan={plan}
+                />
+            </section>
 
 
-            {/* DAILY PROGRESS */}
+            {/* ========================================= */}
+            {/* RIGHT SIDE — TASK GROUPS                  */}
+            {/* ========================================= */}
 
-            <StudentDailyProgress plan={plan} />
-
-
-            {/* TASK GROUPS */}
-
-            {groups.map(([
-                title,
-                Icon,
-                items,
-            ]) =>
-                items.length > 0 && (
-                    <section key={title}>
-
-                        {/* GROUP HEADER */}
-
-                        <h3
-                            className="
-                                mb-3
-                                flex
-                                items-center
-                                gap-2
-                                font-bold
-                            "
-                        >
-
-                            {/* GROUP ICON */}
-
-                            <Icon
-                                size={18}
-                                aria-hidden="true"
-                                className={
-                                    items[0].is_bonus
-                                        ? "text-amber-600 dark:text-amber-300"
-                                        : "text-teal-700 dark:text-teal-300"
-                                }
-                            />
-
-                            {title}
-
-
-                            {/* TASK COUNT */}
-
-                            <span
-                                className="
-                                    ml-auto
-                                    rounded-full
-                                    bg-slate-100
-                                    px-2 py-1
-                                    text-xs
-                                    dark:bg-slate-800
-                                "
+            <div className="min-w-0 space-y-4">
+                {groups.map(
+                    ([title, Icon, items]) =>
+                        items.length > 0 && (
+                            <section
+                                key={title}
+                                className={`
+                                    ${panel}
+                                    py-4
+                                    sm:py-5
+                                `}
                             >
-                                {items.length}
-                            </span>
+                                {/* ===================== */}
+                                {/* GROUP HEADER          */}
+                                {/* ===================== */}
 
-                        </h3>
+                                <h3
+                                    className="
+                                        mb-4
+
+                                        flex
+                                        items-center
+                                        gap-2
+
+                                        font-bold
+                                    "
+                                >
+                                    <Icon
+                                        size={19}
+                                        aria-hidden="true"
+                                        className={
+                                            items[0].is_bonus
+                                                ? `
+                                                    text-amber-700
+                                                    dark:text-amber-300
+                                                `
+                                                : `
+                                                    text-teal-700
+                                                    dark:text-teal-300
+                                                `
+                                        }
+                                    />
+
+                                    {title}
 
 
-                        {/* TASK LIST */}
+                                    {/* Task count */}
 
-                        <ol className="space-y-3">
+                                    <span
+                                        className="
+                                            ml-auto
 
-                            {items.map(item => (
-                                <StudentDailyTaskCard
-                                    key={item.item_id}
-                                    item={item}
-                                    next={
-                                        item.item_id ===
-                                        plan.next_item?.item_id
-                                    }
-                                />
-                            ))}
+                                            rounded-full
 
-                        </ol>
+                                            bg-slate-100
 
-                    </section>
-                )
-            )}
+                                            px-2.5
+                                            py-1
 
+                                            text-xs
+
+                                            dark:bg-slate-800
+                                        "
+                                    >
+                                        {items.length} ta
+                                    </span>
+                                </h3>
+
+
+                                {/* ===================== */}
+                                {/* TASK LIST             */}
+                                {/* ===================== */}
+
+                                <ol className="space-y-3">
+                                    {items.map(item => (
+                                        <StudentDailyTaskCard
+                                            key={item.item_id}
+                                            item={item}
+                                            next={
+                                                item.item_id ===
+                                                plan.next_item?.item_id
+                                            }
+                                        />
+                                    ))}
+                                </ol>
+                            </section>
+                        )
+                )}
+
+
+                {/* ===================================== */}
+                {/* EMPTY PLAN                            */}
+                {/* ===================================== */}
+
+                {!plan.items.length && (
+                    <p
+                        className={`
+                            ${panel}
+                            py-4
+                            sm:py-5
+                        `}
+                    >
+                        Bu rejada topshiriq yo‘q.
+                    </p>
+                )}
+            </div>
         </motion.article>
     );
 }

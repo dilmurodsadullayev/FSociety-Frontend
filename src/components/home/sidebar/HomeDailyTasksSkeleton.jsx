@@ -5,147 +5,165 @@ import React from "react";
 // HOME DAILY TASKS SKELETON
 // =========================================================
 
-export default function HomeDailyTasksSkeleton() {
+export default function HomeDailyTasksSkeleton({
+    mentor = false,
+}) {
+    const block = `
+        rounded-lg
+
+        bg-slate-200
+
+        dark:bg-white/10
+    `;
+
     return (
         <div
             role="status"
-            className="
-                mt-3
-                rounded-3xl
-                border
-                border-cyan-500/20
-                bg-[#f9fbff]
-                p-5
-                dark:bg-[#0d1117]
-                sm:mt-4
-            "
+            className="mt-3"
         >
-
             <span className="sr-only">
-                Bugungi topshiriqlar yuklanmoqda…
+                Rejalar yuklanmoqda…
             </span>
-
-
-            {/* SKELETON CONTENT */}
 
             <div
                 aria-hidden="true"
                 className="
-                    space-y-4
+                    space-y-3
+
                     motion-safe:animate-pulse
                 "
             >
+                {/* ===================================== */}
+                {/* MENTOR SKELETON                       */}
+                {/* ===================================== */}
 
-                {/* HEADER */}
+                {mentor ? (
+                    <>
+                        {/* Total plans */}
 
-                <div className="flex items-center gap-2">
+                        <div
+                            className={`
+                                ${block}
+                                h-4
+                                w-1/2
+                            `}
+                        />
 
-                    <div
-                        className="
-                            h-8 w-8
-                            rounded-xl
-                            bg-cyan-500/20
-                        "
-                    />
+                        {/* First plan */}
 
-                    <div
-                        className="
-                            h-4 w-2/3
-                            rounded
-                            bg-slate-400/20
-                        "
-                    />
+                        <div
+                            className={`
+                                ${block}
+                                h-16
+                            `}
+                        />
 
-                </div>
+                        {/* Second plan */}
 
+                        <div
+                            className={`
+                                ${block}
+                                h-16
+                            `}
+                        />
+                    </>
+                ) : (
+                    <>
+                        {/* ================================= */}
+                        {/* STUDENT PLAN INFORMATION          */}
+                        {/* ================================= */}
 
-                {/* PLAN INFORMATION */}
+                        <div
+                            className="
+                                flex
+                                items-center
+                                gap-3
+                            "
+                        >
+                            <div
+                                className="
+                                    flex-1
+                                    space-y-2
+                                "
+                            >
+                                {/* Plan title */}
 
-                <div
-                    className="
-                        space-y-2
-                        border-t
-                        border-slate-400/20
-                        pt-4
-                    "
-                >
+                                <div
+                                    className={`
+                                        ${block}
+                                        h-5
+                                        w-3/4
+                                    `}
+                                />
 
-                    <div
-                        className="
-                            h-5 w-3/4
-                            rounded
-                            bg-slate-400/20
-                        "
-                    />
+                                {/* Mentor */}
 
-                    <div
-                        className="
-                            h-3 w-1/3
-                            rounded
-                            bg-slate-400/20
-                        "
-                    />
+                                <div
+                                    className={`
+                                        ${block}
+                                        h-4
+                                        w-2/3
+                                    `}
+                                />
 
-                </div>
+                                {/* Task count */}
 
-
-                {/* PROGRESS BAR */}
-
-                <div
-                    className="
-                        h-2 w-full
-                        rounded-full
-                        bg-slate-400/20
-                    "
-                />
-
-
-                {/* STATUS BADGE */}
-
-                <div
-                    className="
-                        h-6 w-1/2
-                        rounded-lg
-                        bg-slate-400/20
-                    "
-                />
-
-
-                {/* NEXT TASK */}
-
-                <div
-                    className="
-                        h-4 w-5/6
-                        rounded
-                        bg-slate-400/20
-                    "
-                />
+                                <div
+                                    className={`
+                                        ${block}
+                                        h-3
+                                        w-1/2
+                                    `}
+                                />
+                            </div>
 
 
-                {/* ACTION BUTTON */}
+                            {/* Circular progress */}
+
+                            <div
+                                className="
+                                    h-16
+                                    w-16
+
+                                    rounded-full
+
+                                    border-[5px]
+                                    border-slate-200
+
+                                    dark:border-white/10
+                                "
+                            />
+                        </div>
+
+
+                        {/* ================================= */}
+                        {/* NEXT TASK SKELETON                */}
+                        {/* ================================= */}
+
+                        <div
+                            className={`
+                                ${block}
+                                h-24
+                            `}
+                        />
+                    </>
+                )}
+
+
+                {/* ===================================== */}
+                {/* ACTION BUTTON SKELETON                */}
+                {/* ===================================== */}
 
                 <div
                     className="
                         h-11
+
                         rounded-xl
-                        bg-cyan-500/20
+
+                        bg-indigo-500/15
                     "
                 />
-
-
-                {/* ALL TASKS LINK */}
-
-                <div
-                    className="
-                        mx-auto
-                        h-4 w-1/2
-                        rounded
-                        bg-slate-400/20
-                    "
-                />
-
             </div>
-
         </div>
     );
 }

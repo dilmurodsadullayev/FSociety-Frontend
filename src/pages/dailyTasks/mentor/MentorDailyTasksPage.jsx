@@ -1,11 +1,4 @@
-import DailyPlanActions from "../../../components/dailyTasks/mentor/DailyPlanActions";
-import DailyPlanItems from "../../../components/dailyTasks/mentor/DailyPlanItems";
-import DailyAssignmentPicker from "../../../components/dailyTasks/mentor/DailyAssignmentPicker";
-import DailyPlanCreator from "../../../components/dailyTasks/mentor/DailyPlanCreator";
-import React, {
-    useEffect,
-    useState,
-} from "react";
+import React, { useEffect, useState } from "react";
 
 import { Link } from "react-router-dom";
 
@@ -17,9 +10,19 @@ import {
 import {
     ArrowLeft,
     CalendarDays,
+    CalendarPlus,
     ChevronDown,
+    RefreshCw,
     Users,
 } from "lucide-react";
+
+import DailyPlanActions from "../../../components/dailyTasks/mentor/DailyPlanActions";
+
+import DailyPlanItems from "../../../components/dailyTasks/mentor/DailyPlanItems";
+
+import DailyAssignmentPicker from "../../../components/dailyTasks/mentor/DailyAssignmentPicker";
+
+import DailyPlanCreator from "../../../components/dailyTasks/mentor/DailyPlanCreator";
 
 import {
     fetchMentorPlans,
@@ -37,47 +40,54 @@ import {
 const labels = {
     draft: [
         "Qoralama",
-        "text-slate-600 dark:text-slate-300",
+        "bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-200",
     ],
 
     scheduled: [
         "Rejalashtirilgan",
-        "text-indigo-700 dark:text-indigo-300",
+        "bg-indigo-50 text-indigo-800 dark:bg-indigo-400/15 dark:text-indigo-200",
     ],
 
     active: [
         "Faol",
-        "text-emerald-700 dark:text-emerald-300",
+        "bg-emerald-50 text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-300",
     ],
 
     completed: [
         "Yakunlangan",
-        "text-cyan-700 dark:text-cyan-300",
+        "bg-cyan-50 text-cyan-800 dark:bg-cyan-400/10 dark:text-cyan-300",
     ],
 
     cancelled: [
         "Bekor qilingan",
-        "text-rose-700 dark:text-rose-300",
+        "bg-rose-50 text-rose-800 dark:bg-rose-400/10 dark:text-rose-300",
     ],
 };
 
 
 // =========================================================
-// STYLES
+// MONTHS
 // =========================================================
 
-const button = `
-    rounded-xl
-    border
-    border-slate-300
-    px-4
-    py-2
-    text-sm
-    font-semibold
-    hover:border-cyan-500
-    disabled:opacity-40
-    dark:border-white/20
-`;
+const months = [
+    "yanvar",
+    "fevral",
+    "mart",
+    "aprel",
+    "may",
+    "iyun",
+    "iyul",
+    "avgust",
+    "sentabr",
+    "oktabr",
+    "noyabr",
+    "dekabr",
+];
+
+
+// =========================================================
+// SHARED STYLES
+// =========================================================
 
 const panel = `
     rounded-2xl
@@ -85,46 +95,310 @@ const panel = `
     border-slate-200
     bg-white
     shadow-sm
+
     dark:border-white/10
-    dark:bg-slate-900
+    dark:bg-[#101b2d]
+`;
+
+const button = `
+    inline-flex
+    min-h-11
+    items-center
+    justify-center
+    gap-2
+
+    rounded-xl
+    border
+    border-slate-300
+
+    bg-white
+
+    px-3
+    text-sm
+    font-semibold
+
+    hover:border-indigo-500
+
+    focus-visible:ring-2
+    focus-visible:ring-indigo-500
+
+    disabled:opacity-50
+
+    dark:border-white/15
+    dark:bg-slate-800
+`;
+
+const row = `
+    grid
+    w-full
+    grid-cols-[auto_minmax(0,1fr)_auto]
+    items-center
+
+    gap-x-2
+    gap-y-1.5
+
+    p-3
+    text-left
+
+    sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]
+    sm:gap-x-5
+    sm:px-5
+    sm:py-4
+`;
+
+const bone = `
+    block
+    rounded-lg
+    bg-slate-200
+
+    dark:bg-slate-700
+`;
+
+const arrow = `
+    col-start-3
+    row-start-1
+    row-span-2
+
+    grid
+    h-8
+    w-8
+    place-items-center
+
+    rounded-xl
+
+    sm:col-start-4
+    sm:row-span-1
 `;
 
 
 // =========================================================
-// DATE FORMAT
+// PLAN DATE
 // =========================================================
 
-const dateFormat = new Intl.DateTimeFormat(
-    "uz-UZ",
-    {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-        timeZone: "UTC",
-    }
-);
+function PlanDate({ date }) {
+    const [year, month, day] = date.split("-");
+
+    const name = months[Number(month) - 1];
+
+    const label = `${Number(day)}-${name} ${year}`;
+
+    return (
+        <time
+            dateTime={date}
+            title={label}
+            className="
+                col-start-1
+                row-span-2
+
+                w-14
+                overflow-hidden
+
+                rounded-xl
+                border
+                border-indigo-200
+
+                bg-indigo-50
+
+                text-center
+                text-indigo-900
+
+                dark:border-indigo-400/25
+                dark:bg-indigo-400/10
+                dark:text-indigo-100
+
+                sm:row-span-1
+                sm:w-[68px]
+            "
+        >
+            <span className="sr-only">
+                {label}
+            </span>
+
+            <span
+                aria-hidden="true"
+                className="
+                    block
+                    bg-indigo-600
+                    py-0.5
+
+                    text-[11px]
+                    font-bold
+                    uppercase
+                    tracking-wider
+                    text-white
+                "
+            >
+                {name.slice(0, 3)}
+            </span>
+
+            <span
+                aria-hidden="true"
+                className="
+                    block
+                    pt-1
+
+                    text-xl
+                    font-bold
+                    leading-5
+                "
+            >
+                {day}
+            </span>
+
+            <span
+                aria-hidden="true"
+                className="
+                    block
+                    pb-1
+
+                    text-[11px]
+                    font-medium
+                "
+            >
+                {year}
+            </span>
+        </time>
+    );
+}
+
+
+// =========================================================
+// SKELETON LOADING
+// =========================================================
+
+function Skeleton({ detail = false }) {
+    return (
+        <div
+            role="status"
+            className="
+                space-y-3
+                motion-safe:animate-pulse
+            "
+        >
+            <span className="sr-only">
+                {detail
+                    ? "Reja yuklanmoqda…"
+                    : "Rejalar yuklanmoqda…"
+                }
+            </span>
+
+            {detail ? (
+                <div className="space-y-3">
+                    <span
+                        className={`${bone} h-4 w-2/5`}
+                    />
+
+                    <span
+                        className={`${bone} h-12`}
+                    />
+
+                    <span
+                        className={`${bone} h-12`}
+                    />
+                </div>
+            ) : (
+                [1, 2, 3, 4].map((n) => (
+                    <div
+                        key={n}
+                        aria-hidden="true"
+                        className={`${panel} ${row}`}
+                    >
+                        {/* DATE */}
+
+                        <span
+                            className={`
+                                ${bone}
+
+                                row-span-2
+                                h-16
+                                w-14
+
+                                sm:row-span-1
+                                sm:w-[68px]
+                            `}
+                        />
+
+                        {/* TITLE AND AUDIENCE */}
+
+                        <div className="space-y-2">
+                            <span
+                                className={`
+                                    ${bone}
+
+                                    ${
+                                        n % 2
+                                            ? "h-5 w-2/3 max-w-64"
+                                            : "h-5 w-1/2 max-w-48"
+                                    }
+                                `}
+                            />
+
+                            <span
+                                className={`
+                                    ${bone}
+                                    h-4
+                                    w-4/5
+                                    max-w-40
+                                `}
+                            />
+                        </div>
+
+                        {/* STATUS */}
+
+                        <span
+                            className={`
+                                ${bone}
+
+                                col-start-2
+                                h-6
+                                w-24
+                                max-w-full
+
+                                sm:col-start-3
+                            `}
+                        />
+
+                        {/* EXPAND ICON */}
+
+                        <span
+                            className={`${bone} ${arrow}`}
+                        />
+                    </div>
+                ))
+            )}
+        </div>
+    );
+}
 
 
 // =========================================================
 // ERROR STATE
 // =========================================================
 
-function Failure({
-    error,
-    retry,
-}) {
-
+function Failure({ error, retry }) {
     return (
         <div
             role="alert"
-            className="space-y-3 p-5"
+            className="
+                flex
+                flex-wrap
+                items-center
+                justify-between
+                gap-3
+            "
         >
-            <p>
+            <p
+                className="
+                    text-rose-700
+                    dark:text-rose-300
+                "
+            >
                 {error?.message ||
                     "Ma’lumotni yuklab bo‘lmadi."}
             </p>
 
             <button
+                type="button"
                 className={button}
                 onClick={retry}
             >
@@ -139,11 +413,7 @@ function Failure({
 // PLAN DETAILS
 // =========================================================
 
-function Details({
-    detail,
-    retry,
-}) {
-
+function Details({ detail, retry }) {
     if (detail.status === "failed") {
         return (
             <Failure
@@ -153,78 +423,47 @@ function Details({
         );
     }
 
-    if (!detail.data) {
-        return (
-            <p
-                role="status"
-                className="p-5"
-            >
-                Reja yuklanmoqda…
-            </p>
-        );
-    }
+    const plan = detail.data;
 
-    const {
-        items,
-        description,
-    } = detail.data;
+    if (!plan) {
+        return <Skeleton detail />;
+    }
 
     return (
         <DailyPlanActions
-            key={detail.data.plan_id}
-            plan={detail.data}
+            key={plan.plan_id}
+            plan={plan}
         >
-
-        <div
-            className="
-                space-y-3
-                border-t
-                border-slate-200
-                p-5
-                dark:border-white/10
-            "
-        >
-
             {/* DESCRIPTION */}
 
-            {description && (
-                <p
-                    className="
-                        whitespace-pre-wrap
-                        break-words
-                    "
-                >
-                    {description}
+            {plan.description && (
+                <p className="whitespace-pre-wrap">
+                    {plan.description}
                 </p>
             )}
 
+            {/* PLAN INFORMATION */}
 
-            {/* EMPTY ITEMS */}
+            <p className="font-semibold">
+                {plan.items.length
+                    ? `${plan.items.length} ta topshiriq`
+                    : "Hali topshiriq qo‘shilmagan"
+                }
 
-            {!items.length && (
-                <p>
-                    Rejaga hali topshiriq qo‘shilmagan.
-                </p>
+                {plan.audience === "selected" &&
+                    ` · ${plan.selected_students.length} nafar o‘quvchi`
+                }
+            </p>
+
+            {/* PLAN ITEMS */}
+
+            <DailyPlanItems plan={plan} />
+
+            {/* ASSIGNMENT PICKER */}
+
+            {plan.status === "draft" && (
+                <DailyAssignmentPicker plan={plan} />
             )}
-
-
-            {/* ASSIGNMENT ITEMS */}
-
-            <DailyPlanItems
-                key={`items-${detail.data.plan_id}`}
-                plan={detail.data}
-            />
-
-            {detail.data.status === "draft" && (
-
-                <DailyAssignmentPicker
-                    key={detail.data.plan_id}
-                    plan={detail.data}
-                />
-
-            )}
-
-        </div>
         </DailyPlanActions>
     );
 }
@@ -235,56 +474,46 @@ function Details({
 // =========================================================
 
 export default function MentorDailyTasksPage() {
-
     const dispatch = useDispatch();
 
-    const list = useSelector(
-        selectMentorPlans
-    );
+    // =====================================================
+    // REDUX
+    // =====================================================
 
-    const detail = useSelector(
-        selectMentorPlan
-    );
+    const list = useSelector(selectMentorPlans);
+
+    const detail = useSelector(selectMentorPlan);
 
     const owner = useSelector(
-        state => state.mentorDailyTasks.ownerId
+        (state) => state.mentorDailyTasks.ownerId
     );
+
+    // =====================================================
+    // LOCAL STATE
+    // =====================================================
 
     const [page, setPage] = useState(1);
 
-
     // =====================================================
-    // FETCH DAILY PLANS
+    // FETCH PLANS
     // =====================================================
 
     useEffect(() => {
-
         if (!owner) return;
 
         const job = dispatch(
-            fetchMentorPlans({
-                page,
-            })
+            fetchMentorPlans({ page })
         );
 
         return () => {
-
             job.abort();
 
-            dispatch(
-                clearMentorPlan()
-            );
+            dispatch(clearMentorPlan());
         };
-
-    }, [
-        dispatch,
-        owner,
-        page,
-    ]);
-
+    }, [dispatch, owner, page]);
 
     // =====================================================
-    // CURRENT PAGE DATA
+    // DERIVED DATA
     // =====================================================
 
     const data =
@@ -296,6 +525,15 @@ export default function MentorDailyTasksPage() {
         list.status === "loading" ||
         list.status === "idle";
 
+    // =====================================================
+    // REFRESH
+    // =====================================================
+
+    const refresh = () => {
+        dispatch(
+            fetchMentorPlans({ page })
+        );
+    };
 
     // =====================================================
     // RENDER
@@ -305,391 +543,503 @@ export default function MentorDailyTasksPage() {
         <main
             className="
                 mx-auto
-                max-w-5xl
-                space-y-4
-                px-4
-                py-6
+                w-full
+                min-w-0
+                max-w-6xl
+
+                space-y-3
+
+                px-3
+                py-4
+
                 text-slate-900
+
+                [overflow-wrap:anywhere]
+
                 dark:text-slate-100
+
+                sm:px-6
+                sm:py-6
             "
         >
-
             {/* ========================================= */}
-            {/* PAGE HEADER                              */}
+            {/* PAGE HEADER                               */}
             {/* ========================================= */}
 
             <header
-                className="
-                    rounded-3xl
-                    bg-gradient-to-br
-                    from-slate-950
-                    via-slate-900
-                    to-indigo-950
-                    p-6
-                    text-white
-                    sm:p-8
-                "
+                className={`
+                    ${panel}
+
+                    flex
+                    flex-col
+                    gap-3
+
+                    bg-gradient-to-r
+                    from-indigo-50
+                    via-white
+                    to-cyan-50
+
+                    p-4
+
+                    dark:from-[#141c38]
+                    dark:via-[#101b2d]
+                    dark:to-[#102632]
+
+                    sm:flex-row
+                    sm:items-center
+                    sm:justify-between
+                    sm:px-5
+                `}
             >
-
-                <Link
-                    to="/assignments/mentor"
-                    className="
-                        inline-flex
-                        items-center
-                        gap-2
-                        text-sm
-                        text-cyan-300
-                    "
-                >
-                    <ArrowLeft size={16} />
-
-                    Mentor paneli
-                </Link>
+                {/* HEADER INFORMATION */}
 
                 <div
                     className="
-                        mt-6
                         flex
+                        min-w-0
                         items-center
                         gap-3
                     "
                 >
                     <CalendarDays
+                        size={48}
+                        aria-hidden="true"
                         className="
                             shrink-0
-                            text-cyan-300
+                            rounded-xl
+
+                            bg-indigo-500/10
+                            p-2.5
+
+                            text-indigo-700
+                            dark:text-indigo-300
                         "
-                        size={30}
                     />
 
-                    <h1
-                        className="
-                            text-2xl
-                            font-bold
-                            sm:text-3xl
-                        "
-                    >
-                        Kunlik rejalar
-                    </h1>
+                    <div className="min-w-0">
+                        <Link
+                            to="/assignments/mentor"
+                            className="
+                                inline-flex
+                                items-center
+                                gap-1
+
+                                text-sm
+                                font-medium
+                                text-cyan-800
+
+                                hover:underline
+
+                                dark:text-cyan-300
+                            "
+                        >
+                            <ArrowLeft size={15} />
+
+                            Mentor paneli
+                        </Link>
+
+                        <h1
+                            className="
+                                flex
+                                flex-wrap
+                                items-center
+                                gap-2
+
+                                text-xl
+                                font-bold
+
+                                sm:text-2xl
+                            "
+                        >
+                            Kunlik rejalar
+
+                            {data && (
+                                <span
+                                    className="
+                                        rounded-lg
+                                        bg-cyan-500/10
+
+                                        px-2
+                                        py-1
+
+                                        text-xs
+                                        text-cyan-900
+
+                                        dark:text-cyan-200
+                                    "
+                                >
+                                    {data.count} ta
+                                </span>
+                            )}
+                        </h1>
+                    </div>
                 </div>
 
-                <p
-                    className="
-                        mt-2
-                        text-sm
-                        text-slate-300
-                    "
-                >
-                    Topshiriqlarni ko‘rish uchun rejani oching.
-                </p>
-
-            </header>
-
-            {owner && <DailyPlanCreator key={owner} />}
-
-
-            {/* ========================================= */}
-            {/* TOOLBAR                                  */}
-            {/* ========================================= */}
-
-            <section
-                className={
-                    panel +
-                    " flex items-center justify-between gap-2 p-4"
-                }
-            >
-
-                <h2 className="font-semibold">
-
-                    Rejalar{" "}
-
-                    {data && `(${data.count})`}
-
-                </h2>
-
-                <button
-                    className={button}
-                    disabled={loading}
-                    onClick={() =>
-                        dispatch(
-                            fetchMentorPlans({
-                                page,
-                            })
-                        )
-                    }
-                >
-                    Yangilash
-                </button>
-
-            </section>
-
-
-            {/* ========================================= */}
-            {/* LOADING SKELETON                         */}
-            {/* ========================================= */}
-
-            {loading && (
+                {/* HEADER ACTIONS */}
 
                 <div
-                    role="status"
-                    className="space-y-3"
+                    className="
+                        flex
+                        min-w-0
+                        flex-wrap
+                        items-start
+                        gap-2
+
+                        [&>div]:min-w-0
+                        [&>div]:flex-1
+
+                        sm:[&>div]:flex-none
+
+                        [&_p]:text-amber-900
+                        dark:[&_p]:text-amber-300
+                    "
                 >
+                    {/* REFRESH */}
 
-                    <span className="sr-only">
-                        Rejalar yuklanmoqda…
-                    </span>
+                    <button
+                        type="button"
+                        className={`
+                            ${button}
 
-                    {[1, 2, 3].map(n => (
+                            shadow-sm
 
-                        <div
-                            key={n}
+                            hover:text-indigo-700
+                            dark:hover:text-cyan-200
+                        `}
+                        disabled={loading || !owner}
+                        onClick={refresh}
+                        title="Yangilash"
+                        aria-label="Yangilash"
+                    >
+                        <RefreshCw
+                            size={17}
                             className={
-                                panel +
-                                " h-28 motion-safe:animate-pulse"
+                                loading
+                                    ? "motion-safe:animate-spin"
+                                    : ""
                             }
                         />
 
-                    ))}
+                        <span className="hidden lg:inline">
+                            Yangilash
+                        </span>
+                    </button>
 
+                    {/* CREATE PLAN */}
+
+                    {owner && (
+                        <DailyPlanCreator key={owner} />
+                    )}
                 </div>
-
-            )}
-
+            </header>
 
             {/* ========================================= */}
-            {/* ERROR STATE                              */}
+            {/* LOADING                                   */}
+            {/* ========================================= */}
+
+            {loading && !data && <Skeleton />}
+
+            {/* ========================================= */}
+            {/* ERROR                                     */}
             {/* ========================================= */}
 
             {list.status === "failed" && (
-
-                <div className={panel}>
-
+                <div className={`${panel} p-4`}>
                     <Failure
                         error={list.error}
-                        retry={() =>
-                            dispatch(
-                                fetchMentorPlans({
-                                    page,
-                                })
-                            )
-                        }
+                        retry={refresh}
                     />
-
                 </div>
-
             )}
 
-
             {/* ========================================= */}
-            {/* EMPTY STATE                              */}
+            {/* EMPTY STATE                               */}
             {/* ========================================= */}
 
             {data?.count === 0 && (
-
-                <p
-                    className={
-                        panel +
-                        " p-8 text-center"
-                    }
+                <div
+                    className={`
+                        ${panel}
+                        p-6
+                        text-center
+                    `}
                 >
-                    Hali kunlik reja yaratilmagan.
-                </p>
+                    <CalendarPlus
+                        className="
+                            mx-auto
+                            mb-2
 
+                            text-indigo-600
+                            dark:text-indigo-300
+                        "
+                    />
+
+                    <h2 className="font-bold">
+                        Hali kunlik reja yo‘q
+                    </h2>
+
+                    <p className="mt-1 text-sm">
+                        Birinchi qoralamani yaratish uchun
+                        «Yangi reja»ni bosing.
+                    </p>
+                </div>
             )}
 
-
             {/* ========================================= */}
-            {/* DAILY PLAN CARDS                         */}
+            {/* PLAN CARDS                                */}
             {/* ========================================= */}
 
-            {data?.results.map(plan => {
-
+            {data?.results.map((plan) => {
                 const id = plan.plan_id;
 
                 const open =
                     detail.planId === String(id);
 
                 const [label, color] =
-                    labels[plan.status] ||
-                    [plan.status, ""];
+                    labels[plan.status] || [
+                        plan.status,
+                        "",
+                    ];
 
-                const read = () =>
-                    dispatch(
-                        fetchMentorPlan(id)
-                    );
+                const read = () => {
+                    dispatch(fetchMentorPlan(id));
+                };
 
                 return (
-
                     <article
                         key={id}
-                        className={panel}
+                        className={`
+                            ${panel}
+
+                            ${
+                                open
+                                    ? "ring-2 ring-indigo-400"
+                                    : "hover:border-indigo-400 dark:hover:border-indigo-400/60"
+                            }
+                        `}
                     >
+                        {/* PLAN SUMMARY */}
 
                         <button
-                            className="
-                                flex
-                                w-full
-                                items-center
-                                gap-3
+                            type="button"
+                            className={`
+                                ${row}
+
+                                group
                                 rounded-2xl
-                                p-5
-                                text-left
-                                hover:bg-cyan-500/5
-                            "
+
+                                hover:bg-indigo-500/5
+
+                                focus-visible:ring-2
+                                focus-visible:ring-indigo-500
+                            `}
                             aria-expanded={open}
                             aria-controls={`plan-${id}`}
-                            onClick={() =>
-                                open
-                                    ? dispatch(clearMentorPlan())
-                                    : read()
-                            }
+                            onClick={() => {
+                                if (open) {
+                                    dispatch(
+                                        clearMentorPlan()
+                                    );
+
+                                    return;
+                                }
+
+                                read();
+                            }}
                         >
+                            {/* DATE */}
+
+                            <PlanDate date={plan.date} />
+
+                            {/* TITLE AND AUDIENCE */}
 
                             <span
                                 className="
+                                    col-start-2
+                                    row-start-1
                                     min-w-0
-                                    flex-1
                                 "
                             >
-
-                                {/* DATE AND STATUS */}
-
-                                <span
-                                    className="
-                                        flex
-                                        flex-wrap
-                                        gap-3
-                                        text-sm
-                                    "
-                                >
-
-                                    <time dateTime={plan.date}>
-                                        {dateFormat.format(
-                                            new Date(plan.date)
-                                        )}
-                                    </time>
-
-                                    <span className={color}>
-                                        {label}
-                                    </span>
-
-                                </span>
-
-
-                                {/* TITLE */}
-
                                 <strong
                                     className="
-                                        my-2
                                         block
-                                        break-words
-                                        text-lg
+                                        text-base
+
+                                        sm:text-lg
                                     "
                                 >
                                     {plan.title}
                                 </strong>
 
-
-                                {/* AUDIENCE */}
-
                                 <span
                                     className="
+                                        mt-1
                                         flex
                                         items-center
-                                        gap-2
+                                        gap-1.5
+
                                         text-sm
+                                        text-slate-600
+
+                                        dark:text-slate-300
                                     "
                                 >
-
-                                    <Users size={15} />
+                                    <Users
+                                        size={15}
+                                        className="shrink-0"
+                                    />
 
                                     {plan.audience === "all"
                                         ? "Barcha o‘quvchilar"
-                                        : "Tanlangan o‘quvchilar"}
-
+                                        : "Tanlangan o‘quvchilar"
+                                    }
                                 </span>
-
                             </span>
 
+                            {/* STATUS */}
 
-                            {/* EXPAND ICON */}
+                            <span
+                                className={`
+                                    col-start-2
+                                    row-start-2
 
-                            <ChevronDown
-                                className={
-                                    open
-                                        ? "rotate-180"
-                                        : ""
-                                }
-                            />
+                                    inline-flex
+                                    min-w-0
+                                    max-w-full
+                                    items-center
+                                    gap-1.5
 
+                                    justify-self-start
+
+                                    rounded-full
+                                    px-2
+                                    py-1
+
+                                    text-xs
+                                    font-semibold
+
+                                    sm:col-start-3
+                                    sm:row-start-1
+
+                                    ${color}
+                                `}
+                            >
+                                <span
+                                    className="
+                                        h-1.5
+                                        w-1.5
+                                        shrink-0
+
+                                        rounded-full
+                                        bg-current
+                                    "
+                                />
+
+                                {label}
+                            </span>
+
+                            {/* EXPAND BUTTON */}
+
+                            <span
+                                className={`
+                                    ${arrow}
+
+                                    bg-indigo-500/10
+                                    text-indigo-700
+
+                                    group-hover:bg-indigo-500/20
+
+                                    dark:text-indigo-200
+                                `}
+                            >
+                                <ChevronDown
+                                    size={18}
+                                    className={`
+                                        motion-safe:transition-transform
+
+                                        ${
+                                            open
+                                                ? "rotate-180"
+                                                : ""
+                                        }
+                                    `}
+                                />
+                            </span>
                         </button>
-
 
                         {/* PLAN DETAILS */}
 
                         <div
                             id={`plan-${id}`}
                             hidden={!open}
+                            className="
+                                rounded-b-2xl
+
+                                border-t
+                                border-slate-200
+
+                                bg-slate-50
+
+                                p-3
+                                text-sm
+
+                                dark:border-white/10
+                                dark:bg-[#0c1526]
+
+                                sm:p-5
+                            "
                         >
-
                             {open && (
-
                                 <Details
                                     detail={detail}
                                     retry={read}
                                 />
-
                             )}
-
                         </div>
-
                     </article>
                 );
             })}
 
-
             {/* ========================================= */}
-            {/* PAGINATION                               */}
+            {/* PAGINATION                                */}
             {/* ========================================= */}
 
-            {page > 1 || data?.next ? (
-
+            {(page > 1 || data?.next) && (
                 <nav
                     aria-label="Rejalar sahifalari"
-                    className={
-                        panel +
-                        " flex items-center justify-between p-3"
-                    }
-                >
+                    className={`
+                        ${panel}
 
+                        flex
+                        flex-wrap
+                        items-center
+                        justify-between
+                        gap-1
+
+                        p-3
+                    `}
+                >
                     <button
+                        type="button"
                         className={button}
                         disabled={loading || page === 1}
-                        onClick={() =>
-                            setPage(page - 1)
-                        }
+                        onClick={() => setPage(page - 1)}
                     >
                         Oldingi
                     </button>
 
-                    <span>
-                        {page}
-                    </span>
+                    <span>{page}</span>
 
                     <button
+                        type="button"
                         className={button}
                         disabled={loading || !data?.next}
-                        onClick={() =>
-                            setPage(page + 1)
-                        }
+                        onClick={() => setPage(page + 1)}
                     >
                         Keyingi
                     </button>
-
                 </nav>
-
-            ) : null}
-
+            )}
         </main>
     );
 }

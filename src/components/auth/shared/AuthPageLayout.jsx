@@ -1,4 +1,3 @@
-
 // src/components/auth/shared/AuthPageLayout.jsx
 
 import React, { memo } from "react";
@@ -8,6 +7,12 @@ import {
     ShieldCheck,
     Terminal,
 } from "lucide-react";
+
+// =========================================================
+// WINTER — SNOW ON TOP OF THE CARD
+// =========================================================
+
+import SnowCap from "../../../features/newYear/components/SnowCap";
 
 // =========================================================
 // FSOCIETY — AUTH PAGE LAYOUT
@@ -338,6 +343,16 @@ function AuthPageLayout({
                             dark:to-cyan-400/[0.10]
                         "
                     />
+
+                    {/* ====================================
+                        CARD SNOW
+
+                        Must stay directly before the
+                        MAIN CARD: SnowCap reads the width
+                        and corner radius of the next element.
+                    ===================================== */}
+
+                    <SnowCap />
 
                     {/* ====================================
                         MAIN CARD

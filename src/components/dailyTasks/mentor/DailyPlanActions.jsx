@@ -1,4 +1,6 @@
 import React, {
+    useEffect,
+    useRef,
     useState,
 } from "react";
 
@@ -7,7 +9,23 @@ import {
     useSelector,
 } from "react-redux";
 
-import DailyStudentPicker from "./DailyStudentPicker";
+import {
+    Pencil,
+    Send,
+    Rocket,
+    Ban,
+    Save,
+    X,
+    Loader2,
+} from "lucide-react";
+
+import { siteToast } from "../../ui/AuthToast";
+
+import MentorActionConfirmation
+    from "../../ui/MentorActionConfirmation";
+
+import DailyStudentPicker
+    from "./DailyStudentPicker";
 
 import {
     updateDailyPlan,
@@ -20,310 +38,505 @@ import {
 
 
 // =========================================================
-// STYLES
+// SHARED BUTTON STYLES
 // =========================================================
 
 const btn = `
+    inline-flex
+
+    min-h-11
+    min-w-0
+
+    items-center
+    justify-center
+    gap-2
+
     rounded-xl
+
     border
-    border-slate-400/40
+    border-slate-400/30
+
     px-3
     py-2
+
     text-sm
     font-semibold
-    disabled:opacity-40
+
+    focus-visible:ring-2
+    focus-visible:ring-indigo-500
+
+    [&_svg]:shrink-0
+
+    hover:border-indigo-400
+
+    disabled:opacity-50
 `;
+
+const primary = `
+    ${btn}
+
+    bg-gradient-to-r
+    from-indigo-600
+    to-violet-700
+
+    text-white
+`;
+
+const danger = `
+    ${btn}
+
+    bg-rose-500/10
+
+    text-rose-800
+    dark:text-rose-300
+`;
+
+
+// =========================================================
+// FORM FIELD STYLES
+// =========================================================
 
 const field = `
     mt-1
+
     block
+
     w-full
+    min-w-0
+
     rounded-xl
+
     border
-    border-slate-400
-    bg-white
+    border-slate-400/40
+
+    bg-slate-50
+
     p-3
+
+    focus:ring-2
+    focus:ring-indigo-400
+
     dark:bg-slate-950
     dark:[color-scheme:dark]
 `;
 
 
 // =========================================================
-// SUCCESS MESSAGES
+// PUBLISH CONFIRMATION CONFIG
 // =========================================================
 
-const messages = {
+const publishConfig = {
+    caption: "FSOCIETY / MENTOR",
 
-    update:
-        "Reja saqlandi.",
+    itemLabel: "KUNLIK REJA",
 
-    publish:
-        "Reja e’lon qilindi.",
+    confirmTitle: "Rejani e’lon qilasizmi?",
 
-    cancel:
-        "Reja bekor qilindi.",
+    description:
+        "E’lon qilingach, rejani tahrirlab bo‘lmaydi. " +
+        "Sana va o‘quvchilarni tekshiring.",
+
+    icon: Rocket,
+
+    iconClass: `
+        bg-emerald-500/10
+
+        text-emerald-700
+        dark:text-emerald-400
+    `,
+
+    accentClass: "bg-emerald-500",
+
+    buttonClass: `
+        bg-emerald-700
+        text-white
+
+        hover:bg-emerald-800
+    `,
+
+    buttonLabel: "Ha, e’lon qilish",
+
+    cancelLabel: "Ortga",
 };
 
 
 // =========================================================
-// CURRENT DATE — ASIA/TASHKENT
+// CANCEL CONFIRMATION CONFIG
+// =========================================================
+
+const cancelConfig = {
+    ...publishConfig,
+
+    confirmTitle: "Rejani bekor qilasizmi?",
+
+    description:
+        "Bekor qilingach, o‘quvchilar bu rejani ko‘rmaydi.",
+
+    icon: Ban,
+
+    iconClass: `
+        bg-rose-500/10
+
+        text-rose-700
+        dark:text-rose-300
+    `,
+
+    accentClass: "bg-rose-500",
+
+    buttonClass: `
+        bg-rose-700
+        text-white
+
+        hover:bg-rose-800
+    `,
+
+    buttonLabel: "Ha, bekor qilish",
+};
+
+
+// =========================================================
+// SUCCESS MESSAGES
+// =========================================================
+
+const success = {
+    edit: "Reja saqlandi.",
+
+    publish: "Reja e’lon qilindi.",
+
+    cancel: "Reja bekor qilindi.",
+};
+
+
+// =========================================================
+// UZBEK MONTHS
+// =========================================================
+
+const months = [
+    "yanvar",
+    "fevral",
+    "mart",
+    "aprel",
+    "may",
+    "iyun",
+    "iyul",
+    "avgust",
+    "sentabr",
+    "oktabr",
+    "noyabr",
+    "dekabr",
+];
+
+
+// =========================================================
+// CURRENT DATE — ASIA / TASHKENT
 // =========================================================
 
 function today() {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Tashkent",
 
-    return new Intl.DateTimeFormat(
-        "sv-SE",
-        {
-            timeZone: "Asia/Tashkent",
+        year: "numeric",
 
-            year: "numeric",
+        month: "2-digit",
 
-            month: "2-digit",
+        day: "2-digit",
+    }).formatToParts(new Date());
 
-            day: "2-digit",
-        }
-    ).format(new Date());
+    return ["year", "month", "day"]
+        .map(
+            (key) =>
+                parts.find(
+                    (part) => part.type === key
+                ).value
+        )
+        .join("-");
 }
 
 
 // =========================================================
-// DAILY PLAN EDITOR
+// EDIT PLAN MODAL
 // =========================================================
 
-function Editor({
-    plan,
+function EditModal({
     busy,
     close,
+    submit,
+    error,
+    children,
 }) {
-
-    const dispatch = useDispatch();
-
+    const ref = useRef(null);
 
     // =====================================================
-    // FORM STATE
+    // MODAL LIFECYCLE
     // =====================================================
 
-    const [title, setTitle] = useState(
-        plan.title
-    );
+    useEffect(() => {
+        const element = ref.current;
 
-    const [audience, setAudience] = useState(
-        plan.audience
-    );
+        const previous = document.activeElement;
 
-    const [students, setStudents] = useState(
-        () =>
-            (plan.selected_students ?? []).map(
-                id => ({
-                    id: Number(id),
-                    username: "ID: " + id,
-                })
-            )
-    );
+        const overflow =
+            document.body.style.overflow;
 
+        element.showModal();
 
-    // =====================================================
-    // SAVE PLAN
-    // =====================================================
+        document.body.style.overflow = "hidden";
 
-    function save(event) {
+        element
+            .querySelector("input[name=title]")
+            ?.focus({
+                preventScroll: true,
+            });
 
-        event.preventDefault();
+        return () => {
+            if (element.open) {
+                element.close();
+            }
 
-        if (
-            !title.trim() ||
-            busy
-        ) {
-            return;
-        }
+            document.body.style.overflow = overflow;
 
-        const form = new FormData(
-            event.currentTarget
-        );
-
-        dispatch(
-            updateDailyPlan({
-
-                planId:
-                    plan.plan_id,
-
-                data: {
-
-                    title:
-                        title.trim(),
-
-                    date:
-                        form.get("date"),
-
-                    description:
-                        form.get("description").trim(),
-
-                    audience,
-
-                    selected_students:
-                        audience === "all"
-
-                            ? []
-
-                            : students.map(
-                                student => student.id
-                            ),
-                },
-            })
-        );
-    }
-
+            if (previous?.isConnected) {
+                previous.focus({
+                    preventScroll: true,
+                });
+            }
+        };
+    }, []);
 
     // =====================================================
-    // EDIT FORM
+    // RENDER
     // =====================================================
 
     return (
+        <dialog
+            ref={ref}
+            aria-label="Rejani tahrirlash"
+            aria-busy={busy}
+            onCancel={(event) => {
+                event.preventDefault();
 
-        <form onSubmit={save}>
+                close();
+            }}
+            className="
+                fixed
+                inset-0
 
-            <fieldset
-                disabled={busy}
+                m-auto
+
+                max-h-[92vh]
+                supports-[height:100dvh]:max-h-[92dvh]
+
+                w-[calc(100%_-_1.5rem)]
+                max-w-2xl
+
+                overflow-auto
+                overscroll-contain
+
+                rounded-2xl
+
+                border
+                border-slate-200
+
+                bg-white
+                p-0
+
+                text-sm
+                text-slate-900
+
+                shadow-2xl
+
+                [overflow-wrap:anywhere]
+
+                backdrop:bg-slate-950/70
+                backdrop:backdrop-blur-sm
+
+                dark:border-white/10
+                dark:bg-[#141c28]
+                dark:text-slate-100
+            "
+        >
+            <form
+                onSubmit={submit}
                 className="
+                    flex
+
+                    max-h-[inherit]
                     min-w-0
-                    space-y-3
+
+                    flex-col
                 "
             >
+                {/* ===================================== */}
+                {/* SCROLLABLE CONTENT                    */}
+                {/* ===================================== */}
 
-                <legend className="font-bold">
-                    Rejani tahrirlash
-                </legend>
+                <div
+                    className="
+                        min-h-16
 
+                        overflow-y-auto
+                        overscroll-contain
+                    "
+                >
+                    {/* ================================= */}
+                    {/* HEADER                            */}
+                    {/* ================================= */}
 
-                {/* TITLE */}
+                    <header
+                        className="
+                            flex
+                            items-center
+                            gap-3
 
-                <label className="block">
+                            border-b
+                            border-slate-400/20
 
-                    Reja nomi
+                            bg-gradient-to-r
+                            from-indigo-500/10
+                            to-cyan-500/5
 
-                    <input
-                        required
-                        maxLength={180}
-                        className={field}
-                        value={title}
-                        onChange={event =>
-                            setTitle(
-                                event.target.value
-                            )
-                        }
-                    />
-
-                </label>
-
-
-                {/* DATE */}
-
-                <label className="block">
-
-                    Sana
-
-                    <input
-                        className={field}
-                        type="date"
-                        name="date"
-                        required
-                        min={today()}
-                        defaultValue={plan.date}
-                    />
-
-                </label>
-
-
-                {/* DESCRIPTION */}
-
-                <label className="block">
-
-                    Izoh
-
-                    <textarea
-                        className={field}
-                        name="description"
-                        rows={3}
-                        defaultValue={
-                            plan.description || ""
-                        }
-                    />
-
-                </label>
-
-
-                {/* AUDIENCE */}
-
-                <label className="block">
-
-                    Kimlar uchun?
-
-                    <select
-                        className={field}
-                        value={audience}
-                        onChange={event =>
-                            setAudience(
-                                event.target.value
-                            )
-                        }
+                            p-3
+                            sm:p-4
+                        "
                     >
+                        <Pencil
+                            size={20}
+                            className="
+                                shrink-0
 
-                        <option value="selected">
-                            Tanlangan o‘quvchilar
-                        </option>
+                                text-indigo-600
+                                dark:text-indigo-300
+                            "
+                        />
 
-                        <option value="all">
-                            Barcha o‘quvchilar
-                        </option>
+                        <h2
+                            className="
+                                min-w-0
+                                flex-1
 
-                    </select>
+                                text-base
+                                font-bold
 
-                </label>
+                                sm:text-lg
+                            "
+                        >
+                            Rejani tahrirlash
+                        </h2>
 
+                        <button
+                            type="button"
+                            aria-label="Yopish"
+                            disabled={busy}
+                            className={btn}
+                            onClick={close}
+                        >
+                            <X size={18} />
+                        </button>
+                    </header>
 
-                {/* STUDENT PICKER */}
+                    {/* ================================= */}
+                    {/* FORM BODY                         */}
+                    {/* ================================= */}
 
-                {audience === "selected" ? (
+                    <fieldset
+                        disabled={busy}
+                        className="
+                            min-w-0
+                            space-y-4
 
-                    <DailyStudentPicker
-                        selected={students}
-                        onChange={setStudents}
-                    />
+                            p-3
+                            sm:p-5
+                        "
+                    >
+                        {children}
+                    </fieldset>
+                </div>
 
-                ) : (
+                {/* ===================================== */}
+                {/* MODAL FOOTER                          */}
+                {/* ===================================== */}
 
-                    <p>
-                        Saqlasangiz, individual tanlov
-                        tozalanadi.
-                    </p>
+                <footer
+                    className="
+                        shrink-0
 
-                )}
+                        border-t
+                        border-slate-400/20
 
+                        bg-slate-50
 
-                {/* SAVE BUTTON */}
+                        p-3
 
-                <button
-                    className={btn}
-                    type="submit"
-                    disabled={!title.trim()}
+                        dark:bg-[#101720]
+                    "
                 >
-                    Saqlash
-                </button>
+                    {/* ERROR */}
 
+                    {error && (
+                        <p
+                            role="alert"
+                            className="
+                                mb-2
 
-                {/* CLOSE BUTTON */}
+                                max-h-[16vh]
 
-                <button
-                    className={btn + " ml-2"}
-                    type="button"
-                    onClick={close}
-                >
-                    Saqlamasdan yopish
-                </button>
+                                overflow-auto
 
-            </fieldset>
+                                text-rose-700
+                                dark:text-rose-300
+                            "
+                        >
+                            {error}
+                        </p>
+                    )}
 
-        </form>
+                    {/* ACTION BUTTONS */}
+
+                    <div
+                        className="
+                            grid
+                            gap-2
+
+                            min-[460px]:grid-cols-2
+                        "
+                    >
+                        <button
+                            type="button"
+                            className={btn}
+                            disabled={busy}
+                            onClick={close}
+                        >
+                            Saqlamasdan yopish
+                        </button>
+
+                        <button
+                            type="submit"
+                            disabled={busy}
+                            className={primary}
+                        >
+                            {busy ? (
+                                <>
+                                    <Loader2
+                                        size={16}
+                                        className="
+                                            motion-safe:animate-spin
+                                        "
+                                    />
+
+                                    Kuting…
+                                </>
+                            ) : (
+                                <>
+                                    <Save size={16} />
+
+                                    O‘zgarishlarni saqlash
+                                </>
+                            )}
+                        </button>
+                    </div>
+                </footer>
+            </form>
+        </dialog>
     );
 }
 
@@ -336,13 +549,15 @@ export default function DailyPlanActions({
     plan,
     children,
 }) {
-
     const dispatch = useDispatch();
+
+    // =====================================================
+    // REDUX
+    // =====================================================
 
     const mutation = useSelector(
         selectMentorMutation
     );
-
 
     // =====================================================
     // LOCAL STATE
@@ -350,114 +565,307 @@ export default function DailyPlanActions({
 
     const [mode, setMode] = useState("");
 
+    const [students, setStudents] = useState([]);
+
+    const [audience, setAudience] = useState(
+        plan.audience
+    );
+
+    const [error, setError] = useState("");
 
     // =====================================================
-    // PLAN INFORMATION
+    // DOUBLE REQUEST PROTECTION
+    // =====================================================
+
+    const lock = useRef(false);
+
+    // =====================================================
+    // PLAN DATA
     // =====================================================
 
     const {
         plan_id: planId,
-        status,
+
         items,
+
+        status,
     } = plan;
 
-    const draft =
-        status === "draft";
+    // =====================================================
+    // PLAN STATES
+    // =====================================================
+
+    const draft = status === "draft";
 
     const busy =
         mutation.status === "loading";
 
-    const message =
-        mutation.planId === String(planId) &&
-        messages[mutation.operation];
+    const edit = mode === "edit";
+
+    const publish = mode === "publish";
+
+    const canCancel =
+        draft ||
+        ["active", "scheduled"].includes(status);
+
+    // =====================================================
+    // SELECTED STUDENT COUNT
+    // =====================================================
 
     const count =
         plan.selected_students?.length || 0;
 
-    const main =
-        items.filter(
-            item => !item.is_bonus
-        ).length;
-
-    const publishing =
-        mode === "publish";
-
-
     // =====================================================
-    // BACKEND VALIDATION ERRORS
+    // MAIN ASSIGNMENT COUNT
     // =====================================================
 
-    const error = mutation.error;
+    const main = items.filter(
+        (item) => !item.is_bonus
+    ).length;
 
-    const details = Object.values(
-        error?.details || {}
-    )
-        .flat()
-        .filter(
-            value => typeof value === "string"
-        );
+    // =====================================================
+    // DATE
+    // =====================================================
 
+    const [
+        year,
+        month,
+        day,
+    ] = plan.date.split("-");
 
     // =====================================================
     // PUBLISH VALIDATION
     // =====================================================
 
     const missing =
-
         plan.date < today()
-
             ? "Reja sanasini yangilang."
 
             : !main
-
                 ? "Kamida bitta asosiy topshiriq qo‘shing."
 
                 : plan.audience === "selected" && !count
-
                     ? "O‘quvchilarni tanlang."
 
                     : "";
 
-
     // =====================================================
-    // CHANGE ACTION MODE
+    // OPEN MODAL
     // =====================================================
 
-    function change(next) {
+    function open(next) {
+        const profiles = new Map(
+            (plan.student_profiles || []).map(
+                (user) => [
+                    String(user.id),
 
-        if (message) {
+                    user,
+                ]
+            )
+        );
 
-            dispatch(
-                clearMentorMutation()
-            );
-        }
+        setStudents(
+            (plan.selected_students || []).map(
+                (id) => ({
+                    ...profiles.get(String(id)),
+
+                    id: Number(id),
+                })
+            )
+        );
+
+        setAudience(plan.audience);
+
+        setError("");
 
         setMode(next);
     }
 
+    // =====================================================
+    // CLOSE MODAL
+    // =====================================================
+
+    function close() {
+        if (
+            !lock.current &&
+            !busy
+        ) {
+            setMode("");
+        }
+    }
 
     // =====================================================
-    // UNCERTAIN MUTATION
+    // UPDATE DAILY PLAN
+    // =====================================================
+
+    async function submit(event) {
+        event.preventDefault();
+
+        if (
+            busy ||
+            lock.current ||
+            !edit ||
+            !draft
+        ) {
+            return;
+        }
+
+        const form = new FormData(
+            event.currentTarget
+        );
+
+        const title = String(
+            form.get("title") || ""
+        ).trim();
+
+        // =================================================
+        // TITLE VALIDATION
+        // =================================================
+
+        if (!title) {
+            setError(
+                "Reja nomini kiriting."
+            );
+
+            event.currentTarget.elements
+                .namedItem("title")
+                .focus();
+
+            return;
+        }
+
+        // =================================================
+        // UPDATE PAYLOAD
+        // =================================================
+
+        const action = updateDailyPlan({
+            planId,
+
+            data: {
+                title,
+
+                date: form.get("date"),
+
+                description: form
+                    .get("description")
+                    .trim(),
+
+                audience,
+
+                selected_students:
+                    audience === "all"
+                        ? []
+                        : students.map(
+                            (student) => student.id
+                        ),
+            },
+        });
+
+        return run(action);
+    }
+
+    // =====================================================
+    // EXECUTE MUTATION
+    // =====================================================
+
+    async function run(action) {
+        if (
+            busy ||
+            lock.current
+        ) {
+            return;
+        }
+
+        lock.current = true;
+
+        setError("");
+
+        try {
+            const result = await dispatch(action);
+
+            // =============================================
+            // SUCCESS
+            // =============================================
+
+            if (
+                result.meta.requestStatus === "fulfilled"
+            ) {
+                siteToast.success(
+                    success[mode]
+                );
+
+                setMode("");
+
+            } else {
+                // =========================================
+                // UNKNOWN REQUEST RESULT
+                // =========================================
+
+                const uncertain =
+                    result.meta.aborted ||
+
+                    result.payload?.isNetworkError ||
+
+                    result.payload?.isAborted;
+
+                // =========================================
+                // BACKEND VALIDATION ERROR
+                // =========================================
+
+                const detail = Object.values(
+                    result.payload?.details || {}
+                )
+                    .flat()
+                    .find(
+                        (value) =>
+                            typeof value === "string"
+                    );
+
+                const text = uncertain
+                    ? "Natija noma’lum. Rejani yangilab tekshiring."
+
+                    : detail ||
+                      result.payload?.message ||
+                      "Amal bajarilmadi.";
+
+                setError(text);
+
+                siteToast.error(text);
+            }
+
+        } finally {
+            lock.current = false;
+        }
+    }
+
+    // =====================================================
+    // UNKNOWN REQUEST STATE
     // =====================================================
 
     if (
-        message &&
-        mutation.status === "uncertain"
+        mutation.planId === String(planId) &&
+
+        mutation.status === "uncertain" &&
+
+        [
+            "update",
+            "publish",
+            "cancel",
+        ].includes(mutation.operation)
     ) {
-
         return (
-
             <div role="alert">
-
-                Natija noma’lum.
-                Serverdagi holatni tekshiring.{" "}
+                Natija noma’lum.{" "}
 
                 <button
                     type="button"
                     className={btn}
                     onClick={() => {
+                        setMode("");
 
-                        change("");
+                        dispatch(
+                            clearMentorMutation()
+                        );
 
                         dispatch(
                             fetchMentorPlan(planId)
@@ -466,295 +874,376 @@ export default function DailyPlanActions({
                 >
                     Rejani qayta yuklash
                 </button>
-
             </div>
         );
     }
-
 
     // =====================================================
     // RENDER
     // =====================================================
 
     return (
-
         <div className="space-y-3">
+            {/* ========================================= */}
+            {/* PLAN CONTENT                              */}
+            {/* ========================================= */}
 
-            {/* SUCCESS MESSAGE */}
+            {children}
 
-            {message &&
-                mutation.status === "succeeded" && (
+            {/* ========================================= */}
+            {/* PUBLISH VALIDATION MESSAGE                */}
+            {/* ========================================= */}
 
-                <p role="status">
-                    {message}
-                </p>
-
-            )}
-
-
-            {/* ERROR MESSAGE */}
-
-            {message &&
-                mutation.status === "failed" && (
-
+            {draft && missing && (
                 <p
-                    role="alert"
                     className="
-                        text-rose-700
-                        dark:text-rose-300
+                        rounded-xl
+
+                        bg-amber-500/10
+
+                        p-3
+
+                        text-amber-900
+                        dark:text-amber-200
                     "
                 >
-
-                    {details.join(" ") ||
-                        error?.message ||
-                        "Amal bajarilmadi."}
-
+                    {missing}
                 </p>
-
             )}
 
-
-            {/* LOADING */}
-
-            {message && busy && (
-
-                <p role="status">
-                    Saqlanmoqda…
-                </p>
-
-            )}
-
-
             {/* ========================================= */}
-            {/* DEFAULT PLAN VIEW                         */}
+            {/* ACTION BUTTONS                            */}
             {/* ========================================= */}
 
-            {!mode && (
+            {canCancel && (
+                <div
+                    className="
+                        flex
+                        flex-wrap
+                        gap-2
 
-                <>
+                        border-t
+                        border-slate-400/20
 
-                    {children}
+                        pt-3
 
+                        [&>button]:grow
+                        sm:[&>button]:grow-0
+                    "
+                >
+                    {/* EDIT PLAN */}
 
-                    {/* PUBLISH WARNING */}
+                    {draft && (
+                        <button
+                            type="button"
+                            className={btn}
+                            disabled={busy}
+                            onClick={() => open("edit")}
+                        >
+                            <Pencil size={16} />
 
-                    {draft && missing && (
-
-                        <p className="text-sm">
-                            {missing}
-                        </p>
-
+                            Tahrirlash
+                        </button>
                     )}
 
+                    {/* PUBLISH PLAN */}
 
-                    {/* ACTION BUTTONS */}
+                    {draft && (
+                        <button
+                            type="button"
+                            className={primary}
+                            disabled={
+                                busy || !!missing
+                            }
+                            onClick={() => open("publish")}
+                        >
+                            <Send size={16} />
+
+                            E’lon qilish
+                        </button>
+                    )}
+
+                    {/* CANCEL PLAN */}
+
+                    <button
+                        type="button"
+                        className={`
+                            ${danger}
+                            sm:ml-auto
+                        `}
+                        disabled={busy}
+                        onClick={() => open("cancel")}
+                    >
+                        <Ban size={16} />
+
+                        Rejani bekor qilish
+                    </button>
+                </div>
+            )}
+
+            {/* ========================================= */}
+            {/* UNIVERSAL CONFIRMATION MODAL              */}
+            {/* ========================================= */}
+
+            {(publish || mode === "cancel") && (
+                <MentorActionConfirmation
+                    config={
+                        publish
+                            ? publishConfig
+                            : cancelConfig
+                    }
+
+                    itemTitle={plan.title}
+
+                    pending={busy}
+
+                    disabled={
+                        publish
+                            ? !draft || !!missing
+                            : !canCancel
+                    }
+
+                    error={
+                        error || (publish && missing)
+                    }
+
+                    onCancel={close}
+
+                    onConfirm={() => {
+                        // =================================
+                        // PUBLISH PLAN
+                        // =================================
+
+                        if (publish) {
+                            if (draft && !missing) {
+                                return run(
+                                    publishDailyPlan({
+                                        planId,
+                                    })
+                                );
+                            }
+
+                        } else if (canCancel) {
+                            // =============================
+                            // CANCEL PLAN
+                            // =============================
+
+                            return run(
+                                cancelDailyPlan({
+                                    planId,
+                                })
+                            );
+                        }
+                    }}
+
+                    details={
+                        <div
+                            className="
+                                mt-2
+                                space-y-1
+
+                                text-xs
+
+                                text-slate-600
+                                dark:text-slate-300
+                            "
+                        >
+                            {/* DATE */}
+
+                            <p>
+                                {Number(day)}-
+                                {months[Number(month) - 1]}{" "}
+                                {year}
+                            </p>
+
+                            {/* AUDIENCE */}
+
+                            <p>
+                                {plan.audience === "all"
+                                    ? "Barcha o‘quvchilar"
+
+                                    : `${count} nafar o‘quvchi`
+                                }
+                            </p>
+
+                            {/* ASSIGNMENTS */}
+
+                            <p>
+                                {main} ta asosiy
+
+                                {" · "}
+
+                                {items.length - main} ta bonus
+                            </p>
+                        </div>
+                    }
+                />
+            )}
+
+            {/* ========================================= */}
+            {/* EDIT PLAN MODAL                           */}
+            {/* ========================================= */}
+
+            {edit && draft && (
+                <EditModal
+                    busy={busy}
+                    close={close}
+                    submit={submit}
+                    error={error}
+                >
+                    {/* ================================= */}
+                    {/* TITLE AND DATE                    */}
+                    {/* ================================= */}
 
                     <div
                         className="
-                            flex
-                            flex-wrap
-                            gap-2
+                            grid
+                            gap-3
+
+                            sm:grid-cols-[minmax(0,1fr)_12rem]
                         "
                     >
+                        {/* TITLE */}
 
-                        {/* EDIT */}
+                        <label className="min-w-0">
+                            Reja nomi
 
-                        {draft && (
+                            <input
+                                name="title"
+                                className={field}
+                                required
+                                maxLength={180}
+                                defaultValue={plan.title}
+                            />
+                        </label>
 
-                            <button
-                                className={btn}
-                                disabled={busy}
-                                onClick={() =>
-                                    change("edit")
-                                }
-                            >
-                                Tahrirlash
-                            </button>
+                        {/* DATE */}
 
-                        )}
+                        <label className="min-w-0">
+                            Sana
 
-
-                        {/* PUBLISH */}
-
-                        {draft && (
-
-                            <button
-                                className={
-                                    btn +
-                                    " bg-cyan-700 text-white"
-                                }
-                                disabled={
-                                    busy ||
-                                    !!missing
-                                }
-                                onClick={() =>
-                                    change("publish")
-                                }
-                            >
-                                E’lon qilish
-                            </button>
-
-                        )}
-
-
-                        {/* CANCEL */}
-
-                        {[
-                            "draft",
-                            "active",
-                            "scheduled",
-                        ].includes(status) && (
-
-                            <button
-                                className={
-                                    btn +
-                                    " text-rose-700 dark:text-rose-300"
-                                }
-                                disabled={busy}
-                                onClick={() =>
-                                    change("cancel")
-                                }
-                            >
-                                Rejani bekor qilish
-                            </button>
-
-                        )}
-
+                            <input
+                                name="date"
+                                className={field}
+                                required
+                                type="date"
+                                defaultValue={plan.date}
+                                min={today()}
+                            />
+                        </label>
                     </div>
 
-                </>
+                    {/* ================================= */}
+                    {/* DESCRIPTION                       */}
+                    {/* ================================= */}
 
-            )}
+                    <label className="block">
+                        Izoh
 
+                        <textarea
+                            name="description"
+                            rows={2}
+                            className={field}
+                            defaultValue={
+                                plan.description || ""
+                            }
+                        />
+                    </label>
 
-            {/* ========================================= */}
-            {/* EDIT MODE                                 */}
-            {/* ========================================= */}
+                    {/* ================================= */}
+                    {/* AUDIENCE SELECTION                */}
+                    {/* ================================= */}
 
-            {mode === "edit" && (
+                    <fieldset
+                        className="
+                            grid
+                            min-w-0
+                            gap-2
 
-                <Editor
-                    plan={plan}
-                    busy={busy}
-                    close={() =>
-                        change("")
-                    }
-                />
-
-            )}
-
-
-            {/* ========================================= */}
-            {/* PUBLISH / CANCEL CONFIRMATION             */}
-            {/* ========================================= */}
-
-            {(publishing || mode === "cancel") && (
-
-                <div
-                    className="
-                        space-y-3
-                        rounded-xl
-                        border
-                        border-slate-400/40
-                        p-4
-                    "
-                >
-
-                    {/* PLAN INFORMATION */}
-
-                    <strong className="break-words">
-
-                        «{plan.title}»
-                        {" · "}
-                        {plan.date}
-
-                    </strong>
-
-
-                    {/* PLAN SUMMARY */}
-
-                    <p>
-
-                        {plan.audience === "all"
-
-                            ? "Barcha o‘quvchilar"
-
-                            : count + " nafar o‘quvchi"}
-
-                        {" · "}
-
-                        {main} ta asosiy,{" "}
-
-                        {items.length - main} ta bonus
-
-                    </p>
-
-
-                    {/* CONFIRMATION MESSAGE */}
-
-                    <p>
-
-                        {publishing
-
-                            ? "E’lon qilingach, rejani tahrirlab bo‘lmaydi. Tasdiqlaysizmi?"
-
-                            : "Bekor qilingach, o‘quvchilar rejani ko‘rmaydi. Tasdiqlaysizmi?"}
-
-                    </p>
-
-
-                    {/* BACK BUTTON */}
-
-                    <button
-                        className={btn}
-                        disabled={busy}
-                        onClick={() =>
-                            change("")
-                        }
+                            sm:grid-cols-2
+                        "
                     >
-                        Ortga
-                    </button>
+                        <legend
+                            className="
+                                mb-2
+                                font-semibold
+                            "
+                        >
+                            Kimlar uchun?
+                        </legend>
 
+                        {["selected", "all"].map(
+                            (value) => (
+                                <label
+                                    key={value}
+                                    className={`
+                                        flex
+                                        cursor-pointer
 
-                    {/* CONFIRM BUTTON */}
+                                        items-center
+                                        gap-2
 
-                    <button
-                        className={btn + " ml-2"}
-                        disabled={
-                            busy ||
-                            (
-                                publishing &&
-                                !!missing
+                                        rounded-xl
+
+                                        border
+
+                                        p-3
+
+                                        ${
+                                            audience === value
+                                                ? `
+                                                    border-indigo-500
+                                                    bg-indigo-500/10
+                                                `
+                                                : `
+                                                    border-slate-400/30
+                                                `
+                                        }
+                                    `}
+                                >
+                                    <input
+                                        type="radio"
+                                        name="audience"
+                                        checked={
+                                            audience === value
+                                        }
+                                        onChange={() =>
+                                            setAudience(value)
+                                        }
+                                        className="
+                                            accent-indigo-600
+                                        "
+                                    />
+
+                                    {value === "all"
+                                        ? "Barcha o‘quvchilar"
+                                        : "Tanlangan o‘quvchilar"
+                                    }
+                                </label>
                             )
-                        }
-                        onClick={() =>
-                            dispatch(
+                        )}
+                    </fieldset>
 
-                                publishing
+                    {/* ================================= */}
+                    {/* STUDENT PICKER                    */}
+                    {/* ================================= */}
 
-                                    ? publishDailyPlan({
-                                        planId,
-                                    })
+                    {audience === "selected" ? (
+                        <DailyStudentPicker
+                            selected={students}
+                            onChange={setStudents}
+                        />
 
-                                    : cancelDailyPlan({
-                                        planId,
-                                    })
-                            )
-                        }
-                    >
-
-                        {publishing
-
-                            ? "Ha, e’lon qilish"
-
-                            : "Ha, bekor qilish"}
-
-                    </button>
-
-                </div>
-
+                    ) : (
+                        students.length > 0 && (
+                            <p>
+                                Saqlasangiz, individual
+                                tanlov tozalanadi.
+                            </p>
+                        )
+                    )}
+                </EditModal>
             )}
-
         </div>
     );
 }

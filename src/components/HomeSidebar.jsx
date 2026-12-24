@@ -49,6 +49,8 @@ import {
 
 import WelcomeCard from "./home/sidebar/WelcomeCard";
 
+import SnowCap from "../features/newYear/components/SnowCap";
+
 import BirthdayUsersCard from "./home/sidebar/BirthdayUsersCard";
 
 import BirthdayUsersSkeleton from "./home/sidebar/BirthdayUsersSkeleton";
@@ -1228,10 +1230,12 @@ function HomeSidebar({
       <div
         className={
           welcomeDesktopOnly
-            ? "hidden lg:block"
-            : "w-full min-w-0"
+            ? "relative hidden lg:block"
+            : "relative w-full min-w-0"
         }
       >
+        <SnowCap />
+
         <WelcomeCard
           isLoggedIn={isLoggedIn}
           user={user}

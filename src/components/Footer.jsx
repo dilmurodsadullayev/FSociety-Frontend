@@ -25,6 +25,8 @@ import {
 
 import NavbarLogoGlitch from "./navbar/NavbarLogoGlitch";
 
+import SnowCap from "../features/newYear/components/SnowCap";
+
 import FSocietyLogo from "../assests/logo/f_society-navbar.webp";
 
 import {
@@ -1384,6 +1386,9 @@ const Footer = () => {
   // =====================================================
 
   return (
+    <div className="relative">
+      <SnowCap inset={0} />
+
     <footer
       className="
         relative isolate
@@ -1555,6 +1560,7 @@ const Footer = () => {
         />
       </div>
     </footer>
+    </div>
   );
 };
 
