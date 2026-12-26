@@ -25,7 +25,11 @@ import {
 
 import NavbarLogoGlitch from "./navbar/NavbarLogoGlitch";
 
-import SnowCap from "../features/newYear/components/SnowCap";
+import {
+    SnowCleanerProvider,
+} from "../features/newYear/components/SnowCleanerControl";
+
+import SnowCleanerDock from "../features/newYear/components/SnowCleanerDock";
 
 import FSocietyLogo from "../assests/logo/f_society-navbar.webp";
 
@@ -1386,10 +1390,8 @@ const Footer = () => {
   // =====================================================
 
   return (
-    <div className="relative">
-      <SnowCap inset={0} />
-
-    <footer
+    <SnowCleanerProvider>
+      <footer
       className="
         relative isolate
 
@@ -1560,7 +1562,8 @@ const Footer = () => {
         />
       </div>
     </footer>
-    </div>
+    <SnowCleanerDock />
+    </SnowCleanerProvider>
   );
 };
 
