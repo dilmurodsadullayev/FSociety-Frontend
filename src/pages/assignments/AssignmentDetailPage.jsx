@@ -9,6 +9,7 @@ import React, {
 import {
     Navigate,
     useParams,
+    useSearchParams,
 } from "react-router-dom";
 
 import {
@@ -32,11 +33,8 @@ import {
 
 import {
     fetchAssignmentDetail,
-
     selectAssignmentDetailState,
-
     selectAssignmentDetail,
-
     ASSIGNMENT_REQUEST_STATUS,
 } from "../../features/assignments/assignmentsSlice";
 
@@ -47,7 +45,6 @@ import {
 
 import {
     selectSubmissionWorkspaceState,
-
     selectWorkspaceSubmission,
 } from "../../features/assignments/assignmentSubmissionsSlice";
 
@@ -111,24 +108,11 @@ import AssignmentEditorPanel
 // - Error states
 // - Dark and light theme integration
 // - Focus Mode
-// - Controlled content tabs
+// - URL-controlled content tabs
+// - Direct Results tab navigation
 // - Submission attempt counter
 // - Results refresh
 // - Automatic Results tab after submission
-//
-// Page architecture:
-//
-// AssignmentDetailPage
-//     |
-//     AssignmentDetailContent
-//         |
-//         AssignmentDetailWorkspace
-//             |
-//             AssignmentDetailLayout
-//                 |
-//                 AssignmentDetailHeader
-//                 AssignmentContentTabs
-//                 AssignmentEditorPanel
 //
 // Actual student workspace operations are handled by:
 //
@@ -168,18 +152,22 @@ const {
 function isValidUserId(value) {
 
     if (typeof value === "number") {
+
         return (
             Number.isSafeInteger(value) &&
-
             value > 0
         );
+
     }
 
     if (typeof value === "string") {
+
         return /^[1-9]\d*$/.test(value);
+
     }
 
     return false;
+
 }
 
 
@@ -189,9 +177,11 @@ function isValidUserId(value) {
 
 function isValidAssignmentResponse(
     assignment,
-    slug
+    slug,
 ) {
+
     return (
+
         Boolean(assignment) &&
 
         typeof assignment === "object" &&
@@ -203,7 +193,9 @@ function isValidAssignmentResponse(
         isValidAssignmentSlug(
             assignment.slug
         )
+
     );
+
 }
 
 
@@ -214,7 +206,7 @@ function isValidAssignmentResponse(
 function getAttemptCount(
     submission,
     workspaceState,
-    assignmentSlug
+    assignmentSlug,
 ) {
 
     // Only use the currently opened assignment.
@@ -223,23 +215,27 @@ function getAttemptCount(
         workspaceState?.slug !==
         assignmentSlug
     ) {
+
         return null;
+
     }
 
     if (
         workspaceState.status !==
         SUCCEEDED
     ) {
+
         return null;
+
     }
 
     if (
         submission?.assignment?.slug &&
-
-        submission.assignment.slug !==
-            assignmentSlug
+        submission.assignment.slug !== assignmentSlug
     ) {
+
         return null;
+
     }
 
     const count =
@@ -247,13 +243,15 @@ function getAttemptCount(
 
     if (
         !Number.isSafeInteger(count) ||
-
         count < 0
     ) {
+
         return null;
+
     }
 
     return count;
+
 }
 
 
@@ -275,11 +273,10 @@ function getAttemptCount(
 const AssignmentDetailWorkspace = memo(
     function AssignmentDetailWorkspace({
         assignment,
-
         userId,
-
         isDarkMode,
     }) {
+
 
         // =================================================
         // FOCUS MODE
@@ -290,11 +287,34 @@ const AssignmentDetailWorkspace = memo(
 
 
         // =================================================
-        // CONTENT TAB STATE
+        // URL-CONTROLLED CONTENT TAB
+        // =================================================
+        //
+        // Default:
+        //     /assignments/<slug>
+        //
+        // Results:
+        //     /assignments/<slug>?tab=results
+        //
+        // Invalid tab values fall back to DESCRIPTION.
+        //
         // =================================================
 
-        const [activeTab, setActiveTab] =
-            useState(DESCRIPTION);
+        const [searchParams, setSearchParams] =
+            useSearchParams();
+
+        const requestedTab =
+            searchParams.get("tab");
+
+        const activeTab =
+            requestedTab === "results"
+                ? RESULTS
+                : (
+                    typeof requestedTab === "string" &&
+                    isValidAssignmentContentTab(requestedTab)
+                        ? requestedTab
+                        : DESCRIPTION
+                );
 
 
         // =================================================
@@ -341,10 +361,8 @@ const AssignmentDetailWorkspace = memo(
         const attemptCount =
             getAttemptCount(
                 submission,
-
                 workspaceState,
-
-                assignment.slug
+                assignment.slug,
             );
 
 
@@ -379,6 +397,13 @@ const AssignmentDetailWorkspace = memo(
         // =================================================
         // CHANGE CONTENT TAB
         // =================================================
+        //
+        // Existing URL parameters are preserved.
+        //
+        // replace: true prevents unnecessary browser
+        // history entries when switching tabs.
+        //
+        // =================================================
 
         const handleTabChange =
             useCallback((nextTab) => {
@@ -388,20 +413,45 @@ const AssignmentDetailWorkspace = memo(
                         nextTab
                     )
                 ) {
+
                     return;
+
                 }
 
-                setActiveTab(nextTab);
+                setSearchParams((current) => {
 
-            }, []);
+                    const params =
+                        new URLSearchParams(current);
+
+                    if (nextTab === DESCRIPTION) {
+
+                        params.delete("tab");
+
+                    } else {
+
+                        params.set(
+                            "tab",
+                            nextTab === RESULTS
+                                ? "results"
+                                : nextTab,
+                        );
+
+                    }
+
+                    return params;
+
+                }, {
+                    replace: true,
+                });
+
+            }, [
+                setSearchParams,
+            ]);
 
 
         // =================================================
         // CONFIRMED SUBMISSION CALLBACK
         // =================================================
-        //
-        // Called only after the workspace controller
-        // confirms a successful submission.
         //
         // 1. Refresh attempt history.
         // 2. Open the Results tab.
@@ -417,9 +467,11 @@ const AssignmentDetailWorkspace = memo(
                     (current) => current + 1
                 );
 
-                setActiveTab(RESULTS);
+                handleTabChange(RESULTS);
 
-            }, []);
+            }, [
+                handleTabChange,
+            ]);
 
 
         // =================================================
@@ -448,6 +500,7 @@ const AssignmentDetailWorkspace = memo(
 
                 header={
                     <AssignmentDetailHeader
+
                         assignment={assignment}
 
                         focusMode={focusMode}
@@ -455,6 +508,7 @@ const AssignmentDetailWorkspace = memo(
                         onToggleFocus={
                             handleToggleFocus
                         }
+
                     />
                 }
 
@@ -469,6 +523,7 @@ const AssignmentDetailWorkspace = memo(
 
                 leftPanel={
                     <AssignmentContentTabs
+
                         assignment={assignment}
 
                         activeTab={activeTab}
@@ -483,6 +538,7 @@ const AssignmentDetailWorkspace = memo(
 
                         resultsPanel={
                             <AssignmentResultsPanel
+
                                 assignment={assignment}
 
                                 userId={userId}
@@ -490,8 +546,10 @@ const AssignmentDetailWorkspace = memo(
                                 refreshKey={
                                     resultsRefreshKey
                                 }
+
                             />
                         }
+
                     />
                 }
 
@@ -508,6 +566,7 @@ const AssignmentDetailWorkspace = memo(
 
                 rightPanel={
                     <AssignmentEditorPanel
+
                         assignment={assignment}
 
                         userId={userId}
@@ -523,6 +582,7 @@ const AssignmentDetailWorkspace = memo(
                         onSubmitSuccess={
                             handleSubmitSuccess
                         }
+
                     />
                 }
 
@@ -537,11 +597,15 @@ const AssignmentDetailWorkspace = memo(
 // =========================================================
 
 function createRequestState() {
+
     return {
+
         loading: true,
 
         error: null,
+
     };
+
 }
 
 
@@ -558,9 +622,7 @@ function createRequestState() {
 
 function AssignmentDetailContent({
     slug,
-
     userId,
-
     isDarkMode,
 }) {
 
@@ -583,11 +645,6 @@ function AssignmentDetailContent({
 
     // =====================================================
     // LOCAL REQUEST STATE
-    // =====================================================
-    //
-    // Start in loading state even if Redux still contains
-    // data from a previous visit to this assignment.
-    //
     // =====================================================
 
     const [requestState, setRequestState] =
@@ -620,36 +677,46 @@ function AssignmentDetailContent({
             createRequestState()
         );
 
-        const request =
-            dispatch(
-                fetchAssignmentDetail(slug)
-            );
+        const request = dispatch(
+            fetchAssignmentDetail(slug)
+        );
 
         request
+
             .unwrap()
+
             .then(() => {
 
                 if (!active) {
+
                     return;
+
                 }
 
                 setRequestState({
+
                     loading: false,
 
                     error: null,
+
                 });
 
             })
+
             .catch((error) => {
 
                 if (!active) {
+
                     return;
+
                 }
 
                 setRequestState({
+
                     loading: false,
 
                     error,
+
                 });
 
             });
@@ -663,6 +730,7 @@ function AssignmentDetailContent({
         };
 
     }, [
+
         dispatch,
 
         slug,
@@ -670,6 +738,7 @@ function AssignmentDetailContent({
         userId,
 
         refreshVersion,
+
     ]);
 
 
@@ -700,12 +769,10 @@ function AssignmentDetailContent({
 
     const detailFailed =
         matchesSlug &&
-
         detailState?.status === FAILED;
 
     const detailLoaded =
         matchesSlug &&
-
         detailState?.status === SUCCEEDED;
 
 
@@ -714,7 +781,9 @@ function AssignmentDetailContent({
     // =====================================================
 
     if (requestState.loading) {
+
         return <AssignmentDetailSkeleton />;
+
     }
 
 
@@ -724,14 +793,14 @@ function AssignmentDetailContent({
 
     if (
         requestState.error ||
-
         detailFailed
     ) {
+
         return (
             <AssignmentDetailError
+
                 error={
                     requestState.error ||
-
                     detailState?.error
                 }
 
@@ -740,8 +809,10 @@ function AssignmentDetailContent({
                 retrying={
                     requestState.loading
                 }
+
             />
         );
+
     }
 
 
@@ -750,26 +821,33 @@ function AssignmentDetailContent({
     // =====================================================
 
     if (
+
         !detailLoaded ||
 
         !isValidAssignmentResponse(
             assignment,
-
             slug
         )
+
     ) {
+
         return (
             <AssignmentDetailError
+
                 error={{
+
                     code: "invalid_response",
 
                     message:
                         "Backenddan topshiriq ma’lumotlari noto‘g‘ri qaytdi.",
+
                 }}
 
                 onRetry={handleRetry}
+
             />
         );
+
     }
 
 
@@ -779,6 +857,7 @@ function AssignmentDetailContent({
 
     return (
         <AssignmentDetailWorkspace
+
             key={`${userId}:${slug}`}
 
             assignment={assignment}
@@ -786,8 +865,10 @@ function AssignmentDetailContent({
             userId={userId}
 
             isDarkMode={isDarkMode}
+
         />
     );
+
 }
 
 
@@ -796,6 +877,7 @@ function AssignmentDetailContent({
 // =========================================================
 
 function AssignmentDetailPage() {
+
 
     // =====================================================
     // CURRENT ROUTE
@@ -811,9 +893,7 @@ function AssignmentDetailPage() {
 
     const {
         user,
-
         isLoggedIn,
-
         isLoading,
     } = useSelector(
         (state) => state.auth
@@ -828,16 +908,6 @@ function AssignmentDetailPage() {
     // =====================================================
     // GLOBAL FSOCIETY THEME
     // =====================================================
-    //
-    // Existing ThemeContext uses:
-    //
-    // isDark
-    //
-    // Pass the same value to Monaco Editor.
-    //
-    // No separate theme state is created.
-    //
-    // =====================================================
 
     const theme =
         useContext(ThemeContext);
@@ -851,15 +921,19 @@ function AssignmentDetailPage() {
     // =====================================================
 
     if (!isValidAssignmentSlug(slug)) {
+
         return (
             <AssignmentDetailError
+
                 status={400}
 
                 error={{
                     code: "invalid_slug",
                 }}
+
             />
         );
+
     }
 
 
@@ -868,7 +942,9 @@ function AssignmentDetailPage() {
     // =====================================================
 
     if (isLoading !== false) {
+
         return <AssignmentDetailSkeleton />;
+
     }
 
 
@@ -877,12 +953,14 @@ function AssignmentDetailPage() {
     // =====================================================
 
     if (isLoggedIn !== true) {
+
         return (
             <Navigate
                 to="/login"
                 replace
             />
         );
+
     }
 
 
@@ -891,11 +969,13 @@ function AssignmentDetailPage() {
     // =====================================================
 
     if (!isValidUserId(userId)) {
+
         return (
             <AssignmentDetailError
                 status={401}
             />
         );
+
     }
 
 
@@ -917,6 +997,7 @@ function AssignmentDetailPage() {
 
     return (
         <AssignmentDetailContent
+
             key={`${userId}:${slug}`}
 
             slug={slug}
@@ -924,8 +1005,10 @@ function AssignmentDetailPage() {
             userId={String(userId)}
 
             isDarkMode={isDarkMode}
+
         />
     );
+
 }
 
 
