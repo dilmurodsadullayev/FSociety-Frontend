@@ -1,667 +1,997 @@
+// src/components/assignments/mentor/dashboard/MentorDashboardStats.jsx
+
 import React, {
     memo,
 } from "react";
 
 import {
-    Activity,
-    AlertCircle,
-    CheckCircle2,
     ClipboardList,
+    Users,
+    CheckCircle2,
     Clock3,
-    Database,
+    Activity,
+    Coins,
+    FilePenLine,
+    AlertCircle,
     RefreshCw,
-    RotateCcw,
 } from "lucide-react";
 
-
-// =========================================================
-// FSOCIETY — MENTOR CONTROL CENTER
-// MENTOR DASHBOARD STATISTICS
-// =========================================================
+// ============================================================
+// FSOCIETY — MENTOR DASHBOARD STATISTICS
+// ============================================================
 //
-// Features:
+// Responsibilities:
 //
-// - Assignment count
-// - Pending review count
-// - Accepted submission count
-// - Changes requested count
-// - Independent statistic loading states
-// - Independent statistic error states
-// - Unknown count handling
-// - Skeleton animation
-// - Number formatting
-// - Responsive grid
-// - Dark and light mode
-// - Reduced motion support
+// - Compact statistics presentation
+// - Full dashboard statistics
+// - Backend overview normalization
+// - Legacy statistics compatibility
+// - Actual values only
+// - Loading skeletons
+// - Refreshing states
+// - Error and retry states
+// - Dark / Light mode
+// - Responsive layout
 //
-// Presentation-only component.
+// No API requests are performed inside this component.
 //
-// Statistics must come from backend responses.
-//
-// Never invent server statistics.
-//
-// =========================================================
+// ============================================================
 
 
-// =========================================================
-// STATISTIC IDENTIFIERS
-// =========================================================
+// ============================================================
+// STATISTICS DISPLAY MODES
+// ============================================================
+
+export const MENTOR_STATS_MODE = Object.freeze({
+    FULL: "full",
+
+    COMPACT: "compact",
+});
+
+
+// ============================================================
+// STATISTICS KEYS
+// ============================================================
 
 export const MENTOR_STAT_KEY = Object.freeze({
     ASSIGNMENTS: "assignments",
 
-    PENDING: "pending",
+    STUDENTS: "students",
 
     ACCEPTED: "accepted",
 
+    PENDING: "pending",
+
+    PENDING_REVIEW: "pending",
+
     CHANGES_REQUESTED: "changesRequested",
+
+    ACTIVITY: "activity",
+
+    ACTIVITY_RATE: "activity",
+
+    REWARDS: "rewards",
+
+    FCOIN: "rewards",
 });
 
 
-// =========================================================
-// STATISTIC CONFIGURATION
-// =========================================================
+// ============================================================
+// STATISTICS CONFIGURATION
+// ============================================================
 
-const STAT_CONFIG = Object.freeze([
+const STAT_CONFIG = Object.freeze({
+    [MENTOR_STAT_KEY.ASSIGNMENTS]: {
+        label: "Topshiriqlar",
 
-    {
-        key: MENTOR_STAT_KEY.ASSIGNMENTS,
+        icon: ClipboardList,
 
-        label: "Topshiriqlarim",
+        format: "count",
 
-        description:
-            "Siz yaratgan topshiriqlar",
-
-        Icon: ClipboardList,
-
-        variant: "cyan",
+        iconClass: `
+            bg-cyan-50 text-cyan-600
+            dark:bg-cyan-500/10
+            dark:text-cyan-400
+        `,
     },
 
-    {
-        key: MENTOR_STAT_KEY.PENDING,
+    [MENTOR_STAT_KEY.STUDENTS]: {
+        label: "O‘quvchilar",
 
-        label: "Tekshirish navbati",
+        icon: Users,
 
-        description:
-            "Baholanishi kerak bo‘lgan yechimlar",
+        format: "count",
 
-        Icon: Clock3,
-
-        variant: "amber",
+        iconClass: `
+            bg-sky-50 text-sky-600
+            dark:bg-sky-500/10
+            dark:text-sky-400
+        `,
     },
 
-    {
-        key: MENTOR_STAT_KEY.ACCEPTED,
-
+    [MENTOR_STAT_KEY.ACCEPTED]: {
         label: "Tasdiqlangan",
 
-        description:
-            "Qabul qilingan yechimlar",
+        icon: CheckCircle2,
 
-        Icon: CheckCircle2,
+        format: "count",
 
-        variant: "emerald",
+        iconClass: `
+            bg-emerald-50 text-emerald-600
+            dark:bg-emerald-500/10
+            dark:text-emerald-400
+        `,
     },
 
-    {
-        key: MENTOR_STAT_KEY.CHANGES_REQUESTED,
+    [MENTOR_STAT_KEY.PENDING]: {
+        label: "Tekshiruvda",
 
+        icon: Clock3,
+
+        format: "count",
+
+        iconClass: `
+            bg-amber-50 text-amber-600
+            dark:bg-amber-500/10
+            dark:text-amber-400
+        `,
+    },
+
+    [MENTOR_STAT_KEY.CHANGES_REQUESTED]: {
         label: "Qayta ishlash",
 
-        description:
-            "Tuzatish so‘ralgan yechimlar",
+        icon: FilePenLine,
 
-        Icon: RotateCcw,
+        format: "count",
 
-        variant: "violet",
+        iconClass: `
+            bg-orange-50 text-orange-600
+            dark:bg-orange-500/10
+            dark:text-orange-400
+        `,
     },
 
+    [MENTOR_STAT_KEY.ACTIVITY]: {
+        label: "Faollik",
+
+        icon: Activity,
+
+        format: "percentage",
+
+        iconClass: `
+            bg-violet-50 text-violet-600
+            dark:bg-violet-500/10
+            dark:text-violet-400
+        `,
+    },
+
+    [MENTOR_STAT_KEY.REWARDS]: {
+        label: "Berilgan FCoin",
+
+        icon: Coins,
+
+        format: "count",
+
+        iconClass: `
+            bg-amber-50 text-amber-600
+            dark:bg-amber-500/10
+            dark:text-amber-400
+        `,
+    },
+});
+
+
+// ============================================================
+// FULL STATISTICS ORDER
+// ============================================================
+
+const FULL_STAT_KEYS = Object.freeze([
+    MENTOR_STAT_KEY.ASSIGNMENTS,
+
+    MENTOR_STAT_KEY.STUDENTS,
+
+    MENTOR_STAT_KEY.ACCEPTED,
+
+    MENTOR_STAT_KEY.PENDING,
+
+    MENTOR_STAT_KEY.ACTIVITY,
+
+    MENTOR_STAT_KEY.REWARDS,
 ]);
 
 
-// =========================================================
-// COLOR VARIANTS
-// =========================================================
+// ============================================================
+// COMPACT STATISTICS ORDER
+// ============================================================
 
-const STAT_VARIANTS = Object.freeze({
+const COMPACT_STAT_KEYS = Object.freeze([
+    MENTOR_STAT_KEY.STUDENTS,
 
-    cyan: {
-        text: `
-            text-cyan-700
+    MENTOR_STAT_KEY.ACCEPTED,
 
-            dark:text-cyan-400
-        `,
+    MENTOR_STAT_KEY.PENDING,
 
-        icon: `
-            border-cyan-200
-
-            bg-cyan-50
-
-            text-cyan-700
-
-            dark:border-cyan-500/15
-
-            dark:bg-cyan-500/10
-
-            dark:text-cyan-400
-        `,
-
-        glow: "bg-cyan-500/[0.07]",
-
-        accent: "bg-cyan-500",
-    },
-
-    amber: {
-        text: `
-            text-amber-700
-
-            dark:text-amber-400
-        `,
-
-        icon: `
-            border-amber-200
-
-            bg-amber-50
-
-            text-amber-700
-
-            dark:border-amber-500/15
-
-            dark:bg-amber-500/10
-
-            dark:text-amber-400
-        `,
-
-        glow: "bg-amber-500/[0.07]",
-
-        accent: "bg-amber-500",
-    },
-
-    emerald: {
-        text: `
-            text-emerald-700
-
-            dark:text-emerald-400
-        `,
-
-        icon: `
-            border-emerald-200
-
-            bg-emerald-50
-
-            text-emerald-700
-
-            dark:border-emerald-500/15
-
-            dark:bg-emerald-500/10
-
-            dark:text-emerald-400
-        `,
-
-        glow: "bg-emerald-500/[0.07]",
-
-        accent: "bg-emerald-500",
-    },
-
-    violet: {
-        text: `
-            text-violet-700
-
-            dark:text-violet-400
-        `,
-
-        icon: `
-            border-violet-200
-
-            bg-violet-50
-
-            text-violet-700
-
-            dark:border-violet-500/15
-
-            dark:bg-violet-500/10
-
-            dark:text-violet-400
-        `,
-
-        glow: "bg-violet-500/[0.07]",
-
-        accent: "bg-violet-500",
-    },
-
-});
+    MENTOR_STAT_KEY.ACTIVITY,
+]);
 
 
-// =========================================================
-// SHARED CARD STYLES
-// =========================================================
+// ============================================================
+// LEGACY STATISTICS ORDER
+// ============================================================
+//
+// Retain compatibility with the previous flat
+// statistics object.
+//
+// ============================================================
 
-const CARD_CLASS = `
-    group relative isolate
+const LEGACY_STAT_KEYS = Object.freeze([
+    MENTOR_STAT_KEY.ASSIGNMENTS,
 
-    flex min-w-0 flex-col
+    MENTOR_STAT_KEY.PENDING,
 
+    MENTOR_STAT_KEY.ACCEPTED,
+
+    MENTOR_STAT_KEY.CHANGES_REQUESTED,
+]);
+
+
+// ============================================================
+// SHARED STYLES
+// ============================================================
+
+const STATS_CONTAINER_CLASS = `
+    grid min-w-0
     overflow-hidden
-
-    rounded-xl border
-
-    border-slate-200
-
-    bg-white
-
-    p-3
-
+    gap-px rounded-xl border
+    border-slate-200/90
+    bg-slate-200/90
     shadow-sm
+    dark:border-white/[0.08]
+    dark:bg-[#263244]
+    dark:shadow-none
+`;
 
-    transition-colors duration-150
+const STAT_ITEM_CLASS = `
+    relative flex min-w-0
+    items-center gap-2.5
+    bg-white
+    px-3 py-3
+    sm:px-3.5
+    dark:bg-[#101827]
+`;
 
-    hover:border-slate-300
+const SKELETON_BLOCK_CLASS = `
+    rounded bg-slate-200
+    dark:bg-white/[0.07]
+`;
 
-    dark:border-[#263244]
-
-    dark:bg-[#111925]
-
-    dark:hover:border-[#344256]
-
-    sm:p-3.5
-
-    motion-reduce:transition-none
+const ERROR_CLASS = `
+    flex flex-wrap
+    items-center justify-between
+    gap-2 rounded-xl border
+    border-rose-200
+    bg-rose-50/95
+    px-3 py-2.5
+    dark:border-rose-500/20
+    dark:bg-[#101827]
 `;
 
 
-// =========================================================
-// COUNT VALIDATION
-// =========================================================
-//
-// Zero is a valid count.
-//
-// null, undefined, negative numbers and invalid
-// values are treated as unknown.
-//
-// =========================================================
+// ============================================================
+// NUMBER FORMATTERS
+// ============================================================
 
-export function normalizeMentorStatCount(value) {
+const COUNT_FORMATTER =
+    new Intl.NumberFormat(
+        "uz-UZ",
+        {
+            maximumFractionDigits: 0,
+        }
+    );
 
+const DECIMAL_FORMATTER =
+    new Intl.NumberFormat(
+        "uz-UZ",
+        {
+            minimumFractionDigits: 0,
+
+            maximumFractionDigits: 1,
+        }
+    );
+
+
+// ============================================================
+// HELPERS
+// ============================================================
+
+const cn = (...classes) =>
+    classes.filter(Boolean).join(" ");
+
+const normalizeText = (value) =>
+    typeof value === "string"
+        ? value.trim()
+        : "";
+
+const isRecord = (value) =>
+    Boolean(value) &&
+    typeof value === "object" &&
+    !Array.isArray(value);
+
+
+// ============================================================
+// NORMALIZE NUMERIC VALUE
+// ============================================================
+//
+// Supports actual numeric JSON values and numeric
+// strings returned by serializers.
+//
+// null, undefined, booleans and invalid numbers
+// are not converted into zero.
+//
+// ============================================================
+
+const normalizeNumericValue = (value) => {
     if (
-        !Number.isSafeInteger(value) ||
-
-        value < 0
+        typeof value !== "number" &&
+        typeof value !== "string"
     ) {
         return null;
     }
 
-    return value;
-}
+    if (
+        typeof value === "string" &&
+        !/^\d+(?:\.\d+)?$/.test(
+            value.trim()
+        )
+    ) {
+        return null;
+    }
+
+    const number = Number(value);
+
+    if (
+        !Number.isFinite(number) ||
+        number < 0
+    ) {
+        return null;
+    }
+
+    return number;
+};
 
 
-// =========================================================
-// NUMBER FORMATTER
-// =========================================================
+// ============================================================
+// NORMALIZE STATISTICS COUNT
+// ============================================================
 
-const numberFormatter =
-    new Intl.NumberFormat("uz-UZ");
+export const normalizeMentorStatCount = (
+    value
+) => {
+    const count =
+        normalizeNumericValue(value);
+
+    if (
+        count === null ||
+        !Number.isSafeInteger(count)
+    ) {
+        return null;
+    }
+
+    return count;
+};
 
 
-// =========================================================
-// FORMAT STATISTIC VALUE
-// =========================================================
+// ============================================================
+// FORMAT STATISTICS COUNT
+// ============================================================
 
-export function formatMentorStatCount(value) {
-
-    const normalized =
+export const formatMentorStatCount = (
+    value
+) => {
+    const count =
         normalizeMentorStatCount(value);
 
-    if (normalized === null) {
+    if (count === null) {
         return "—";
     }
 
-    return numberFormatter.format(
-        normalized
+    return COUNT_FORMATTER.format(
+        count
     );
-}
+};
 
 
-// =========================================================
-// NORMALIZE STATISTIC RESPONSE
-// =========================================================
+// ============================================================
+// NORMALIZE PERCENTAGE
+// ============================================================
+
+const normalizePercentage = (value) => {
+    const percentage =
+        normalizeNumericValue(value);
+
+    if (
+        percentage === null ||
+        percentage > 100
+    ) {
+        return null;
+    }
+
+    return percentage;
+};
+
+
+// ============================================================
+// FORMAT PERCENTAGE
+// ============================================================
+
+const formatPercentage = (value) => {
+    const percentage =
+        normalizePercentage(value);
+
+    if (percentage === null) {
+        return "—";
+    }
+
+    return `${DECIMAL_FORMATTER.format(
+        percentage
+    )}%`;
+};
+
+
+// ============================================================
+// FORMAT AVERAGE SCORE
+// ============================================================
+
+const formatAverageScore = (value) => {
+    const score =
+        normalizeNumericValue(value);
+
+    if (
+        score === null ||
+        score > 100
+    ) {
+        return null;
+    }
+
+    return DECIMAL_FORMATTER.format(
+        score
+    );
+};
+
+
+// ============================================================
+// STAT VALUE FORMATTING
+// ============================================================
+
+const formatStatValue = (
+    value,
+
+    format
+) => {
+    if (format === "percentage") {
+        return formatPercentage(value);
+    }
+
+    return formatMentorStatCount(value);
+};
+
+
+// ============================================================
+// CREATE STAT VALUE
+// ============================================================
+
+const createStatValue = ({
+    value = null,
+
+    detail = "",
+} = {}) => ({
+    value,
+
+    detail,
+});
+
+
+// ============================================================
+// BUILD DASHBOARD STATISTICS
+// ============================================================
 //
-// Every statistic is independently represented as:
+// Expected backend overview:
 //
 // {
-//     value: number | null,
-//     loading: boolean,
-//     error: object | string | null
+//     assignments: {...},
+//     students: {...},
+//     submissions: {...},
+//     rewards: {...},
+//     activity: {...}
 // }
 //
-// This allows separate API requests for each count.
+// Statistics are derived only from confirmed
+// backend response fields.
 //
-// =========================================================
+// ============================================================
 
-function getStatState(
-    stats,
+export const buildMentorDashboardStats = (
+    overview
+) => {
+    const assignmentStats =
+        overview?.assignments;
 
-    key,
+    const studentStats =
+        overview?.students;
 
-    globalLoading
-) {
+    const submissionStats =
+        overview?.submissions;
 
-    const item =
-        stats?.[key];
+    const rewardStats =
+        overview?.rewards;
 
-    const isStateObject =
-        Boolean(item) &&
+    const activityStats =
+        overview?.activity;
 
-        typeof item === "object" &&
 
-        !Array.isArray(item);
+    // ========================================================
+    // ASSIGNMENT STATISTICS
+    // ========================================================
 
-    const rawValue =
-        isStateObject
-            ? item.value
-            : item;
+    const totalAssignments =
+        normalizeMentorStatCount(
+            assignmentStats?.total
+        );
+
+    const activeAssignments =
+        normalizeMentorStatCount(
+            assignmentStats?.active
+        );
+
+
+    // ========================================================
+    // STUDENT STATISTICS
+    // ========================================================
+
+    const eligibleStudents =
+        normalizeMentorStatCount(
+            studentStats?.eligible_students
+        );
+
+    const activeStudents =
+        normalizeMentorStatCount(
+            studentStats?.eligible_active_students
+        );
+
+
+    // ========================================================
+    // SUBMISSION STATISTICS
+    // ========================================================
+
+    const acceptedSubmissions =
+        normalizeMentorStatCount(
+            submissionStats?.accepted
+        );
+
+    const pendingSubmissions =
+        normalizeMentorStatCount(
+            submissionStats?.pending_review
+        );
+
+    const changesRequested =
+        normalizeMentorStatCount(
+            submissionStats?.changes_requested
+        );
+
+    const averageScore =
+        formatAverageScore(
+            submissionStats?.average_score
+        );
+
+
+    // ========================================================
+    // ACTIVITY STATISTICS
+    // ========================================================
+
+    const activityRate =
+        normalizePercentage(
+            studentStats?.activity_rate
+        );
+
+    const activityDays =
+        normalizeMentorStatCount(
+            activityStats?.days
+        );
+
+
+    // ========================================================
+    // COIN STATISTICS
+    // ========================================================
+
+    const awardedCoins =
+        normalizeMentorStatCount(
+            rewardStats?.awarded_coins
+        );
+
+    const rewardedSubmissions =
+        normalizeMentorStatCount(
+            rewardStats?.rewarded_submissions
+        );
+
+
+    // ========================================================
+    // BUILD RESULT
+    // ========================================================
 
     return {
-        value:
-            normalizeMentorStatCount(
-                rawValue
-            ),
+        [MENTOR_STAT_KEY.ASSIGNMENTS]:
+            createStatValue({
+                value: totalAssignments,
 
-        loading:
-            globalLoading === true ||
+                detail:
+                    activeAssignments !== null
 
-            (
-                isStateObject &&
+                        ? `${formatMentorStatCount(
+                            activeAssignments
+                        )} ta faol`
 
-                item.loading === true
-            ),
+                        : "",
+            }),
 
-        error:
-            isStateObject
-                ? item.error ?? null
-                : null,
+        [MENTOR_STAT_KEY.STUDENTS]:
+            createStatValue({
+                value: eligibleStudents,
+
+                detail:
+                    activeStudents !== null
+
+                        ? `${formatMentorStatCount(
+                            activeStudents
+                        )} tasi davrda faol`
+
+                        : "",
+            }),
+
+        [MENTOR_STAT_KEY.ACCEPTED]:
+            createStatValue({
+                value: acceptedSubmissions,
+
+                detail:
+                    averageScore !== null
+
+                        ? `O‘rtacha baho: ${averageScore}`
+
+                        : "",
+            }),
+
+        [MENTOR_STAT_KEY.PENDING]:
+            createStatValue({
+                value: pendingSubmissions,
+
+                detail:
+                    changesRequested !== null
+
+                        ? `${formatMentorStatCount(
+                            changesRequested
+                        )} ta qayta ishlash`
+
+                        : "",
+            }),
+
+        [MENTOR_STAT_KEY.CHANGES_REQUESTED]:
+            createStatValue({
+                value: changesRequested,
+            }),
+
+        [MENTOR_STAT_KEY.ACTIVITY]:
+            createStatValue({
+                value: activityRate,
+
+                detail:
+                    activityDays !== null &&
+                    activityDays > 0
+
+                        ? `Oxirgi ${activityDays} kun`
+
+                        : "",
+            }),
+
+        [MENTOR_STAT_KEY.REWARDS]:
+            createStatValue({
+                value: awardedCoins,
+
+                detail:
+                    rewardedSubmissions !== null
+
+                        ? `${formatMentorStatCount(
+                            rewardedSubmissions
+                        )} ta yechim uchun`
+
+                        : "",
+            }),
     };
-}
+};
 
 
-// =========================================================
-// STATISTIC DECORATION
-// =========================================================
+// ============================================================
+// ERROR NORMALIZATION
+// ============================================================
 
-const StatDecoration = memo(
-    function StatDecoration({
-        variant,
-    }) {
-        return (
-            <div
-                aria-hidden="true"
-
-                className="
-                    pointer-events-none absolute
-
-                    inset-0 -z-10
-
-                    overflow-hidden
-                "
-            >
-
-                {/* Accent on the left edge */}
-
-                <div
-                    className={`
-                        absolute left-0 top-3
-
-                        h-7 w-[2px]
-
-                        rounded-r-full
-
-                        ${variant.accent}
-                    `}
-                />
-
-
-                {/* Subtle background glow */}
-
-                <div
-                    className={`
-                        absolute -right-8 -top-10
-
-                        h-28 w-28
-
-                        rounded-full
-
-                        blur-2xl
-
-                        ${variant.glow}
-                    `}
-                />
-
-
-                {/* Decorative corner */}
-
-                <div
-                    className="
-                        absolute bottom-0 right-0
-
-                        h-12 w-12
-
-                        rounded-tl-full border-l border-t
-
-                        border-slate-200/50
-
-                        dark:border-white/[0.025]
-                    "
-                />
-
-            </div>
-        );
+const getErrorMessage = (error) => {
+    if (
+        typeof error === "string" &&
+        error.trim()
+    ) {
+        return error;
     }
-);
 
-
-// =========================================================
-// STATISTIC SKELETON
-// =========================================================
-
-const StatSkeleton = memo(
-    function StatSkeleton() {
-        return (
-            <div
-                role="status"
-
-                aria-live="polite"
-
-                className="
-                    mt-1.5 space-y-2
-
-                    motion-safe:animate-pulse
-                "
-            >
-
-                <span className="sr-only">
-                    Statistika yuklanmoqda...
-                </span>
-
-                <div
-                    aria-hidden="true"
-
-                    className="
-                        h-8 w-[72px]
-
-                        rounded-md
-
-                        bg-slate-200
-
-                        dark:bg-[#263244]
-                    "
-                />
-
-                <div
-                    aria-hidden="true"
-
-                    className="
-                        h-2 w-4/5
-
-                        rounded-full
-
-                        bg-slate-100
-
-                        dark:bg-[#1e293b]
-                    "
-                />
-
-            </div>
-        );
+    if (
+        typeof error?.message === "string" &&
+        error.message.trim()
+    ) {
+        return error.message;
     }
-);
+
+    return "Statistikani yuklab bo‘lmadi.";
+};
 
 
-// =========================================================
-// STATISTIC ERROR
-// =========================================================
+// ============================================================
+// NORMALIZE INDIVIDUAL STAT STATE
+// ============================================================
+//
+// Supports:
+//
+// {
+//     assignments: 24
+// }
+//
+// and:
+//
+// {
+//     assignments: {
+//         value: 24,
+//         loading: false,
+//         detail: "...",
+//         error: null
+//     }
+// }
+//
+// ============================================================
 
-const StatError = memo(
-    function StatError() {
-        return (
-            <div
-                role="status"
+const getStatState = ({
+    raw,
 
-                className="mt-1"
-            >
+    loading,
 
-                <p
-                    className="
-                        text-2xl font-bold
+    config,
+}) => {
+    const objectState =
+        isRecord(raw);
 
-                        text-slate-400
+    const rawValue =
+        objectState
 
-                        dark:text-slate-500
-                    "
-                >
-                    —
-                </p>
+            ? raw.value ??
+                raw.count ??
+                null
 
-                <span
-                    className="
-                        mt-1 inline-flex
+            : raw;
 
-                        items-center gap-1
+    const value =
+        config.format === "percentage"
 
-                        text-[10px]
+            ? normalizePercentage(rawValue)
 
-                        text-red-600
+            : normalizeMentorStatCount(rawValue);
 
-                        dark:text-red-400
-                    "
-                >
+    const detail =
+        objectState
 
-                    <AlertCircle
-                        size={12}
+            ? (
+                normalizeText(raw.detail) ||
 
-                        aria-hidden="true"
-                    />
+                normalizeText(raw.description) ||
 
-                    Ma’lumot yuklanmadi
+                normalizeText(raw.subtitle)
+            )
 
-                </span>
+            : "";
 
-            </div>
+    const itemLoading =
+        loading ||
+        (
+            objectState &&
+            (
+                raw.loading === true ||
+                raw.status === "loading"
+            )
         );
-    }
-);
 
-
-// =========================================================
-// STATISTIC VALUE
-// =========================================================
-
-const StatValue = memo(
-    function StatValue({
+    return {
         value,
 
-        colorClass,
+        detail,
 
-        description,
+        loading:
+            itemLoading &&
+            value === null,
+
+        refreshing:
+            itemLoading &&
+            value !== null,
+
+        error:
+            objectState
+
+                ? raw.error ?? null
+
+                : null,
+    };
+};
+
+
+// ============================================================
+// LEGACY STATISTICS DETECTION
+// ============================================================
+
+const isLegacyStatistics = (
+    overview,
+
+    stats
+) => {
+    if (
+        isRecord(overview) ||
+        !isRecord(stats)
+    ) {
+        return false;
+    }
+
+    return (
+        !Object.prototype.hasOwnProperty.call(
+            stats,
+
+            MENTOR_STAT_KEY.STUDENTS
+        ) &&
+
+        !Object.prototype.hasOwnProperty.call(
+            stats,
+
+            MENTOR_STAT_KEY.ACTIVITY
+        ) &&
+
+        !Object.prototype.hasOwnProperty.call(
+            stats,
+
+            MENTOR_STAT_KEY.REWARDS
+        )
+    );
+};
+
+
+// ============================================================
+// RESOLVE STATISTICS KEYS
+// ============================================================
+
+const getVisibleStatKeys = ({
+    overview,
+
+    stats,
+
+    mode,
+}) => {
+    if (
+        isLegacyStatistics(
+            overview,
+
+            stats
+        )
+    ) {
+        return LEGACY_STAT_KEYS;
+    }
+
+    if (
+        mode === MENTOR_STATS_MODE.COMPACT
+    ) {
+        return COMPACT_STAT_KEYS;
+    }
+
+    return FULL_STAT_KEYS;
+};
+
+
+// ============================================================
+// STATISTICS ICON
+// ============================================================
+
+const MentorStatIcon = memo(
+    function MentorStatIcon({
+        config,
     }) {
-
-        const known =
-            value !== null;
+        const Icon = config.icon;
 
         return (
-            <div className="mt-1">
+            <div
+                className={cn(
+                    `
+                        flex h-9 w-9 shrink-0
+                        items-center justify-center
+                        rounded-xl
+                        sm:h-10 sm:w-10
+                    `,
 
-                <p
-                    className={`
-                        break-words
-
-                        text-2xl font-extrabold
-
-                        leading-tight
-
-                        tracking-tight
-
-                        tabular-nums
-
-                        sm:text-3xl
-
-                        ${
-                            known
-                                ? colorClass
-                                : `
-                                    text-slate-400
-
-                                    dark:text-slate-500
-                                `
-                        }
-                    `}
-                >
-
-                    {formatMentorStatCount(value)}
-
-                </p>
-
-                <p
-                    className="
-                        mt-1 flex items-start gap-1
-
-                        text-[10px]
-
-                        leading-relaxed
-
-                        text-slate-500
-
-                        dark:text-slate-400
-                    "
-                >
-
-                    <Database
-                        size={11}
-
-                        strokeWidth={1.8}
-
-                        aria-hidden="true"
-
-                        className="mt-0.5 shrink-0"
-                    />
-
-                    <span className="min-w-0 break-words">
-
-                        {known
-                            ? description
-                            : "Ma’lumot hali olinmagan"}
-
-                    </span>
-
-                </p>
-
+                    config.iconClass
+                )}
+            >
+                <Icon
+                    size={19}
+                    strokeWidth={1.8}
+                    aria-hidden="true"
+                />
             </div>
         );
     }
 );
 
 
-// =========================================================
-// INDIVIDUAL STATISTIC CARD
-// =========================================================
+// ============================================================
+// SINGLE STAT SKELETON
+// ============================================================
+
+const MentorStatSkeleton = memo(
+    function MentorStatSkeleton() {
+        return (
+            <div
+                className={cn(
+                    STAT_ITEM_CLASS,
+
+                    "motion-safe:animate-pulse"
+                )}
+                aria-hidden="true"
+            >
+                <div
+                    className={cn(
+                        SKELETON_BLOCK_CLASS,
+
+                        `
+                            h-9 w-9 shrink-0
+                            rounded-xl
+                            sm:h-10 sm:w-10
+                        `
+                    )}
+                />
+
+                <div className="
+                    min-w-0 flex-1 space-y-2
+                ">
+                    <div
+                        className={cn(
+                            SKELETON_BLOCK_CLASS,
+
+                            "h-5 w-14 max-w-full"
+                        )}
+                    />
+
+                    <div
+                        className={cn(
+                            SKELETON_BLOCK_CLASS,
+
+                            "h-2.5 w-20 max-w-full"
+                        )}
+                    />
+
+                    <div
+                        className={cn(
+                            SKELETON_BLOCK_CLASS,
+
+                            "h-2 w-24 max-w-full"
+                        )}
+                    />
+                </div>
+            </div>
+        );
+    }
+);
+
+
+// ============================================================
+// COMPACT STATISTICS ITEM
+// ============================================================
 
 const MentorStatCard = memo(
     function MentorStatCard({
@@ -669,419 +999,481 @@ const MentorStatCard = memo(
 
         value,
 
+        detail,
+
         loading,
+
+        refreshing,
 
         error,
     }) {
+        if (loading) {
+            return (
+                <MentorStatSkeleton />
+            );
+        }
 
-        const variant =
-            STAT_VARIANTS[config.variant] ||
+        const formattedValue =
+            formatStatValue(
+                value,
 
-            STAT_VARIANTS.cyan;
-
-        const Icon =
-            config.Icon;
-
-
-        // =================================================
-        // RENDER
-        // =================================================
+                config.format
+            );
 
         return (
-            <article
-                aria-label={config.label}
+            <div className={STAT_ITEM_CLASS}>
 
-                aria-busy={loading}
-
-                className={CARD_CLASS}
-            >
-
-                {/* Decorative elements */}
-
-                <StatDecoration
-                    variant={variant}
+                <MentorStatIcon
+                    config={config}
                 />
 
+                <div className="
+                    min-w-0 flex-1
+                ">
+                    {/* STAT VALUE */}
 
-                {/* =========================================
-                    CARD ICON AND TOP STATUS
-                ========================================= */}
+                    <div className="
+                        flex flex-wrap
+                        items-center gap-1.5
+                    ">
+                        <span className="
+                            break-all
+                            text-xl font-extrabold
+                            leading-tight
+                            tracking-tight
+                            tabular-nums
+                            text-slate-900
+                            sm:text-2xl
+                            dark:text-slate-100
+                        ">
+                            {formattedValue}
+                        </span>
 
-                <div
-                    className="
-                        flex items-center
+                        {refreshing && (
+                            <RefreshCw
+                                size={11}
+                                className="
+                                    shrink-0
+                                    text-slate-400
+                                    motion-safe:animate-spin
+                                "
+                                aria-label="Yangilanmoqda"
+                            />
+                        )}
 
-                        justify-between gap-2
-                    "
-                >
-
-                    <div
-                        className={`
-                            flex h-9 w-9
-
-                            shrink-0
-
-                            items-center justify-center
-
-                            rounded-lg border
-
-                            ${variant.icon}
-                        `}
-                    >
-
-                        <Icon
-                            size={19}
-
-                            strokeWidth={1.7}
-
-                            aria-hidden="true"
-                        />
-
+                        {error && (
+                            <AlertCircle
+                                size={13}
+                                className="
+                                    shrink-0
+                                    text-rose-500
+                                "
+                                aria-label={
+                                    getErrorMessage(error)
+                                }
+                            />
+                        )}
                     </div>
 
 
-                    <Activity
-                        size={16}
+                    {/* STAT LABEL */}
 
-                        strokeWidth={1.6}
-
-                        aria-hidden="true"
-
-                        className="
-                            shrink-0
-
-                            text-slate-300
-
-                            dark:text-slate-600
-                        "
-                    />
-
-                </div>
-
-
-                {/* =========================================
-                    STATISTIC LABEL
-                ========================================= */}
-
-                <h3
-                    className="
-                        mt-3 break-words
-
-                        text-xs font-medium
-
+                    <p className="
+                        mt-0.5 break-words
+                        text-[11px]
+                        font-medium
+                        leading-tight
                         text-slate-600
-
                         dark:text-slate-300
-                    "
-                >
-
-                    {config.label}
-
-                </h3>
+                    ">
+                        {config.label}
+                    </p>
 
 
-                {/* =========================================
-                    LOADING / ERROR / VALUE
-                ========================================= */}
+                    {/* SUPPORTING STATISTICS */}
 
-                {loading ? (
-
-                    <StatSkeleton />
-
-                ) : error ? (
-
-                    <StatError />
-
-                ) : (
-
-                    <StatValue
-                        value={value}
-
-                        colorClass={variant.text}
-
-                        description={
-                            config.description
-                        }
-                    />
-
-                )}
-
-            </article>
-        );
-    }
-);
-
-
-// =========================================================
-// STATISTICS HEADER
-// =========================================================
-
-const StatisticsHeader = memo(
-    function StatisticsHeader({
-        loading,
-
-        hasError,
-
-        onRetry,
-    }) {
-        return (
-            <div
-                className="
-                    flex min-w-0 flex-wrap
-
-                    items-center justify-between gap-2
-
-                    px-0.5
-                "
-            >
-
-                <div className="flex min-w-0 items-center gap-2">
-
-                    <Activity
-                        size={17}
-
-                        strokeWidth={1.8}
-
-                        aria-hidden="true"
-
-                        className="
-                            shrink-0
-
-                            text-cyan-600
-
-                            dark:text-cyan-400
-                        "
-                    />
-
-                    <h2
-                        className="
-                            text-sm font-bold
-
-                            text-slate-900
-
-                            dark:text-slate-100
-                        "
-                    >
-                        Umumiy statistika
-                    </h2>
-
-                </div>
-
-
-                {/* =========================================
-                    RETRY FAILED STATISTICS
-                ========================================= */}
-
-                {hasError &&
-                    typeof onRetry === "function" && (
-
-                        <button
-                            type="button"
-
-                            disabled={loading}
-
-                            onClick={onRetry}
-
-                            className="
-                                inline-flex items-center gap-1.5
-
-                                rounded-md border
-
-                                border-slate-200
-
-                                bg-white
-
-                                px-2.5 py-1.5
-
-                                text-[10px] font-semibold
-
-                                text-slate-600
-
-                                enabled:hover:text-cyan-700
-
-                                disabled:cursor-not-allowed
-
-                                disabled:opacity-40
-
-                                dark:border-[#344256]
-
-                                dark:bg-[#182333]
-
-                                dark:text-slate-300
-
-                                dark:enabled:hover:text-cyan-400
-
-                                focus-visible:outline-none
-
-                                focus-visible:ring-2
-
-                                focus-visible:ring-cyan-500
-                            "
-                        >
-
-                            <RefreshCw
-                                size={13}
-
-                                aria-hidden="true"
-
-                                className={
-                                    loading
-                                        ? "motion-safe:animate-spin"
-                                        : ""
-                                }
-                            />
-
-                            Qayta urinish
-
-                        </button>
-
+                    {detail && (
+                        <p className="
+                            mt-1 break-words
+                            text-[10px]
+                            leading-tight
+                            text-slate-500
+                            dark:text-slate-400
+                        ">
+                            {detail}
+                        </p>
                     )}
 
+                    {!detail && error && (
+                        <p className="
+                            mt-1 text-[10px]
+                            leading-tight
+                            text-rose-600
+                            dark:text-rose-400
+                        ">
+                            Yuklashda xatolik
+                        </p>
+                    )}
+                </div>
             </div>
         );
     }
 );
 
 
-// =========================================================
-// MAIN MENTOR DASHBOARD STATISTICS
-// =========================================================
+// ============================================================
+// STATISTICS ERROR NOTICE
+// ============================================================
+
+const StatsErrorNotice = memo(
+    function StatsErrorNotice({
+        error,
+
+        loading,
+
+        onRetry,
+    }) {
+        if (!error) {
+            return null;
+        }
+
+        return (
+            <div
+                role="alert"
+                className={ERROR_CLASS}
+            >
+                <div className="
+                    flex min-w-0 flex-1
+                    items-center gap-2
+                ">
+                    <AlertCircle
+                        size={16}
+                        className="
+                            shrink-0 text-rose-500
+                        "
+                    />
+
+                    <p className="
+                        break-words
+                        text-xs font-medium
+                        text-rose-700
+                        dark:text-rose-400
+                    ">
+                        {getErrorMessage(error)}
+                    </p>
+                </div>
+
+                {typeof onRetry === "function" && (
+                    <button
+                        type="button"
+                        disabled={loading}
+                        onClick={onRetry}
+                        className="
+                            inline-flex shrink-0
+                            items-center justify-center
+                            gap-1.5 rounded-lg
+                            border border-rose-200
+                            bg-white px-2.5 py-1.5
+                            text-[11px] font-semibold
+                            text-rose-600
+                            outline-none
+                            transition-colors
+                            hover:bg-rose-100
+                            focus-visible:ring-2
+                            focus-visible:ring-rose-500/40
+                            disabled:cursor-not-allowed
+                            disabled:opacity-50
+                            motion-reduce:transition-none
+                            dark:border-rose-500/20
+                            dark:bg-rose-500/10
+                            dark:text-rose-400
+                            dark:hover:bg-rose-500/20
+                        "
+                    >
+                        <RefreshCw
+                            size={12}
+                            className={
+                                loading
+                                    ? "motion-safe:animate-spin"
+                                    : ""
+                            }
+                        />
+
+                        Qayta urinish
+
+                    </button>
+                )}
+            </div>
+        );
+    }
+);
+
+
+// ============================================================
+// STATISTICS GRID
+// ============================================================
+
+const StatisticsGrid = memo(
+    function StatisticsGrid({
+        items,
+    }) {
+        const isCompact =
+            items.length <= 4;
+
+        return (
+            <div
+                className={cn(
+                    STATS_CONTAINER_CLASS,
+
+                    isCompact
+
+                        ? `
+                            grid-cols-2
+                            lg:grid-cols-4
+                        `
+
+                        : `
+                            grid-cols-2
+                            md:grid-cols-3
+                            2xl:grid-cols-6
+                        `
+                )}
+            >
+                {items.map((item) => (
+                    <MentorStatCard
+                        key={item.key}
+                        config={item.config}
+                        value={item.value}
+                        detail={item.detail}
+                        loading={item.loading}
+                        refreshing={item.refreshing}
+                        error={item.error}
+                    />
+                ))}
+            </div>
+        );
+    }
+);
+
+
+// ============================================================
+// EXPORTED STATISTICS SKELETON
+// ============================================================
 //
-// Props:
+// Can be used independently by the full workspace
+// skeleton without rendering fake statistics.
 //
-// stats:
-//     {
-//         assignments: number | state,
-//         pending: number | state,
-//         accepted: number | state,
-//         changesRequested: number | state
-//     }
-//
-// loading:
-//     Global loading state.
-//
-// onRetry:
-//     Retry failed statistics requests.
-//
-// className:
-//     Additional styles.
-//
-// =========================================================
+// ============================================================
+
+export const MentorDashboardStatStripSkeleton = memo(
+    function MentorDashboardStatStripSkeleton({
+        compact = true,
+
+        className = "",
+    }) {
+        const count =
+            compact ? 4 : 6;
+
+        return (
+            <div
+                role="status"
+                aria-label="Statistika yuklanmoqda"
+                className={cn(
+                    STATS_CONTAINER_CLASS,
+
+                    compact
+
+                        ? `
+                            grid-cols-2
+                            lg:grid-cols-4
+                        `
+
+                        : `
+                            grid-cols-2
+                            md:grid-cols-3
+                            2xl:grid-cols-6
+                        `,
+
+                    className
+                )}
+            >
+                {Array.from(
+                    {
+                        length: count,
+                    },
+
+                    (_, index) => (
+                        <MentorStatSkeleton
+                            key={index}
+                        />
+                    )
+                )}
+            </div>
+        );
+    }
+);
+
+
+// ============================================================
+// MAIN STATISTICS COMPONENT
+// ============================================================
 
 function MentorDashboardStats({
+    overview = null,
+
     stats = null,
 
+    mode = MENTOR_STATS_MODE.FULL,
+
     loading = false,
+
+    refreshing = false,
+
+    error = null,
 
     onRetry,
 
     className = "",
 }) {
+    // ========================================================
+    // STATISTICS SOURCE
+    // ========================================================
 
-    // =====================================================
-    // NORMALIZE STATISTIC ITEMS
-    // =====================================================
+    const statistics =
+        isRecord(overview)
 
-    const items =
-        STAT_CONFIG.map((config) => ({
-            config,
+            ? buildMentorDashboardStats(
+                overview
+            )
 
-            ...getStatState(
-                stats,
+            : (
+                isRecord(stats)
 
-                config.key,
+                    ? stats
 
-                loading
-            ),
-        }));
+                    : buildMentorDashboardStats(null)
+            );
 
 
-    // =====================================================
-    // AGGREGATED PRESENTATION STATE
-    // =====================================================
+    // ========================================================
+    // VISIBLE STATISTICS
+    // ========================================================
 
-    const hasLoading =
+    const visibleKeys =
+        getVisibleStatKeys({
+            overview,
+
+            stats,
+
+            mode,
+        });
+
+
+    // ========================================================
+    // NORMALIZE STAT STATES
+    // ========================================================
+
+    const items = visibleKeys.map(
+        (key) => {
+            const config = STAT_CONFIG[key];
+
+            const state = getStatState({
+                raw: statistics[key],
+
+                loading,
+
+                config,
+            });
+
+            return {
+                key,
+
+                config,
+
+                ...state,
+            };
+        }
+    );
+
+
+    // ========================================================
+    // ERROR STATE
+    // ========================================================
+
+    const firstStatError = items.find(
+        (item) => Boolean(item.error)
+    )?.error;
+
+    const currentError =
+        error ??
+        firstStatError ??
+        null;
+
+
+    // ========================================================
+    // REQUEST STATE
+    // ========================================================
+
+    const isLoading =
+        loading ||
+        refreshing ||
         items.some(
-            (item) => item.loading
+            (item) =>
+                item.loading ||
+                item.refreshing
         );
 
-    const hasError =
-        items.some(
-            (item) => Boolean(item.error)
-        );
 
-
-    // =====================================================
+    // ========================================================
     // RENDER
-    // =====================================================
+    // ========================================================
 
     return (
         <section
+            className={cn(
+                "min-w-0 space-y-2",
+
+                className
+            )}
             aria-label="Mentor umumiy statistikasi"
-
-            aria-busy={hasLoading}
-
-            className={`
-                min-w-0 space-y-2.5
-
-                ${className}
-            `}
+            aria-busy={isLoading}
         >
+            {/* STATISTICS ERROR */}
 
-            {/* Statistics heading */}
+            {currentError && (
+                <StatsErrorNotice
+                    error={currentError}
+                    loading={isLoading}
+                    onRetry={onRetry}
+                />
+            )}
 
-            <StatisticsHeader
-                loading={hasLoading}
 
-                hasError={hasError}
+            {/* CURRENT REFRESH STATE */}
 
-                onRetry={onRetry}
+            {refreshing && (
+                <span
+                    role="status"
+                    className="sr-only"
+                >
+                    Mentor statistikasi yangilanmoqda.
+                </span>
+            )}
+
+
+            {/* STATISTICS STRIP */}
+
+            <StatisticsGrid
+                items={items}
             />
-
-
-            {/* =============================================
-                RESPONSIVE STATISTICS GRID
-            ============================================= */}
-
-            <div
-                className="
-                    grid min-w-0
-
-                    grid-cols-1
-
-                    gap-2.5
-
-                    min-[380px]:grid-cols-2
-
-                    lg:grid-cols-4
-                "
-            >
-
-                {items.map((item) => (
-
-                    <MentorStatCard
-                        key={item.config.key}
-
-                        config={item.config}
-
-                        value={item.value}
-
-                        loading={item.loading}
-
-                        error={item.error}
-                    />
-
-                ))}
-
-            </div>
 
         </section>
     );
 }
 
 
-// =========================================================
-// DEFAULT EXPORT
-// =========================================================
+// ============================================================
+// EXPORT
+// ============================================================
 
 export default memo(MentorDashboardStats);

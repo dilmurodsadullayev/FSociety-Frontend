@@ -1,4 +1,3 @@
-
 // src/store/index.js
 
 import {
@@ -115,6 +114,9 @@ import assignmentSubmissionsReducer
 import assignmentMentorReducer
     from "../features/assignments/assignmentMentorSlice";
 
+import mentorDashboardReducer
+    from "../features/assignments/mentorDashboardSlice";
+
 import studentDailyTasksReducer, {
     dailyProgressMiddleware,
 } from "../features/dailyTasks/studentDailyTasksSlice";
@@ -181,6 +183,7 @@ import {
 // state.assignments
 // state.assignmentSubmissions
 // state.assignmentMentor
+// state.mentorDashboard
 //
 // Daily and seasonal gift eligibility and claims
 // remain independent.
@@ -394,6 +397,20 @@ const appReducer = combineReducers({
 
     assignmentMentor:
         assignmentMentorReducer,
+
+
+    // =====================================================
+    // MENTOR DASHBOARD
+    // =====================================================
+    //
+    // Dashboard overview statistics
+    // Student progress matrix
+    // Independent filters and pagination
+    // Review queue and activity statistics
+    //
+    // =====================================================
+
+    mentorDashboard: mentorDashboardReducer,
 
     studentDailyTasks: studentDailyTasksReducer,
     mentorDailyTasks: mentorDailyTasksReducer,
@@ -668,6 +685,13 @@ const reduceApplicationState = (
             // =============================================
 
             assignmentMentor: undefined,
+
+
+            // =============================================
+            // PRIVATE MENTOR DASHBOARD
+            // =============================================
+
+            mentorDashboard: undefined,
 
             studentDailyTasks: undefined,
             mentorDailyTasks: undefined,

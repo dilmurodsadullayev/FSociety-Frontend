@@ -1,20 +1,29 @@
+// src/components/assignments/mentor/dashboard/MentorQuickActions.jsx
+
 import React, {
     memo,
 } from "react";
 
 import {
+    Link,
+} from "react-router-dom";
+
+import {
     ArrowUpRight,
+    CalendarDays,
     ClipboardCheck,
     FilePlus,
     FolderOpen,
     History,
+    Layers,
     Lock,
+    Users,
     Zap,
 } from "lucide-react";
 
 
 // =========================================================
-// FSOCIETY — MENTOR CONTROL CENTER
+// FSOCIETY — STUDENT PROGRESS STUDIO
 // MENTOR QUICK ACTIONS
 // =========================================================
 //
@@ -22,20 +31,39 @@ import {
 //
 // - Create assignment
 // - Manage assignments
-// - Open review queue
-// - Open review history
-// - Pending review counter
+// - Open mentor review queue
+// - Student progress navigation
+// - Daily task navigation
+// - Review history navigation
+// - Optional assignment templates
+// - Actual pending review counter
 // - Disabled action protection
-// - Responsive layout
+// - Responsive card grid
 // - Dark and light mode
-// - Reduced motion support
 //
 // Presentation-only component.
 //
-// Navigation is controlled by the parent page.
-// No API requests or Redux mutations.
+// No API requests.
+// No Redux mutations.
 //
 // =========================================================
+
+
+// =========================================================
+// ROUTES
+// =========================================================
+
+const CREATE_ASSIGNMENT_ROUTE =
+
+    "/assignments/mentor/create";
+
+const MENTOR_SUBMISSIONS_ROUTE =
+
+    "/assignments/mentor/submissions";
+
+const MENTOR_DAILY_TASKS_ROUTE =
+
+    "/assignments/mentor/daily-tasks";
 
 
 // =========================================================
@@ -43,13 +71,21 @@ import {
 // =========================================================
 
 export const MENTOR_QUICK_ACTION = Object.freeze({
+
     CREATE: "create",
 
     ASSIGNMENTS: "assignments",
 
     REVIEW_QUEUE: "reviewQueue",
 
+    STUDENTS: "students",
+
+    DAILY_TASKS: "dailyTasks",
+
     HISTORY: "history",
+
+    TEMPLATES: "templates",
+
 });
 
 
@@ -58,18 +94,19 @@ export const MENTOR_QUICK_ACTION = Object.freeze({
 // =========================================================
 
 const ACTION_CONFIG = Object.freeze([
+
     {
         key: MENTOR_QUICK_ACTION.CREATE,
 
         title: "Topshiriq yaratish",
 
-        description: "Yangi coding mission yarating.",
-
-        technicalLabel: "CREATE MISSION",
+        description: "Yangi topshiriq qo‘shing.",
 
         Icon: FilePlus,
 
         variant: "cyan",
+
+        to: CREATE_ASSIGNMENT_ROUTE,
     },
 
     {
@@ -79,8 +116,6 @@ const ACTION_CONFIG = Object.freeze([
 
         description: "Topshiriqlarni boshqaring.",
 
-        technicalLabel: "MANAGE MISSIONS",
-
         Icon: FolderOpen,
 
         variant: "violet",
@@ -89,15 +124,41 @@ const ACTION_CONFIG = Object.freeze([
     {
         key: MENTOR_QUICK_ACTION.REVIEW_QUEUE,
 
-        title: "Kodlarni tekshirish",
+        title: "Yechimlarni tekshirish",
 
-        description: "O‘quvchilar yechimlarini baholang.",
-
-        technicalLabel: "CODE REVIEW",
+        description: "Yuborilgan kodlarni baholang.",
 
         Icon: ClipboardCheck,
 
         variant: "amber",
+
+        to: MENTOR_SUBMISSIONS_ROUTE,
+    },
+
+    {
+        key: MENTOR_QUICK_ACTION.STUDENTS,
+
+        title: "O‘quvchilar nazorati",
+
+        description: "Bajarilish natijalarini kuzating.",
+
+        Icon: Users,
+
+        variant: "emerald",
+    },
+
+    {
+        key: MENTOR_QUICK_ACTION.DAILY_TASKS,
+
+        title: "Kunlik rejalar",
+
+        description: "Mashg‘ulotlarni rejalashtiring.",
+
+        Icon: CalendarDays,
+
+        variant: "blue",
+
+        to: MENTOR_DAILY_TASKS_ROUTE,
     },
 
     {
@@ -107,166 +168,263 @@ const ACTION_CONFIG = Object.freeze([
 
         description: "Yakunlangan baholashlarni ko‘ring.",
 
-        technicalLabel: "REVIEW HISTORY",
-
         Icon: History,
 
-        variant: "emerald",
+        variant: "violet",
     },
+
+    {
+        key: MENTOR_QUICK_ACTION.TEMPLATES,
+
+        title: "Topshiriq shablonlari",
+
+        description: "Tayyor shablondan topshiriq yarating.",
+
+        Icon: Layers,
+
+        variant: "cyan",
+
+        requiresTemplates: true,
+    },
+
 ]);
 
 
 // =========================================================
-// COLOR VARIANTS
+// ACTION COLOR VARIANTS
 // =========================================================
 
 const ACTION_VARIANTS = Object.freeze({
+
     cyan: {
+
         icon: `
             border-cyan-200
+
             bg-cyan-50
+
             text-cyan-700
 
-            dark:border-cyan-500/15
+            dark:border-cyan-500/20
+
             dark:bg-cyan-500/10
-            dark:text-cyan-400
+
+            dark:text-cyan-300
         `,
 
         hover: `
-            enabled:hover:border-cyan-300
-            dark:enabled:hover:border-cyan-500/30
+            hover:border-cyan-300
+
+            dark:hover:border-cyan-500/30
         `,
 
-        text: "text-cyan-700 dark:text-cyan-400",
+        text: `
+            group-hover:text-cyan-700
 
-        glow: "bg-cyan-500/[0.07]",
+            dark:group-hover:text-cyan-300
+        `,
+
     },
 
     violet: {
+
         icon: `
             border-violet-200
+
             bg-violet-50
+
             text-violet-700
 
-            dark:border-violet-500/15
+            dark:border-violet-500/20
+
             dark:bg-violet-500/10
-            dark:text-violet-400
+
+            dark:text-violet-300
         `,
 
         hover: `
-            enabled:hover:border-violet-300
-            dark:enabled:hover:border-violet-500/30
+            hover:border-violet-300
+
+            dark:hover:border-violet-500/30
         `,
 
-        text: "text-violet-700 dark:text-violet-400",
+        text: `
+            group-hover:text-violet-700
 
-        glow: "bg-violet-500/[0.07]",
+            dark:group-hover:text-violet-300
+        `,
+
     },
 
     amber: {
+
         icon: `
             border-amber-200
+
             bg-amber-50
+
             text-amber-700
 
-            dark:border-amber-500/15
+            dark:border-amber-500/20
+
             dark:bg-amber-500/10
-            dark:text-amber-400
+
+            dark:text-amber-300
         `,
 
         hover: `
-            enabled:hover:border-amber-300
-            dark:enabled:hover:border-amber-500/30
+            hover:border-amber-300
+
+            dark:hover:border-amber-500/30
         `,
 
-        text: "text-amber-700 dark:text-amber-400",
+        text: `
+            group-hover:text-amber-700
 
-        glow: "bg-amber-500/[0.07]",
+            dark:group-hover:text-amber-300
+        `,
+
     },
 
     emerald: {
+
         icon: `
             border-emerald-200
+
             bg-emerald-50
+
             text-emerald-700
 
-            dark:border-emerald-500/15
+            dark:border-emerald-500/20
+
             dark:bg-emerald-500/10
-            dark:text-emerald-400
+
+            dark:text-emerald-300
         `,
 
         hover: `
-            enabled:hover:border-emerald-300
-            dark:enabled:hover:border-emerald-500/30
+            hover:border-emerald-300
+
+            dark:hover:border-emerald-500/30
         `,
 
-        text: "text-emerald-700 dark:text-emerald-400",
+        text: `
+            group-hover:text-emerald-700
 
-        glow: "bg-emerald-500/[0.07]",
+            dark:group-hover:text-emerald-300
+        `,
+
     },
+
+    blue: {
+
+        icon: `
+            border-blue-200
+
+            bg-blue-50
+
+            text-blue-700
+
+            dark:border-blue-500/20
+
+            dark:bg-blue-500/10
+
+            dark:text-blue-300
+        `,
+
+        hover: `
+            hover:border-blue-300
+
+            dark:hover:border-blue-500/30
+        `,
+
+        text: `
+            group-hover:text-blue-700
+
+            dark:group-hover:text-blue-300
+        `,
+
+    },
+
 });
 
 
 // =========================================================
-// SHARED STYLES
+// ACTION CARD STYLES
 // =========================================================
 
-const PANEL_CLASS = `
-    min-w-0 overflow-hidden
-
-    rounded-xl border
-    border-slate-200
-
-    bg-white
-    shadow-sm
-
-    dark:border-[#263244]
-    dark:bg-[#111925]
-`;
-
 const ACTION_CARD_CLASS = `
-    group relative isolate
+    group relative
 
-    flex min-w-0 flex-col
+    flex min-w-0
 
-    items-start overflow-hidden
+    w-full flex-col
 
-    rounded-lg border
+    items-start
+
+    rounded-2xl border
+
     border-slate-200
 
-    bg-slate-50/70
+    bg-white/95
 
-    p-3
+    p-3.5
 
     text-left
 
-    transition-colors duration-150
+    shadow-sm
 
-    dark:border-[#263244]
-    dark:bg-[#151e2c]
-
-    disabled:cursor-not-allowed
-    disabled:opacity-50
+    transition-all duration-200
 
     focus-visible:outline-none
+
     focus-visible:ring-2
+
     focus-visible:ring-cyan-500
+
+    dark:border-[#29384c]
+
+    dark:bg-[#142031]/95
 
     motion-reduce:transition-none
 `;
 
 
 // =========================================================
-// PENDING COUNT VALIDATION
+// DISABLED CARD STYLE
 // =========================================================
 
-function normalizePendingCount(value) {
-    return (
-        Number.isSafeInteger(value) &&
-        value >= 0
-    )
-        ? value
-        : null;
+const DISABLED_CARD_CLASS = `
+    cursor-not-allowed
+
+    opacity-50
+
+    disabled:cursor-not-allowed
+`;
+
+
+// =========================================================
+// NORMALIZE PENDING COUNT
+// =========================================================
+
+function normalizePendingCount(
+    value
+) {
+
+    if (
+
+        !Number.isSafeInteger(value) ||
+
+        value <= 0
+
+    ) {
+
+        return null;
+
+    }
+
+    return value;
+
 }
 
 
@@ -279,98 +437,237 @@ const PendingReviewCounter = memo(
         count,
     }) {
 
-        const normalized =
+        const normalizedCount =
+
             normalizePendingCount(count);
 
         if (
-            normalized === null ||
-            normalized === 0
+            normalizedCount === null
         ) {
+
             return null;
+
         }
 
         return (
             <span
-                title={`${normalized} ta yechim tekshirish navbatida`}
-
-                aria-label={`${normalized} ta yechim tekshirish navbatida`}
+                aria-label={
+                    `${normalizedCount} ta tekshirilmagan yechim`
+                }
 
                 className="
-                    inline-flex min-w-[23px]
+                    inline-flex min-w-[22px]
 
-                    items-center justify-center
+                    shrink-0 items-center
 
-                    rounded-md border
+                    justify-center
+
+                    rounded-lg border
+
                     border-amber-200
 
                     bg-amber-50
 
-                    px-1.5 py-0.5
+                    px-1.5 py-1
 
-                    font-mono text-[10px]
-                    font-bold tabular-nums
+                    text-[10px] font-bold
+
+                    tabular-nums
 
                     text-amber-700
 
                     dark:border-amber-500/20
+
                     dark:bg-amber-500/10
-                    dark:text-amber-400
+
+                    dark:text-amber-300
                 "
             >
-                {normalized > 99
-                    ? "99+"
-                    : normalized}
+
+                {
+                    normalizedCount > 99
+
+                        ? "99+"
+
+                        : normalizedCount
+                }
+
             </span>
         );
+
     }
 );
 
 
 // =========================================================
-// ACTION CARD DECORATION
+// ACTION CARD CONTENT
 // =========================================================
 
-const ActionDecoration = memo(
-    function ActionDecoration({
+const QuickActionContent = memo(
+    function QuickActionContent({
+        config,
+
         variant,
+
+        disabled,
+
+        pendingCount,
     }) {
+
+        const Icon = config.Icon;
+
+        const isReviewQueue =
+
+            config.key ===
+
+            MENTOR_QUICK_ACTION.REVIEW_QUEUE;
+
         return (
-            <div
-                aria-hidden="true"
+            <>
 
-                className="
-                    pointer-events-none absolute
-                    inset-0 -z-10
-
-                    overflow-hidden
-                "
-            >
-                <div
-                    className={`
-                        absolute -right-8 -top-10
-
-                        h-28 w-28 rounded-full
-                        blur-2xl
-
-                        ${variant.glow}
-                    `}
-                />
+                {/* ICON AND ACTION STATUS */}
 
                 <div
                     className="
-                        absolute bottom-0 right-0
+                        flex min-w-0
 
-                        h-10 w-10
+                        w-full items-center
 
-                        rounded-tl-full
-                        border-l border-t
-
-                        border-slate-200/60
-                        dark:border-white/[0.035]
+                        justify-between gap-2
                     "
-                />
-            </div>
+                >
+
+                    <div
+                        className={`
+                            flex h-10 w-10 shrink-0
+
+                            items-center justify-center
+
+                            rounded-xl border
+
+                            ${variant.icon}
+                        `}
+                    >
+
+                        <Icon
+                            size={21}
+
+                            strokeWidth={1.8}
+
+                            aria-hidden="true"
+                        />
+
+                    </div>
+
+
+                    <div
+                        className="
+                            flex shrink-0
+
+                            items-center gap-1.5
+                        "
+                    >
+
+                        {isReviewQueue && (
+                            <PendingReviewCounter
+
+                                count={pendingCount}
+
+                            />
+                        )}
+
+
+                        {disabled ? (
+
+                            <Lock
+                                size={14}
+
+                                aria-hidden="true"
+
+                                className="
+                                    text-slate-400
+
+                                    dark:text-slate-500
+                                "
+                            />
+
+                        ) : (
+
+                            <ArrowUpRight
+                                size={17}
+
+                                strokeWidth={1.8}
+
+                                aria-hidden="true"
+
+                                className={`
+                                    text-slate-400
+
+                                    transition-colors
+
+                                    motion-reduce:transition-none
+
+                                    ${variant.text}
+                                `}
+                            />
+
+                        )}
+
+                    </div>
+
+                </div>
+
+
+                {/* ACTION TITLE */}
+
+                <span
+                    className="
+                        mt-3
+
+                        w-full min-w-0
+
+                        break-words
+
+                        text-sm font-bold
+
+                        leading-snug
+
+                        text-slate-900
+
+                        dark:text-slate-100
+                    "
+                >
+
+                    {config.title}
+
+                </span>
+
+
+                {/* DESCRIPTION */}
+
+                <span
+                    className="
+                        mt-1
+
+                        w-full min-w-0
+
+                        break-words
+
+                        text-[11px] leading-relaxed
+
+                        text-slate-500
+
+                        dark:text-slate-400
+                    "
+                >
+
+                    {config.description}
+
+                </span>
+
+            </>
         );
+
     }
 );
 
@@ -391,178 +688,128 @@ const QuickActionCard = memo(
     }) {
 
         const variant =
-            ACTION_VARIANTS[config.variant] ||
-            ACTION_VARIANTS.cyan;
 
-        const Icon = config.Icon;
+            ACTION_VARIANTS[config.variant]
+
+            || ACTION_VARIANTS.cyan;
+
+        const hasCallback =
+
+            typeof onClick === "function";
 
         const unavailable =
+
             disabled ||
-            typeof onClick !== "function";
 
-        const isReviewQueue =
-            config.key ===
-            MENTOR_QUICK_ACTION.REVIEW_QUEUE;
+            (
+                !hasCallback &&
 
-        const handleClick = () => {
-            if (!unavailable) {
-                onClick();
+                !config.to
+            );
+
+        const className = `
+            ${ACTION_CARD_CLASS}
+
+            ${
+                unavailable
+
+                    ? DISABLED_CARD_CLASS
+
+                    : variant.hover
             }
-        };
+        `;
 
-        return (
-            <button
-                type="button"
+        const content = (
+
+            <QuickActionContent
+
+                config={config}
+
+                variant={variant}
+
+                pendingCount={pendingCount}
 
                 disabled={unavailable}
 
-                onClick={handleClick}
+            />
 
-                title={
-                    unavailable
-                        ? "Ushbu bo‘lim hozircha mavjud emas"
-                        : config.title
+        );
+
+
+        // =================================================
+        // CALLBACK ACTION
+        // =================================================
+
+        if (hasCallback) {
+
+            const handleClick = () => {
+
+                if (!unavailable) {
+
+                    onClick();
+
                 }
 
-                className={`
-                    ${ACTION_CARD_CLASS}
+            };
 
-                    ${variant.hover}
-                `}
+            return (
+                <button
+                    type="button"
+
+                    disabled={unavailable}
+
+                    onClick={handleClick}
+
+                    className={className}
+                >
+
+                    {content}
+
+                </button>
+            );
+
+        }
+
+
+        // =================================================
+        // DISABLED ROUTE ACTION
+        // =================================================
+
+        if (unavailable) {
+
+            return (
+                <span
+                    role="link"
+
+                    aria-disabled="true"
+
+                    className={className}
+                >
+
+                    {content}
+
+                </span>
+            );
+
+        }
+
+
+        // =================================================
+        // EXISTING APPLICATION ROUTE
+        // =================================================
+
+        return (
+            <Link
+                to={config.to}
+
+                className={className}
             >
 
-                {/* Decoration */}
+                {content}
 
-                <ActionDecoration
-                    variant={variant}
-                />
-
-
-                {/* Icon and action indicator */}
-
-                <div
-                    className="
-                        flex w-full min-w-0
-
-                        items-center justify-between
-                        gap-2
-                    "
-                >
-                    <div
-                        className={`
-                            flex h-10 w-10
-
-                            shrink-0 items-center
-                            justify-center
-
-                            rounded-lg border
-
-                            ${variant.icon}
-                        `}
-                    >
-                        <Icon
-                            size={21}
-                            strokeWidth={1.7}
-                            aria-hidden="true"
-                        />
-                    </div>
-
-                    <div className="flex items-center gap-2">
-
-                        {isReviewQueue && (
-                            <PendingReviewCounter
-                                count={pendingCount}
-                            />
-                        )}
-
-                        {unavailable ? (
-                            <Lock
-                                size={14}
-                                aria-hidden="true"
-                                className="
-                                    text-slate-400
-                                    dark:text-slate-500
-                                "
-                            />
-                        ) : (
-                            <ArrowUpRight
-                                size={16}
-                                strokeWidth={1.8}
-                                aria-hidden="true"
-
-                                className={`
-                                    text-slate-400
-
-                                    transition-colors
-
-                                    ${variant.text}
-
-                                    motion-reduce:transition-none
-                                `}
-                            />
-                        )}
-
-                    </div>
-
-                </div>
-
-
-                {/* Action title */}
-
-                <span
-                    className="
-                        mt-3 block w-full
-
-                        break-words
-
-                        text-sm font-bold
-
-                        text-slate-800
-                        dark:text-slate-100
-                    "
-                >
-                    {config.title}
-                </span>
-
-
-                {/* Description */}
-
-                <span
-                    className="
-                        mt-1 block w-full
-
-                        break-words
-
-                        text-[11px] leading-relaxed
-
-                        text-slate-500
-                        dark:text-slate-400
-                    "
-                >
-                    {config.description}
-                </span>
-
-
-                {/* Technical identifier */}
-
-                <span
-                    className={`
-                        mt-auto pt-3
-
-                        font-mono text-[9px]
-
-                        font-medium
-
-                        tracking-wider
-
-                        ${variant.text}
-                    `}
-                >
-                    {config.technicalLabel}
-                </span>
-
-            </button>
+            </Link>
         );
+
     }
 );
 
@@ -573,69 +820,54 @@ const QuickActionCard = memo(
 
 const QuickActionsHeader = memo(
     function QuickActionsHeader() {
+
         return (
-            <header
+            <div
                 className="
-                    flex min-w-0 flex-wrap
+                    flex min-w-0
 
-                    items-center justify-between
-                    gap-2
+                    items-center gap-2
 
-                    border-b border-slate-200
-
-                    bg-slate-50/60
-
-                    px-3 py-3
-
-                    dark:border-[#263244]
-                    dark:bg-white/[0.015]
-
-                    sm:px-4
+                    px-0.5
                 "
             >
-                <div className="flex items-center gap-2">
 
-                    <Zap
-                        size={18}
-                        strokeWidth={1.8}
-                        aria-hidden="true"
+                <Zap
+                    size={17}
 
-                        className="
-                            text-cyan-600
-                            dark:text-cyan-400
-                        "
-                    />
+                    strokeWidth={1.8}
 
-                    <h2
-                        className="
-                            text-sm font-bold
+                    aria-hidden="true"
 
-                            text-slate-900
-                            dark:text-slate-100
-                        "
-                    >
-                        Quick Actions
-                    </h2>
-
-                </div>
-
-                <span
                     className="
-                        hidden font-mono text-[9px]
+                        shrink-0
 
-                        tracking-wider
+                        text-cyan-600
 
-                        text-slate-500
-                        dark:text-slate-400
+                        dark:text-cyan-400
+                    "
+                />
 
-                        sm:inline
+
+                <h2
+                    className="
+                        text-sm font-bold
+
+                        text-slate-900
+
+                        dark:text-slate-100
+
+                        sm:text-base
                     "
                 >
-                    MENTOR TOOLS
-                </span>
 
-            </header>
+                    Tezkor amallar
+
+                </h2>
+
+            </div>
         );
+
     }
 );
 
@@ -644,28 +876,22 @@ const QuickActionsHeader = memo(
 // MAIN MENTOR QUICK ACTIONS
 // =========================================================
 //
-// Props:
+// Existing props:
 //
-// pendingCount:
-//     Confirmed pending submission count.
+// pendingCount
+// disabled
+// onCreateAssignment
+// onOpenAssignments
+// onOpenQueue
+// onOpenHistory
+// className
 //
-// disabled:
-//     Disable all actions.
+// New optional props:
 //
-// onCreateAssignment:
-//     Open assignment creation page.
-//
-// onOpenAssignments:
-//     Open mentor assignment management.
-//
-// onOpenQueue:
-//     Open mentor review queue.
-//
-// onOpenHistory:
-//     Open mentor review history.
-//
-// className:
-//     Additional panel styles.
+// onOpenStudents
+// onOpenDailyTasks
+// onOpenTemplates
+// showTemplates
 //
 // =========================================================
 
@@ -680,7 +906,15 @@ function MentorQuickActions({
 
     onOpenQueue,
 
+    onOpenStudents,
+
+    onOpenDailyTasks,
+
     onOpenHistory,
+
+    onOpenTemplates,
+
+    showTemplates = false,
 
     className = "",
 }) {
@@ -690,18 +924,97 @@ function MentorQuickActions({
     // =====================================================
 
     const callbacks = {
+
         [MENTOR_QUICK_ACTION.CREATE]:
+
             onCreateAssignment,
 
         [MENTOR_QUICK_ACTION.ASSIGNMENTS]:
+
             onOpenAssignments,
 
         [MENTOR_QUICK_ACTION.REVIEW_QUEUE]:
+
             onOpenQueue,
 
+        [MENTOR_QUICK_ACTION.STUDENTS]:
+
+            onOpenStudents,
+
+        [MENTOR_QUICK_ACTION.DAILY_TASKS]:
+
+            onOpenDailyTasks,
+
         [MENTOR_QUICK_ACTION.HISTORY]:
+
             onOpenHistory,
+
+        [MENTOR_QUICK_ACTION.TEMPLATES]:
+
+            onOpenTemplates,
+
     };
+
+
+    // =====================================================
+    // AVAILABLE ACTIONS
+    // =====================================================
+
+    const availableActions =
+
+        ACTION_CONFIG.filter(
+
+            (config) => {
+
+                const hasCallback =
+
+                    typeof callbacks[config.key]
+
+                    === "function";
+
+                // =========================================
+                // Templates must be implemented first.
+                // =========================================
+
+                if (config.requiresTemplates) {
+
+                    return (
+
+                        showTemplates &&
+
+                        hasCallback
+
+                    );
+
+                }
+
+                // =========================================
+                // Do not display unfinished navigation
+                // or actions without a valid handler.
+                // =========================================
+
+                return (
+
+                    hasCallback ||
+
+                    Boolean(config.to)
+
+                );
+
+            }
+
+        );
+
+
+    // =====================================================
+    // EMPTY ACTION LIST
+    // =====================================================
+
+    if (availableActions.length === 0) {
+
+        return null;
+
+    }
 
 
     // =====================================================
@@ -713,7 +1026,7 @@ function MentorQuickActions({
             aria-label="Mentor tezkor amallari"
 
             className={`
-                ${PANEL_CLASS}
+                min-w-0 space-y-3
 
                 ${className}
             `}
@@ -722,42 +1035,45 @@ function MentorQuickActions({
             <QuickActionsHeader />
 
 
-            {/* Responsive action grid */}
-
             <div
                 className="
                     grid min-w-0
 
-                    grid-cols-1 gap-2.5
+                    grid-cols-1
 
-                    p-3
+                    gap-3
 
                     min-[380px]:grid-cols-2
 
-                    sm:p-3.5
+                    lg:grid-cols-3
                 "
             >
-                {ACTION_CONFIG.map((config) => (
+
+                {availableActions.map((config) => (
+
                     <QuickActionCard
+
                         key={config.key}
 
                         config={config}
 
-                        pendingCount={
-                            pendingCount
-                        }
+                        pendingCount={pendingCount}
 
                         disabled={disabled}
 
                         onClick={
                             callbacks[config.key]
                         }
+
                     />
+
                 ))}
+
             </div>
 
         </section>
     );
+
 }
 
 

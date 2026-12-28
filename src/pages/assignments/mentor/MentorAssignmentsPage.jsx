@@ -2,56 +2,101 @@
 
 import React, {
     memo,
+    useCallback,
     useEffect,
-    useRef,
+    useMemo,
     useState,
 } from "react";
 
-import { Link } from "react-router-dom";
-import { useSelector } from "react-redux";
+import {
+    useNavigate,
+} from "react-router-dom";
+
+import {
+    useSelector,
+} from "react-redux";
 
 import {
     AlertCircle,
-    CalendarDays,
-    Archive,
-    ArrowLeft,
-    ArrowUpRight,
-    CheckCircle2,
-    ChevronLeft,
-    ChevronRight,
-    ClipboardList,
-    FilePenLine,
-    GraduationCap,
-    LayoutGrid,
-    Loader2,
-    LockKeyhole,
-    Plus,
+    AlertTriangle,
     RefreshCw,
-    Rocket,
-    Search,
-    ShieldCheck,
-    X,
 } from "lucide-react";
 
-// =========================================================
-// SERVICES
-// =========================================================
 
-import AssignmentService, {
-    getAssignmentError,
-} from "../../../services/assignments/assignmentsApi";
+// ============================================================
+// DASHBOARD HOOK
+// ============================================================
 
-// =========================================================
-// COMPONENTS
-// =========================================================
+import useMentorDashboard
+    from "../../../hooks/assignments/mentor/useMentorDashboard";
 
-import MentorAssignmentCard
-    from "../../../components/assignments/mentor/assignments/MentorAssignmentCard";
+
+// ============================================================
+// DASHBOARD LAYOUT
+// ============================================================
+
+import MentorDashboardWorkspace
+    from "../../../components/assignments/mentor/dashboard/MentorDashboardWorkspace";
+
+import MentorDashboardHeader
+    from "../../../components/assignments/mentor/dashboard/MentorDashboardHeader";
 
 import {
-    MentorAssignmentsSkeleton,
-    MENTOR_ASSIGNMENTS_GRID_CLASS,
-} from "../../../components/assignments/mentor/assignments/MentorAssignmentCardSkeleton";
+    MENTOR_DASHBOARD_SECTION,
+} from "../../../components/assignments/mentor/dashboard/MentorDashboardTabs";
+
+
+// ============================================================
+// DASHBOARD OVERVIEW COMPONENTS
+// ============================================================
+
+import MentorDashboardStats
+    from "../../../components/assignments/mentor/dashboard/MentorDashboardStats";
+
+import MentorDashboardActivity
+    from "../../../components/assignments/mentor/dashboard/MentorDashboardActivity";
+
+import MentorDashboardReviewQueue
+    from "../../../components/assignments/mentor/dashboard/MentorDashboardReviewQueue";
+
+import MentorQuickActions
+    from "../../../components/assignments/mentor/dashboard/MentorQuickActions";
+
+
+// ============================================================
+// STUDENT PROGRESS COMPONENTS
+// ============================================================
+
+import MentorProgressFilters
+    from "../../../components/assignments/mentor/dashboard/MentorProgressFilters";
+
+import MentorProgressMatrix, {
+    getMatrixStudentId,
+} from "../../../components/assignments/mentor/dashboard/MentorProgressMatrix";
+
+import MentorStudentInspector
+    from "../../../components/assignments/mentor/dashboard/MentorStudentInspector";
+
+
+// ============================================================
+// LOADING COMPONENTS
+// ============================================================
+
+import MentorDashboardSkeleton
+    from "../../../components/assignments/mentor/dashboard/MentorDashboardSkeleton";
+
+
+// ============================================================
+// ASSIGNMENT MANAGEMENT
+// ============================================================
+
+import MentorAssignmentsCatalog
+    from "./MentorAssignmentsCatalog";
+
+
+// ============================================================
+// AUTHENTICATION AND PERMISSIONS
+// ============================================================
 
 import {
     getMentorUserId,
@@ -59,2649 +104,2108 @@ import {
     MentorAssignmentPageState,
 } from "./MentorAssignmentCreatePage";
 
-// =========================================================
-// FSOCIETY — MENTOR CONTROL CENTER
-// =========================================================
 
-const ASSIGNMENTS_ROUTE = "/assignments";
-const MENTOR_ASSIGNMENTS_ROUTE = "/assignments/mentor";
-const MENTOR_SUBMISSIONS_ROUTE = `${MENTOR_ASSIGNMENTS_ROUTE}/submissions`;
-const CREATE_ASSIGNMENT_ROUTE = `${MENTOR_ASSIGNMENTS_ROUTE}/create`;
+// ============================================================
+// FSOCIETY — MENTOR PROGRESS WORKSPACE
+// ============================================================
+//
+// Responsibilities:
+//
+// - Mentor authentication
+// - Account isolation
+// - Dashboard section navigation
+// - Assignment management
+// - Overview statistics
+// - Submission review queue
+// - Student progress matrix
+// - Student selection
+// - Conditional student inspector
+// - Assignment and student pagination
+// - Reference catalog management
+// - Independent loading states
+// - Independent error states
+// - Responsive workspace layout
+// - Dark / light mode
+//
+// Business operations remain inside existing
+// services, hooks and catalog components.
+//
+// ============================================================
 
-const PAGE_SIZE = 9;
-const SEARCH_DELAY = 350;
-const MENTOR_SCOPE = "mentor";
 
-// =========================================================
-// STATUS FILTERS
-// =========================================================
+// ============================================================
+// SECTION CONSTANTS
+// ============================================================
 
-const STATUS_FILTERS = Object.freeze([
-    {
-        value: "",
-        label: "Barchasi",
-        icon: LayoutGrid,
-    },
-    {
-        value: "draft",
-        label: "Qoralamalar",
-        icon: FilePenLine,
-    },
-    {
-        value: "published",
-        label: "Faol",
-        icon: Rocket,
-    },
-    {
-        value: "closed",
-        label: "Yopilgan",
-        icon: LockKeyhole,
-    },
-    {
-        value: "archived",
-        label: "Arxiv",
-        icon: Archive,
-    },
+const {
+    OVERVIEW,
+    ASSIGNMENTS,
+    STUDENTS,
+} = MENTOR_DASHBOARD_SECTION;
+
+
+const DEFAULT_SECTION = STUDENTS;
+
+
+const INTERNAL_SECTIONS = new Set([
+    OVERVIEW,
+    ASSIGNMENTS,
+    STUDENTS,
 ]);
 
-// =========================================================
-// LIFECYCLE ACTIONS
-// =========================================================
 
-const LIFECYCLE_ACTIONS = Object.freeze({
-    publish: {
-        requiredStatus: "draft",
-        resultingStatus: "published",
-        serviceMethod: "publishAssignment",
+// ============================================================
+// APPLICATION ROUTES
+// ============================================================
 
-        confirmTitle: "Topshiriqni e’lon qilish",
+const MENTOR_ROUTES = Object.freeze({
 
-        description:
-            "Topshiriq belgilangan auditoriyaga ochiladi. " +
-            "E’lon qilingan topshiriqni oddiy forma orqali " +
-            "tahrirlash mumkin bo‘lmaydi.",
+    DASHBOARD:
+        "/assignments/mentor",
 
-        successMessage:
-            "Topshiriq muvaffaqiyatli e’lon qilindi.",
+    CREATE_ASSIGNMENT:
+        "/assignments/mentor/create",
 
-        buttonLabel: "E’lon qilish",
-        icon: Rocket,
+    SUBMISSIONS:
+        "/assignments/mentor/submissions",
 
-        iconClass: `
-            bg-emerald-500/10
-            text-emerald-600 dark:text-emerald-400
-        `,
+    REVIEW_HISTORY:
+        "/assignments/mentor/submissions?queue=accepted",
 
-        accentClass: "bg-emerald-500",
+    DAILY_TASKS:
+        "/assignments/mentor/daily-tasks",
 
-        buttonClass: `
-            bg-emerald-600 text-white
-            hover:bg-emerald-700
-        `,
-    },
-
-    close: {
-        requiredStatus: "published",
-        resultingStatus: "closed",
-        serviceMethod: "closeAssignment",
-
-        confirmTitle: "Topshiriqni yopish",
-
-        description:
-            "Yangi yechimlar qabul qilinmaydi. " +
-            "Avval yuborilgan yechimlar mentor " +
-            "tekshiruvi uchun saqlanadi.",
-
-        successMessage:
-            "Topshiriq muvaffaqiyatli yopildi.",
-
-        buttonLabel: "Topshiriqni yopish",
-        icon: LockKeyhole,
-
-        iconClass: `
-            bg-amber-500/10
-            text-amber-600 dark:text-amber-400
-        `,
-
-        accentClass: "bg-amber-500",
-
-        buttonClass: `
-            bg-amber-600 text-white
-            hover:bg-amber-700
-        `,
-    },
-
-    archive: {
-        requiredStatus: "closed",
-        resultingStatus: "archived",
-        serviceMethod: "archiveAssignment",
-
-        confirmTitle: "Topshiriqni arxivlash",
-
-        description:
-            "Topshiriq arxiv holatiga o‘tkaziladi. " +
-            "Unga tegishli ma’lumotlar tarixda saqlanadi.",
-
-        successMessage:
-            "Topshiriq muvaffaqiyatli arxivlandi.",
-
-        buttonLabel: "Arxivlash",
-        icon: Archive,
-
-        iconClass: `
-            bg-violet-500/10
-            text-violet-600 dark:text-violet-400
-        `,
-
-        accentClass: "bg-violet-500",
-
-        buttonClass: `
-            bg-violet-600 text-white
-            hover:bg-violet-700
-        `,
-    },
+    CODE_LAB:
+        "/assignments",
 });
 
-// =========================================================
+
+// ============================================================
+// SHARED CONSTANTS
+// ============================================================
+
+const EMPTY_ARRAY = Object.freeze([]);
+
+
+// ============================================================
 // SHARED STYLES
-// =========================================================
+// ============================================================
 
-const PAGE_CLASS = `
-    relative z-10 mx-auto
-    w-full min-w-0 max-w-[1480px]
-    space-y-3
-    px-3 pb-8 pt-3
-    sm:px-4
-    lg:px-5
-    xl:space-y-4
+const ERROR_PANEL_CLASS = `
+    min-w-0
+
+    rounded-xl
+    border
+    border-red-500/20
+
+    bg-red-50/80
+
+    dark:border-red-500/20
+    dark:bg-red-500/[0.06]
 `;
 
-const PANEL_CLASS = `
-    w-full min-w-0
-    rounded-xl border shadow-sm
-    border-slate-200/90
-    bg-white/95
-    dark:border-white/[0.08]
-    dark:bg-[#141c28]/95
+
+const WARNING_PANEL_CLASS = `
+    min-w-0
+
+    rounded-xl
+    border
+    border-amber-500/20
+
+    bg-amber-50/80
+
+    dark:border-amber-500/20
+    dark:bg-amber-500/[0.06]
 `;
 
-const BUTTON_CLASS = `
-    inline-flex min-h-[40px] min-w-0
-    items-center justify-center gap-1.5
-    rounded-lg px-3 py-2
-    text-center text-xs font-semibold
+
+const RETRY_BUTTON_CLASS = `
+    inline-flex
+    shrink-0
+
+    items-center
+    justify-center
+    gap-1.5
+
+    rounded-lg
+    border
+
+    px-3
+    py-2
+
+    text-xs
+    font-semibold
+
     transition-colors
+
+    disabled:cursor-not-allowed
+    disabled:opacity-50
+
     focus-visible:outline-none
     focus-visible:ring-2
     focus-visible:ring-cyan-500
-    disabled:cursor-not-allowed
-    disabled:opacity-50
-    motion-reduce:transition-none
 `;
 
-const SECONDARY_BUTTON_CLASS = `
-    ${BUTTON_CLASS}
-    border border-slate-200
-    bg-slate-50 text-slate-700
-    hover:border-cyan-300
-    hover:text-cyan-700
-    dark:border-white/[0.08]
-    dark:bg-white/[0.035]
-    dark:text-slate-300
-    dark:hover:text-cyan-300
-`;
 
-const PRIMARY_BUTTON_CLASS = `
-    ${BUTTON_CLASS}
-    bg-cyan-600 text-white
-    hover:bg-cyan-700
-`;
-
-const REVIEW_BUTTON_CLASS = `
-    ${BUTTON_CLASS}
-    bg-violet-600 text-white
-    hover:bg-violet-700
-`;
-
-const MUTED_TEXT_CLASS = `
-    text-slate-500 dark:text-slate-400
-`;
-
-const TITLE_TEXT_CLASS = `
-    text-slate-900 dark:text-slate-100
-`;
-
-// =========================================================
+// ============================================================
 // GENERAL HELPERS
-// =========================================================
+// ============================================================
 
-const isRecord = (value) =>
+const isRecord = (value) => (
     value !== null &&
     typeof value === "object" &&
-    !Array.isArray(value);
+    !Array.isArray(value)
+);
 
-const getValidSlug = (value) => {
-    if (
-        typeof value !== "string" ||
-        value.length > 180 ||
-        !/^[a-zA-Z0-9_-]+$/.test(value)
-    ) {
-        return "";
-    }
 
-    return value;
-};
+// ============================================================
+// ERROR MESSAGE NORMALIZATION
+// ============================================================
 
-const getActionConfig = (action) =>
-    Object.prototype.hasOwnProperty.call(
-        LIFECYCLE_ACTIONS,
-        action
-    )
-        ? LIFECYCLE_ACTIONS[action]
-        : null;
-
-const getOwnerId = (assignment) => {
-    const owner =
-        assignment?.created_by ??
-        assignment?.created_by_id;
-
-    return getMentorUserId(
-        isRecord(owner)
-            ? owner
-            : { id: owner }
-    );
-};
-
-const getErrorText = (value) => {
-    if (typeof value === "string") {
-        return value;
-    }
-
-    if (Array.isArray(value)) {
-        return value
-            .map(getErrorText)
-            .filter(Boolean)
-            .join(" ");
-    }
-
-    if (isRecord(value)) {
-        return Object.values(value)
-            .map(getErrorText)
-            .filter(Boolean)
-            .join(" ");
-    }
-
-    return "";
-};
-
-// =========================================================
-// NORMALIZE CATALOG RESPONSE
-// =========================================================
-
-const normalizeCatalogResponse = (
-    response,
-    userId
+const getDashboardErrorMessage = (
+    error,
+    fallback
 ) => {
-    const payload = response?.data ?? response;
 
-    let results;
-    let count;
-    let next;
-    let previous;
-
-    if (Array.isArray(payload)) {
-        results = payload;
-        count = payload.length;
-        next = null;
-        previous = null;
-
-    } else if (
-        isRecord(payload) &&
-        Array.isArray(payload.results)
+    if (
+        typeof error === "string" &&
+        error.trim()
     ) {
-        results = payload.results;
-
-        count =
-            Number.isSafeInteger(payload.count) &&
-            payload.count >= 0
-                ? payload.count
-                : results.length;
-
-        next = payload.next ?? null;
-        previous = payload.previous ?? null;
-
-    } else {
-        throw new Error(
-            "Topshiriqlar ro‘yxati noto‘g‘ri formatda qaytdi."
-        );
+        return error.trim();
     }
 
-    const seenSlugs = new Set();
+    if (!isRecord(error)) {
+        return fallback;
+    }
 
-    results.forEach((assignment) => {
-        if (
-            !isRecord(assignment) ||
-            !getValidSlug(assignment.slug)
-        ) {
-            throw new Error(
-                "Server noto‘g‘ri topshiriq ma’lumotini qaytardi."
-            );
-        }
+    if (
+        typeof error.message === "string" &&
+        error.message.trim()
+    ) {
+        return error.message.trim();
+    }
 
-        const ownerId = getOwnerId(assignment);
+    if (
+        typeof error.detail === "string" &&
+        error.detail.trim()
+    ) {
+        return error.detail.trim();
+    }
 
-        // Some serializers may omit the owner.
-        // Server-side mentor scope remains mandatory.
+    if (
+        typeof error.data?.detail === "string" &&
+        error.data.detail.trim()
+    ) {
+        return error.data.detail.trim();
+    }
 
-        if (
-            ownerId &&
-            ownerId !== String(userId)
-        ) {
-            throw new Error(
-                "Mentor ro‘yxatida boshqa foydalanuvchining " +
-                "topshirig‘i aniqlandi."
-            );
-        }
-
-        if (seenSlugs.has(assignment.slug)) {
-            throw new Error(
-                "Server takroriy topshiriqlarni qaytardi."
-            );
-        }
-
-        seenSlugs.add(assignment.slug);
-    });
-
-    return {
-        assignments: results,
-        count,
-        hasNextPage: Boolean(next),
-        hasPreviousPage: Boolean(previous),
-    };
+    return fallback;
 };
 
-// =========================================================
-// NORMALIZE MUTATION RESPONSE
-// =========================================================
 
-const unwrapAssignment = (response) =>
-    response?.assignment ??
-    response?.data?.assignment ??
-    response?.data ??
-    response;
+// ============================================================
+// MENTOR DISPLAY NAME
+// ============================================================
 
-// =========================================================
-// NAVIGATION BUTTON
-// =========================================================
+const getMentorDisplayName = (user) => {
 
-const NavigationButton = memo(function NavigationButton({
-    to,
-    icon: Icon,
-    label,
-    disabled = false,
-    className = SECONDARY_BUTTON_CLASS,
-    showArrow = false,
-}) {
-    const content = (
-        <>
-            <Icon
-                size={16}
-                strokeWidth={1.8}
-                className="shrink-0"
-                aria-hidden="true"
-            />
+    if (!user) {
+        return "Mentor";
+    }
 
-            <span className="min-w-0 break-words">
-                {label}
-            </span>
+    const fullName = [
+        user.first_name,
+        user.last_name,
+    ]
+        .filter(
+            (value) =>
+                typeof value === "string" &&
+                value.trim()
+        )
+        .map(
+            (value) => value.trim()
+        )
+        .join(" ");
 
-            {showArrow && (
-                <ArrowUpRight
-                    size={13}
-                    className="shrink-0 opacity-70"
-                    aria-hidden="true"
-                />
-            )}
-        </>
-    );
 
-    if (disabled) {
-        return (
-            <span
-                aria-disabled="true"
-                className={`
-                    ${className}
-                    cursor-not-allowed opacity-50
-                `}
-            >
-                {content}
-            </span>
+    if (fullName) {
+        return fullName;
+    }
+
+
+    if (
+        typeof user.full_name === "string" &&
+        user.full_name.trim()
+    ) {
+        return user.full_name.trim();
+    }
+
+
+    if (
+        typeof user.username === "string" &&
+        user.username.trim()
+    ) {
+        return user.username.trim();
+    }
+
+    return "Mentor";
+};
+
+
+// ============================================================
+// SELECTED STUDENT ID NORMALIZATION
+// ============================================================
+
+const normalizeSelectedStudentId = (value) => {
+
+    if (
+        typeof value !== "string" &&
+        typeof value !== "number"
+    ) {
+        return null;
+    }
+
+    const normalized = String(value).trim();
+
+    if (!/^[1-9]\d*$/.test(normalized)) {
+        return null;
+    }
+
+    return normalized;
+};
+
+
+// ============================================================
+// FIND SELECTED STUDENT
+// ============================================================
+
+const findSelectedStudent = (
+    students,
+    selectedStudentId
+) => {
+
+    const normalizedId =
+        normalizeSelectedStudentId(
+            selectedStudentId
         );
+
+    if (
+        !normalizedId ||
+        !Array.isArray(students)
+    ) {
+        return null;
     }
 
     return (
-        <Link
-            to={to}
-            className={className}
-        >
-            {content}
-        </Link>
+        students.find(
+            (row) =>
+                normalizeSelectedStudentId(
+                    getMatrixStudentId(row)
+                ) === normalizedId
+        ) ??
+        null
     );
-});
+};
 
-// =========================================================
-// COMPACT MENTOR HEADER
-// =========================================================
 
-const MentorAssignmentsHeader = memo(
-    function MentorAssignmentsHeader({
-        disabled = false,
-    }) {
-        return (
-            <header
-                className="
-                    relative isolate min-w-0
-                    overflow-hidden rounded-xl border
-                    border-cyan-200/80
-                    bg-gradient-to-br
-                    from-cyan-50 via-white to-slate-50
-                    p-3.5 shadow-sm
-                    sm:p-4
-                    lg:p-5
-                    dark:border-cyan-400/15
-                    dark:from-[#102733]
-                    dark:via-[#141f2d]
-                    dark:to-[#101720]
-                "
-            >
-                {/* ACCENT */}
+// ============================================================
+// DASHBOARD ERROR NOTICE
+// ============================================================
 
-                <div
-                    aria-hidden="true"
-                    className="
-                        pointer-events-none absolute
-                        inset-x-0 top-0 h-[2px]
-                        bg-gradient-to-r
-                        from-cyan-500/80
-                        via-cyan-500/20
-                        to-transparent
-                    "
-                />
+const DashboardErrorNotice = memo(
+    function DashboardErrorNotice({
+        title = "Ma’lumotlarni yuklab bo‘lmadi",
 
-                {/* BACKGROUND DECORATION */}
-
-                <div
-                    aria-hidden="true"
-                    className="
-                        pointer-events-none absolute
-                        -right-16 -top-28 -z-10
-                        h-64 w-64 rounded-full
-                        bg-cyan-400/10 blur-3xl
-                        dark:bg-cyan-400/[0.06]
-                    "
-                />
-
-                <div
-                    className="
-                        flex min-w-0 flex-col gap-3
-                        lg:flex-row
-                        lg:items-center
-                        lg:justify-between
-                    "
-                >
-                    {/* TITLE */}
-
-                    <div className="flex min-w-0 flex-1 items-start gap-3">
-                        <div
-                            className="
-                                flex h-11 w-11 shrink-0
-                                items-center justify-center
-                                rounded-xl border
-                                border-cyan-200
-                                bg-cyan-100/70
-                                text-cyan-700
-                                sm:h-12 sm:w-12
-                                dark:border-cyan-400/15
-                                dark:bg-cyan-400/10
-                                dark:text-cyan-300
-                            "
-                        >
-                            <GraduationCap
-                                size={25}
-                                strokeWidth={1.7}
-                                aria-hidden="true"
-                            />
-                        </div>
-
-                        <div className="min-w-0 flex-1">
-                            <div
-                                className="
-                                    flex min-w-0 flex-wrap
-                                    items-center gap-x-2 gap-y-1
-                                "
-                            >
-                                <span
-                                    className="
-                                        font-mono text-[10px]
-                                        font-bold tracking-wider
-                                        text-cyan-700
-                                        dark:text-cyan-400
-                                    "
-                                >
-                                    FSOCIETY / MENTOR
-                                </span>
-
-                                <span
-                                    className="
-                                        inline-flex min-w-0
-                                        items-center gap-1
-                                        rounded-md border
-                                        border-emerald-200
-                                        bg-emerald-50
-                                        px-1.5 py-0.5
-                                        text-[9px] font-semibold
-                                        text-emerald-700
-                                        dark:border-emerald-400/15
-                                        dark:bg-emerald-400/10
-                                        dark:text-emerald-300
-                                    "
-                                >
-                                    <ShieldCheck
-                                        size={11}
-                                        className="shrink-0"
-                                        aria-hidden="true"
-                                    />
-
-                                    Mentor access
-                                </span>
-                            </div>
-
-                            <h1
-                                className="
-                                    mt-1 min-w-0 break-words
-                                    text-xl font-black
-                                    leading-tight tracking-tight
-                                    text-slate-900
-                                    dark:text-white
-                                    sm:text-2xl
-                                "
-                            >
-                                Mentor Control Center
-                            </h1>
-
-                            <p
-                                className="
-                                    mt-1 max-w-xl
-                                    break-words text-[11px]
-                                    leading-relaxed
-                                    text-slate-600
-                                    dark:text-slate-400
-                                    sm:text-xs
-                                "
-                            >
-                                Topshiriqlar yarating, o‘quvchilarga
-                                taqdim eting va barcha bosqichlarni
-                                boshqaring.
-                            </p>
-                        </div>
-                    </div>
-
-                    {/* HEADER ACTIONS */}
-
-                    <div
-                        className="
-                            grid min-w-0 grid-cols-1 gap-2
-                            sm:flex sm:flex-wrap
-                            lg:justify-end
-                        "
-                    >
-                        <NavigationButton
-                            to={ASSIGNMENTS_ROUTE}
-                            icon={ArrowLeft}
-                            label="Code Lab"
-                            disabled={disabled}
-                        />
-
-                        <NavigationButton
-                            to={`${MENTOR_ASSIGNMENTS_ROUTE}/daily-tasks`}
-                            icon={CalendarDays}
-                            label="Kunlik rejalar"
-                            disabled={disabled}
-                        />
-
-                        <NavigationButton
-                            to={CREATE_ASSIGNMENT_ROUTE}
-                            icon={Plus}
-                            label="Yangi topshiriq"
-                            disabled={disabled}
-                            className={PRIMARY_BUTTON_CLASS}
-                        />
-                    </div>
-                </div>
-            </header>
-        );
-    }
-);
-
-// =========================================================
-// MENTOR SUBMISSION CENTER
-// =========================================================
-
-const MentorSubmissionCenter = memo(
-    function MentorSubmissionCenter({
-        disabled = false,
-    }) {
-        return (
-            <section
-                aria-label="Yechimlar markazi"
-                className={`
-                    ${PANEL_CLASS}
-                    relative overflow-hidden
-                    p-3 sm:p-3.5
-                `}
-            >
-                <div
-                    aria-hidden="true"
-                    className="
-                        pointer-events-none absolute
-                        inset-y-0 left-0 w-[2px]
-                        bg-violet-500
-                    "
-                />
-
-                <div
-                    className="
-                        flex min-w-0 flex-col gap-3
-                        sm:flex-row sm:items-center
-                        sm:justify-between
-                    "
-                >
-                    <div className="flex min-w-0 flex-1 items-center gap-3">
-                        <div
-                            className="
-                                flex h-10 w-10 shrink-0
-                                items-center justify-center
-                                rounded-lg border
-                                border-violet-500/10
-                                bg-violet-500/10
-                                text-violet-600
-                                dark:text-violet-400
-                            "
-                        >
-                            <ClipboardList
-                                size={21}
-                                strokeWidth={1.8}
-                                aria-hidden="true"
-                            />
-                        </div>
-
-                        <div className="min-w-0 flex-1">
-                            <h2
-                                className={`
-                                    break-words text-sm
-                                    font-bold
-                                    ${TITLE_TEXT_CLASS}
-                                `}
-                            >
-                                Yechimlar markazi
-                            </h2>
-
-                            <p
-                                className={`
-                                    mt-0.5 break-words
-                                    text-[11px] leading-relaxed
-                                    ${MUTED_TEXT_CLASS}
-                                `}
-                            >
-                                O‘quvchilar yuborgan yechimlarni
-                                ko‘ring va tekshiring.
-                            </p>
-                        </div>
-                    </div>
-
-                    <NavigationButton
-                        to={MENTOR_SUBMISSIONS_ROUTE}
-                        icon={ClipboardList}
-                        label="Yechimlarni tekshirish"
-                        disabled={disabled}
-                        showArrow
-                        className={`
-                            ${REVIEW_BUTTON_CLASS}
-                            w-full sm:w-auto sm:shrink-0
-                        `}
-                    />
-                </div>
-            </section>
-        );
-    }
-);
-
-// =========================================================
-// STATUS FILTER BUTTON
-// =========================================================
-
-const StatusFilterButton = memo(
-    function StatusFilterButton({
-        filter,
-        active,
-        disabled,
-        onChange,
-    }) {
-        const Icon = filter.icon;
-
-        return (
-            <button
-                type="button"
-                aria-pressed={active}
-                disabled={disabled}
-                onClick={() => onChange(filter.value)}
-                className={`
-                    inline-flex min-h-[38px]
-                    shrink-0 items-center
-                    justify-center gap-1.5
-                    whitespace-nowrap rounded-lg border
-                    px-2.5 py-2
-                    text-[11px] font-semibold
-
-                    focus-visible:outline-none
-                    focus-visible:ring-2
-                    focus-visible:ring-cyan-500
-                    disabled:cursor-not-allowed
-                    disabled:opacity-50
-                    transition-colors
-                    motion-reduce:transition-none
-
-                    ${active
-                        ? `
-                            border-cyan-200
-                            bg-cyan-50
-                            text-cyan-700
-                            dark:border-cyan-400/20
-                            dark:bg-cyan-400/10
-                            dark:text-cyan-300
-                        `
-                        : `
-                            border-transparent
-                            text-slate-600
-                            hover:border-slate-200
-                            hover:bg-slate-50
-                            dark:text-slate-400
-                            dark:hover:border-white/[0.08]
-                            dark:hover:bg-white/[0.035]
-                            dark:hover:text-slate-200
-                        `}
-                `}
-            >
-                <Icon
-                    size={14}
-                    strokeWidth={1.8}
-                    className="shrink-0"
-                    aria-hidden="true"
-                />
-
-                {filter.label}
-            </button>
-        );
-    }
-);
-
-// =========================================================
-// COMPACT FILTER TOOLBAR
-// =========================================================
-
-const MentorAssignmentsToolbar = memo(
-    function MentorAssignmentsToolbar({
-        search,
-        status,
-        loading = false,
-        disabled = false,
-        onSearchChange,
-        onStatusChange,
-        onRefresh,
-        onReset,
-    }) {
-        const hasFilters =
-            Boolean(search) ||
-            Boolean(status);
-
-        return (
-            <section
-                aria-label="Topshiriqlarni qidirish va filtrlash"
-                className={`${PANEL_CLASS} p-2.5 sm:p-3`}
-            >
-                <div
-                    className="
-                        flex min-w-0 flex-col gap-2.5
-                        xl:flex-row xl:items-center
-                        xl:justify-between
-                    "
-                >
-                    {/* STATUS FILTERS */}
-
-                    <div
-                        className="
-                            min-w-0 max-w-full
-                            overflow-x-auto
-                            overscroll-x-contain
-                            pb-0.5 xl:pb-0
-                        "
-                    >
-                        <div
-                            role="group"
-                            aria-label="Topshiriq holati"
-                            className="
-                                flex w-max min-w-full
-                                items-center gap-1
-                            "
-                        >
-                            {STATUS_FILTERS.map((filter) => (
-                                <StatusFilterButton
-                                    key={filter.value}
-                                    filter={filter}
-                                    active={status === filter.value}
-                                    disabled={disabled}
-                                    onChange={onStatusChange}
-                                />
-                            ))}
-                        </div>
-                    </div>
-
-                    {/* SEARCH AND CONTROLS */}
-
-                    <div
-                        className="
-                            flex min-w-0 flex-1
-                            flex-col gap-2
-                            border-t border-slate-200/80
-                            pt-2.5
-                            dark:border-white/[0.07]
-                            sm:flex-row
-                            xl:border-t-0 xl:pt-0
-                        "
-                    >
-                        {/* SEARCH INPUT */}
-
-                        <div className="relative min-w-0 flex-1">
-                            <Search
-                                size={16}
-                                className="
-                                    pointer-events-none
-                                    absolute left-3 top-1/2
-                                    -translate-y-1/2
-                                    text-slate-400
-                                "
-                                aria-hidden="true"
-                            />
-
-                            <input
-                                type="search"
-                                aria-label="Topshiriqni qidirish"
-                                value={search}
-                                maxLength={120}
-                                disabled={disabled}
-                                onChange={(event) =>
-                                    onSearchChange(event.target.value)
-                                }
-                                placeholder="Topshiriq nomi bo‘yicha qidiring..."
-                                className="
-                                    block min-h-[40px]
-                                    w-full min-w-0
-                                    appearance-none rounded-lg
-                                    border border-slate-200
-                                    bg-slate-50/70
-                                    py-2 pl-9 pr-9
-                                    text-xs text-slate-800
-                                    outline-none
-                                    placeholder:text-slate-400
-                                    focus:border-cyan-400
-                                    focus:ring-2
-                                    focus:ring-cyan-500/10
-                                    disabled:cursor-not-allowed
-                                    disabled:opacity-60
-                                    dark:border-white/[0.09]
-                                    dark:bg-white/[0.035]
-                                    dark:text-slate-200
-                                    [&::-webkit-search-cancel-button]:hidden
-                                "
-                            />
-
-                            {Boolean(search) && (
-                                <button
-                                    type="button"
-                                    aria-label="Qidiruvni tozalash"
-                                    title="Qidiruvni tozalash"
-                                    disabled={disabled}
-                                    onClick={() => onSearchChange("")}
-                                    className="
-                                        absolute right-1 top-1/2
-                                        flex h-8 w-8
-                                        -translate-y-1/2
-                                        items-center justify-center
-                                        rounded-md text-slate-400
-                                        hover:bg-slate-100
-                                        hover:text-slate-700
-                                        dark:hover:bg-white/[0.06]
-                                        dark:hover:text-slate-100
-                                        focus-visible:outline-none
-                                        focus-visible:ring-2
-                                        focus-visible:ring-cyan-500
-                                        disabled:opacity-50
-                                    "
-                                >
-                                    <X size={15} aria-hidden="true" />
-                                </button>
-                            )}
-                        </div>
-
-                        {/* TOOLBAR ACTIONS */}
-
-                        <div
-                            className={`
-                                grid min-w-0 gap-2
-                                sm:flex sm:shrink-0
-                                ${hasFilters
-                                    ? "grid-cols-2"
-                                    : "grid-cols-1"}
-                            `}
-                        >
-                            <button
-                                type="button"
-                                disabled={disabled || loading}
-                                onClick={onRefresh}
-                                className={SECONDARY_BUTTON_CLASS}
-                            >
-                                <RefreshCw
-                                    size={15}
-                                    className={`
-                                        shrink-0
-                                        ${loading
-                                            ? "motion-safe:animate-spin"
-                                            : ""}
-                                    `}
-                                    aria-hidden="true"
-                                />
-
-                                Yangilash
-                            </button>
-
-                            {hasFilters && (
-                                <button
-                                    type="button"
-                                    disabled={disabled}
-                                    onClick={onReset}
-                                    className={SECONDARY_BUTTON_CLASS}
-                                >
-                                    <X
-                                        size={15}
-                                        className="shrink-0"
-                                        aria-hidden="true"
-                                    />
-
-                                    Tozalash
-                                </button>
-                            )}
-                        </div>
-                    </div>
-                </div>
-            </section>
-        );
-    }
-);
-
-// =========================================================
-// COMPACT EMPTY STATE
-// =========================================================
-
-const MentorAssignmentsEmpty = memo(
-    function MentorAssignmentsEmpty({
-        hasFilters = false,
-        onReset,
-    }) {
-        const Icon = hasFilters
-            ? Search
-            : ClipboardList;
-
-        return (
-            <section
-                className={`
-                    ${PANEL_CLASS}
-                    flex min-h-[220px] flex-col
-                    items-center justify-center
-                    px-4 py-6 text-center
-                `}
-            >
-                <div
-                    className="
-                        flex h-12 w-12 shrink-0
-                        items-center justify-center
-                        rounded-xl border
-                        border-cyan-500/10
-                        bg-cyan-500/10
-                        text-cyan-600
-                        dark:text-cyan-400
-                    "
-                >
-                    <Icon
-                        size={25}
-                        strokeWidth={1.7}
-                        aria-hidden="true"
-                    />
-                </div>
-
-                <h2
-                    className={`
-                        mt-3 break-words
-                        text-sm font-bold sm:text-base
-                        ${TITLE_TEXT_CLASS}
-                    `}
-                >
-                    {hasFilters
-                        ? "Topshiriq topilmadi"
-                        : "Hozircha topshiriqlar mavjud emas"}
-                </h2>
-
-                <p
-                    className={`
-                        mt-1.5 max-w-sm
-                        break-words text-xs
-                        leading-relaxed
-                        ${MUTED_TEXT_CLASS}
-                    `}
-                >
-                    {hasFilters
-                        ? "Qidiruv yoki status filtrini o‘zgartirib ko‘ring."
-                        : "Birinchi topshirig‘ingizni yarating va o‘quvchilaringizga taqdim eting."}
-                </p>
-
-                {hasFilters ? (
-                    <button
-                        type="button"
-                        onClick={onReset}
-                        className={`${SECONDARY_BUTTON_CLASS} mt-4`}
-                    >
-                        <RefreshCw
-                            size={15}
-                            aria-hidden="true"
-                        />
-
-                        Filtrlarni tozalash
-                    </button>
-                ) : (
-                    <Link
-                        to={CREATE_ASSIGNMENT_ROUTE}
-                        className={`${PRIMARY_BUTTON_CLASS} mt-4`}
-                    >
-                        <Plus
-                            size={17}
-                            aria-hidden="true"
-                        />
-
-                        Birinchi topshiriqni yaratish
-                    </Link>
-                )}
-            </section>
-        );
-    }
-);
-
-// =========================================================
-// COMPACT ERROR STATE
-// =========================================================
-
-const MentorAssignmentsError = memo(
-    function MentorAssignmentsError({
         error,
-        disabled = false,
+
+        fallback =
+            "Ma’lumotlarni yuklashda xatolik yuz berdi.",
+
+        loading = false,
+
         onRetry,
+
+        className = "",
     }) {
+
+        const message =
+            getDashboardErrorMessage(
+                error,
+                fallback
+            );
+
+        const canRetry =
+            typeof onRetry === "function";
+
+
         return (
-            <section
+            <div
                 role="alert"
                 className={`
-                    ${PANEL_CLASS}
-                    flex min-h-[200px] flex-col
-                    items-center justify-center
-                    px-4 py-6 text-center
+                    ${ERROR_PANEL_CLASS}
+
+                    flex
+                    flex-wrap
+                    items-center
+                    gap-3
+
+                    p-3
+                    sm:p-4
+
+                    ${className}
                 `}
             >
+
+                {/* ERROR ICON */}
+
                 <div
                     className="
-                        flex h-12 w-12
-                        items-center justify-center
-                        rounded-xl
-                        bg-rose-500/10
-                        text-rose-600
-                        dark:text-rose-400
+                        flex
+                        h-9
+                        w-9
+                        shrink-0
+                        items-center
+                        justify-center
+                        rounded-lg
+
+                        bg-red-500/10
+                        text-red-600
+
+                        dark:text-red-400
                     "
                 >
-                    <AlertCircle
-                        size={25}
-                        strokeWidth={1.7}
-                        aria-hidden="true"
-                    />
+
+                    <AlertCircle size={18} />
+
                 </div>
 
-                <h3
-                    className={`
-                        mt-3 text-sm font-bold
-                        ${TITLE_TEXT_CLASS}
-                    `}
-                >
-                    Topshiriqlarni yuklab bo‘lmadi
-                </h3>
 
-                <p
-                    className={`
-                        mt-1.5 max-w-md
-                        break-words [overflow-wrap:anywhere]
-                        text-xs leading-relaxed
-                        ${MUTED_TEXT_CLASS}
-                    `}
-                >
-                    {error ||
-                        "Ma’lumotlarni yuklashda xatolik yuz berdi."}
-                </p>
-
-                <button
-                    type="button"
-                    disabled={disabled}
-                    onClick={onRetry}
-                    className={`${SECONDARY_BUTTON_CLASS} mt-4`}
-                >
-                    <RefreshCw
-                        size={15}
-                        aria-hidden="true"
-                    />
-
-                    Qayta urinish
-                </button>
-            </section>
-        );
-    }
-);
-
-// =========================================================
-// REQUEST MESSAGE
-// =========================================================
-
-const RequestMessage = memo(function RequestMessage({
-    message,
-    type = "error",
-    onDismiss,
-}) {
-    if (!message) {
-        return null;
-    }
-
-    const success = type === "success";
-    const Icon = success ? CheckCircle2 : AlertCircle;
-
-    return (
-        <div
-            role={success ? "status" : "alert"}
-            className={`
-                flex min-w-0 items-start gap-2.5
-                rounded-xl border p-3
-                text-xs leading-relaxed
-
-                ${success
-                    ? `
-                        border-emerald-200
-                        bg-emerald-50
-                        text-emerald-700
-                        dark:border-emerald-400/15
-                        dark:bg-[#132820]
-                        dark:text-emerald-300
-                    `
-                    : `
-                        border-rose-200
-                        bg-rose-50
-                        text-rose-700
-                        dark:border-rose-400/15
-                        dark:bg-[#2a1c25]
-                        dark:text-rose-300
-                    `}
-            `}
-        >
-            <Icon
-                size={18}
-                className="mt-0.5 shrink-0"
-                aria-hidden="true"
-            />
-
-            <p
-                className="
-                    min-w-0 flex-1
-                    break-words [overflow-wrap:anywhere]
-                "
-            >
-                {message}
-            </p>
-
-            {typeof onDismiss === "function" && (
-                <button
-                    type="button"
-                    aria-label="Xabarni yopish"
-                    onClick={onDismiss}
-                    className="
-                        flex h-7 w-7 shrink-0
-                        items-center justify-center
-                        rounded-md
-                        hover:bg-black/5
-                        dark:hover:bg-white/[0.05]
-                        focus-visible:outline-none
-                        focus-visible:ring-2
-                        focus-visible:ring-cyan-500
-                    "
-                >
-                    <X size={15} aria-hidden="true" />
-                </button>
-            )}
-        </div>
-    );
-});
-
-// =========================================================
-// RESPONSIVE ACTION CONFIRMATION
-// =========================================================
-
-function MentorActionConfirmation({
-    confirmation,
-    pending = false,
-    onConfirm,
-    onCancel,
-}) {
-    const dialogRef = useRef(null);
-    const cancelButtonRef = useRef(null);
-
-    const config = getActionConfig(
-        confirmation?.action
-    );
-
-    const isOpen = Boolean(
-        confirmation && config
-    );
-
-    useEffect(() => {
-        const dialog = dialogRef.current;
-
-        if (!dialog || !isOpen) {
-            return undefined;
-        }
-
-        const previousFocus = document.activeElement;
-        const previousOverflow = document.body.style.overflow;
-
-        if (!dialog.open) {
-            dialog.showModal();
-        }
-
-        document.body.style.overflow = "hidden";
-
-        cancelButtonRef.current?.focus({
-            preventScroll: true,
-        });
-
-        return () => {
-            if (dialog.open) {
-                dialog.close();
-            }
-
-            document.body.style.overflow =
-                previousOverflow;
-
-            if (
-                previousFocus instanceof HTMLElement &&
-                previousFocus.isConnected
-            ) {
-                previousFocus.focus({
-                    preventScroll: true,
-                });
-            }
-        };
-    }, [isOpen]);
-
-    if (!isOpen) {
-        return null;
-    }
-
-    const Icon = config.icon;
-
-    const handleCancel = () => {
-        if (!pending) {
-            onCancel?.();
-        }
-    };
-
-    return (
-        <dialog
-            ref={dialogRef}
-            aria-labelledby="mentor-action-title"
-            aria-describedby="mentor-action-description"
-            aria-busy={pending}
-            onCancel={(event) => {
-                event.preventDefault();
-                handleCancel();
-            }}
-            className="
-                fixed inset-0 m-auto
-                w-[calc(100%_-_20px)]
-                min-w-0 max-w-[440px]
-                max-h-[calc(100vh_-_20px)]
-                supports-[height:100dvh]:max-h-[calc(100dvh_-_20px)]
-                overflow-hidden rounded-xl
-                border border-slate-200
-                bg-white p-0
-                text-slate-900 shadow-2xl
-                backdrop:bg-[#020617]/70
-                backdrop:backdrop-blur-sm
-                dark:border-white/10
-                dark:bg-[#141c28]
-                dark:text-slate-100
-                sm:rounded-2xl
-            "
-        >
-            <div
-                className="
-                    flex min-h-0 min-w-0 flex-col
-                    max-h-[calc(100vh_-_22px)]
-                    supports-[height:100dvh]:max-h-[calc(100dvh_-_22px)]
-                "
-            >
-                {/* STATUS ACCENT */}
+                {/* ERROR CONTENT */}
 
                 <div
-                    aria-hidden="true"
-                    className={`h-[3px] shrink-0 ${config.accentClass}`}
-                />
-
-                {/* MODAL HEADER */}
-
-                <header
                     className="
-                        flex min-w-0 shrink-0
-                        items-start gap-3
-                        border-b border-slate-200
-                        p-3.5 sm:p-4
-                        dark:border-white/[0.07]
+                        min-w-0
+                        flex-1
                     "
                 >
-                    <div
-                        className={`
-                            flex h-11 w-11 shrink-0
-                            items-center justify-center
-                            rounded-xl
-                            ${config.iconClass}
-                        `}
+
+                    <h3
+                        className="
+                            text-sm
+                            font-semibold
+
+                            text-red-800
+                            dark:text-red-300
+                        "
                     >
-                        <Icon
-                            size={23}
-                            strokeWidth={1.8}
-                            aria-hidden="true"
-                        />
-                    </div>
 
-                    <div className="min-w-0 flex-1">
-                        <p
-                            className="
-                                font-mono text-[9px]
-                                font-semibold tracking-wider
-                                text-slate-500
-                                dark:text-slate-400
-                            "
-                        >
-                            FSOCIETY / ASSIGNMENT ACTION
-                        </p>
+                        {title}
 
-                        <h2
-                            id="mentor-action-title"
-                            className="
-                                mt-1 break-words
-                                text-base font-bold
-                                leading-snug
-                            "
-                        >
-                            {config.confirmTitle}
-                        </h2>
-                    </div>
+                    </h3>
+
+                    <p
+                        className="
+                            mt-1
+                            break-words
+                            text-xs
+                            leading-relaxed
+
+                            text-red-700
+                            dark:text-red-400/80
+                        "
+                    >
+
+                        {message}
+
+                    </p>
+
+                </div>
+
+
+                {/* RETRY ACTION */}
+
+                {canRetry && (
 
                     <button
                         type="button"
-                        aria-label="Oynani yopish"
-                        title="Yopish"
-                        disabled={pending}
-                        onClick={handleCancel}
-                        className="
-                            flex h-9 w-9 shrink-0
-                            items-center justify-center
-                            rounded-lg text-slate-400
-                            hover:bg-slate-100
-                            dark:hover:bg-white/[0.05]
-                            disabled:cursor-not-allowed
-                            disabled:opacity-50
-                            focus-visible:outline-none
-                            focus-visible:ring-2
-                            focus-visible:ring-cyan-500
-                        "
+
+                        disabled={loading}
+
+                        onClick={onRetry}
+
+                        className={`
+                            ${RETRY_BUTTON_CLASS}
+
+                            border-red-500/20
+
+                            text-red-700
+                            hover:bg-red-500/10
+
+                            dark:text-red-300
+                        `}
                     >
-                        <X size={18} aria-hidden="true" />
+
+                        <RefreshCw
+                            size={14}
+                            className={
+                                loading
+                                    ? "motion-safe:animate-spin"
+                                    : ""
+                            }
+                        />
+
+                        Qayta urinish
+
                     </button>
-                </header>
 
-                {/* SCROLLABLE CONTENT */}
-
-                <div
-                    className="
-                        min-h-0 min-w-0 flex-1
-                        space-y-3 overflow-y-auto
-                        overscroll-contain
-                        p-3.5 sm:p-4
-                    "
-                >
-                    <div
-                        className="
-                            flex min-w-0 items-start gap-2.5
-                            rounded-lg border
-                            border-slate-200
-                            bg-slate-50 p-3
-                            dark:border-white/[0.07]
-                            dark:bg-[#0e1520]
-                        "
-                    >
-                        <ClipboardList
-                            size={17}
-                            className="
-                                mt-0.5 shrink-0
-                                text-cyan-600
-                                dark:text-cyan-400
-                            "
-                            aria-hidden="true"
-                        />
-
-                        <div className="min-w-0 flex-1">
-                            <p
-                                className="
-                                    text-[10px] font-medium
-                                    text-slate-500
-                                    dark:text-slate-400
-                                "
-                            >
-                                TOPSHIRIQ
-                            </p>
-
-                            <p
-                                className="
-                                    mt-1 break-words
-                                    [overflow-wrap:anywhere]
-                                    text-sm font-bold
-                                    text-slate-800
-                                    dark:text-slate-100
-                                "
-                            >
-                                {confirmation.assignment.title ||
-                                    confirmation.assignment.slug}
-                            </p>
-                        </div>
-                    </div>
-
-                    <div
-                        className="
-                            flex min-w-0 items-start gap-2
-                            rounded-lg border
-                            border-slate-200
-                            bg-slate-50/50 p-3
-                            dark:border-white/[0.06]
-                            dark:bg-white/[0.025]
-                        "
-                    >
-                        <AlertCircle
-                            size={16}
-                            className="
-                                mt-0.5 shrink-0
-                                text-slate-500
-                                dark:text-slate-400
-                            "
-                            aria-hidden="true"
-                        />
-
-                        <p
-                            id="mentor-action-description"
-                            className={`
-                                min-w-0 break-words
-                                text-xs leading-relaxed
-                                ${MUTED_TEXT_CLASS}
-                            `}
-                        >
-                            {config.description}
-                        </p>
-                    </div>
-
-                    {pending && (
-                        <div
-                            role="status"
-                            className="
-                                flex min-w-0 items-center gap-2
-                                rounded-lg bg-cyan-500/10
-                                p-2.5 text-[11px]
-                                text-cyan-700
-                                dark:text-cyan-400
-                            "
-                        >
-                            <Loader2
-                                size={16}
-                                className="
-                                    shrink-0
-                                    motion-safe:animate-spin
-                                "
-                                aria-hidden="true"
-                            />
-
-                            Server javobi kutilmoqda...
-                        </div>
-                    )}
-                </div>
-
-                {/* MODAL FOOTER */}
-
-                <footer
-                    className="
-                        shrink-0 border-t
-                        border-slate-200
-                        bg-slate-50 p-3
-                        dark:border-white/[0.07]
-                        dark:bg-[#101720]
-                        sm:p-4
-                    "
-                >
-                    <div
-                        className="
-                            grid min-w-0 grid-cols-1 gap-2
-                            min-[380px]:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]
-                        "
-                    >
-                        <button
-                            ref={cancelButtonRef}
-                            type="button"
-                            disabled={pending}
-                            onClick={handleCancel}
-                            className={SECONDARY_BUTTON_CLASS}
-                        >
-                            Bekor qilish
-                        </button>
-
-                        <button
-                            type="button"
-                            disabled={pending}
-                            onClick={onConfirm}
-                            className={`
-                                ${BUTTON_CLASS}
-                                ${config.buttonClass}
-                            `}
-                        >
-                            {pending ? (
-                                <Loader2
-                                    size={16}
-                                    className="
-                                        shrink-0
-                                        motion-safe:animate-spin
-                                    "
-                                    aria-hidden="true"
-                                />
-                            ) : (
-                                <Icon
-                                    size={16}
-                                    className="shrink-0"
-                                    aria-hidden="true"
-                                />
-                            )}
-
-                            <span className="min-w-0 break-words">
-                                {pending
-                                    ? "Bajarilmoqda..."
-                                    : config.buttonLabel}
-                            </span>
-                        </button>
-                    </div>
-                </footer>
-            </div>
-        </dialog>
-    );
-}
-
-// =========================================================
-// CATALOG SECTION HEADER
-// =========================================================
-
-const MentorCatalogHeader = memo(
-    function MentorCatalogHeader({
-        loaded,
-        loading,
-        count,
-        hasFilters,
-    }) {
-        return (
-            <div
-                className="
-                    flex min-w-0 flex-wrap
-                    items-center justify-between gap-2
-                    px-0.5
-                "
-            >
-                <div className="flex min-w-0 items-center gap-2">
-                    <div
-                        className="
-                            flex h-8 w-8 shrink-0
-                            items-center justify-center
-                            rounded-lg
-                            bg-cyan-500/10
-                            text-cyan-600
-                            dark:text-cyan-400
-                        "
-                    >
-                        <ClipboardList
-                            size={17}
-                            strokeWidth={1.8}
-                            aria-hidden="true"
-                        />
-                    </div>
-
-                    <div className="min-w-0">
-                        <h2
-                            className={`
-                                break-words text-sm
-                                font-bold sm:text-base
-                                ${TITLE_TEXT_CLASS}
-                            `}
-                        >
-                            Mening topshiriqlarim
-                        </h2>
-
-                        <p
-                            className={`
-                                mt-0.5 text-[10px]
-                                ${MUTED_TEXT_CLASS}
-                            `}
-                        >
-                            {hasFilters
-                                ? "Filtrlangan topshiriqlar"
-                                : "Topshiriqlar boshqaruvi"}
-                        </p>
-                    </div>
-                </div>
-
-                {loaded && (
-                    <span
-                        aria-live="polite"
-                        className="
-                            inline-flex shrink-0
-                            items-center gap-1.5
-                            rounded-lg border
-                            border-slate-200
-                            bg-white/90
-                            px-2.5 py-1.5
-                            text-[11px] font-semibold
-                            text-slate-600 tabular-nums
-                            dark:border-white/[0.08]
-                            dark:bg-[#141c28]/95
-                            dark:text-slate-300
-                        "
-                    >
-                        <LayoutGrid
-                            size={13}
-                            className="
-                                text-cyan-600
-                                dark:text-cyan-400
-                            "
-                            aria-hidden="true"
-                        />
-
-                        {count.toLocaleString("uz-UZ")} ta natija
-                    </span>
                 )}
 
-                {loading && (
-                    <span
-                        role="status"
-                        className="
-                            inline-flex items-center gap-1.5
-                            text-[11px] font-medium
-                            text-cyan-600 dark:text-cyan-400
-                        "
-                    >
-                        <Loader2
-                            size={13}
-                            className="motion-safe:animate-spin"
-                            aria-hidden="true"
-                        />
-
-                        Yuklanmoqda
-                    </span>
-                )}
             </div>
         );
     }
 );
 
-// =========================================================
-// RESPONSIVE PAGINATION
-// =========================================================
 
-const MentorAssignmentsPagination = memo(
-    function MentorAssignmentsPagination({
-        page,
-        count,
-        hasNextPage,
-        hasPreviousPage,
-        disabled = false,
-        onPageChange,
+// ============================================================
+// REFERENCE CATALOG ERROR
+// ============================================================
+//
+// Topic and language errors must not block the
+// entire dashboard or existing student results.
+//
+// ============================================================
+
+const DashboardReferenceError = memo(
+    function DashboardReferenceError({
+        topicsError,
+
+        languagesError,
+
+        loading = false,
+
+        onRetry,
     }) {
-        const totalPages = Math.max(
-            1,
-            Math.ceil(count / PAGE_SIZE)
-        );
 
         if (
-            page <= 1 &&
-            !hasNextPage &&
-            !hasPreviousPage
+            !topicsError &&
+            !languagesError
         ) {
             return null;
         }
 
-        const lastPage = Math.max(
-            page,
-            totalPages
-        );
+        const messages = [];
 
-        const firstItem = count > 0
-            ? (page - 1) * PAGE_SIZE + 1
-            : 0;
+        if (topicsError) {
 
-        const lastItem = Math.min(
-            page * PAGE_SIZE,
-            count
-        );
+            messages.push(
+                getDashboardErrorMessage(
+                    topicsError,
+                    "Mavzularni yuklab bo‘lmadi."
+                )
+            );
+        }
+
+        if (languagesError) {
+
+            messages.push(
+                getDashboardErrorMessage(
+                    languagesError,
+                    "Dasturlash tillarini yuklab bo‘lmadi."
+                )
+            );
+        }
+
 
         return (
-            <nav
-                aria-label="Topshiriqlar sahifalari"
+            <div
+                role="status"
+
                 className={`
-                    ${PANEL_CLASS}
-                    flex min-w-0 flex-col gap-2.5
-                    p-2.5 sm:flex-row
-                    sm:items-center
-                    sm:justify-between
-                    sm:p-3
+                    ${WARNING_PANEL_CLASS}
+
+                    flex
+                    flex-wrap
+                    items-center
+                    gap-3
+
+                    p-3
                 `}
             >
-                <div
-                    className={`
-                        min-w-0 text-center
-                        text-[11px] sm:text-left
-                        ${MUTED_TEXT_CLASS}
-                    `}
-                >
-                    <span
-                        className="
-                            font-semibold tabular-nums
-                            text-slate-800
-                            dark:text-slate-200
-                        "
-                    >
-                        {firstItem}–{lastItem}
-                    </span>
 
-                    {" / "}
+                <AlertTriangle
+                    size={18}
 
-                    {count.toLocaleString("uz-UZ")} ta topshiriq
-                </div>
+                    className="
+                        shrink-0
+                        text-amber-600
+                        dark:text-amber-400
+                    "
+                />
 
                 <div
                     className="
-                        grid min-w-0 items-center
-                        grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]
-                        gap-2 sm:flex
+                        min-w-0
+                        flex-1
                     "
                 >
-                    <button
-                        type="button"
-                        aria-label="Oldingi sahifa"
-                        disabled={
-                            disabled ||
-                            page <= 1 ||
-                            !hasPreviousPage
-                        }
-                        onClick={() => onPageChange(page - 1)}
-                        className={SECONDARY_BUTTON_CLASS}
-                    >
-                        <ChevronLeft
-                            size={16}
-                            className="shrink-0"
-                            aria-hidden="true"
-                        />
 
-                        Oldingi
-                    </button>
-
-                    <span
-                        aria-live="polite"
-                        aria-label={`${page}-sahifa, jami ${lastPage} sahifa`}
+                    <p
                         className="
-                            flex min-h-[40px]
-                            min-w-[64px]
-                            items-center justify-center
-                            rounded-lg border
-                            border-cyan-200/80
-                            bg-cyan-50
-                            px-2.5 py-2
-                            font-mono text-xs
-                            font-bold tabular-nums
-                            text-cyan-700
-                            dark:border-cyan-400/15
-                            dark:bg-cyan-400/10
-                            dark:text-cyan-400
+                            text-xs
+                            font-semibold
+
+                            text-amber-800
+                            dark:text-amber-300
                         "
                     >
-                        {page} / {lastPage}
-                    </span>
+
+                        Ayrim filtrlar mavjud emas
+
+                    </p>
+
+                    <p
+                        className="
+                            mt-1
+                            break-words
+                            text-[11px]
+
+                            text-amber-700
+                            dark:text-amber-400/80
+                        "
+                    >
+
+                        {messages.join(" ")}
+
+                    </p>
+
+                </div>
+
+                {typeof onRetry === "function" && (
 
                     <button
                         type="button"
-                        aria-label="Keyingi sahifa"
-                        disabled={
-                            disabled ||
-                            !hasNextPage
-                        }
-                        onClick={() => onPageChange(page + 1)}
-                        className={SECONDARY_BUTTON_CLASS}
-                    >
-                        Keyingi
 
-                        <ChevronRight
-                            size={16}
-                            className="shrink-0"
-                            aria-hidden="true"
+                        disabled={loading}
+
+                        onClick={onRetry}
+
+                        className={`
+                            ${RETRY_BUTTON_CLASS}
+
+                            border-amber-500/20
+
+                            text-amber-700
+                            hover:bg-amber-500/10
+
+                            dark:text-amber-300
+                        `}
+                    >
+
+                        <RefreshCw
+                            size={13}
+                            className={
+                                loading
+                                    ? "motion-safe:animate-spin"
+                                    : ""
+                            }
                         />
+
+                        Yangilash
+
                     </button>
-                </div>
-            </nav>
+
+                )}
+
+            </div>
         );
     }
 );
 
-// =========================================================
-// AUTHORIZED MENTOR PAGE CONTENT
-// =========================================================
 
-function MentorAssignmentsContent({
+// ============================================================
+// DASHBOARD OVERVIEW SECTION
+// ============================================================
+//
+// Overview contains:
+//
+// - Assignment statistics
+// - Student statistics
+// - Submission statistics
+// - Quick actions
+// - Activity chart
+// - Review queue
+//
+// ============================================================
+
+const DashboardOverviewSection = memo(
+    function DashboardOverviewSection({
+        dashboard,
+
+        disabled = false,
+
+        onCreateAssignment,
+
+        onOpenAssignments,
+
+        onOpenQueue,
+
+        onOpenHistory,
+    }) {
+
+        // ====================================================
+        // FIRST REQUEST LOADING
+        // ====================================================
+
+        if (
+            dashboard.overviewInitialLoading &&
+            !dashboard.overview
+        ) {
+
+            return (
+                <MentorDashboardSkeleton
+                    section="overview"
+
+                    includeHeader={false}
+
+                    includeTabs={false}
+
+                    includeSidebar={false}
+
+                    includeStats
+
+                    days={dashboard.days}
+                />
+            );
+        }
+
+
+        // ====================================================
+        // OVERVIEW ERROR WITHOUT EXISTING DATA
+        // ====================================================
+
+        if (
+            dashboard.overviewError &&
+            !dashboard.overview
+        ) {
+
+            return (
+                <div className="space-y-3">
+
+                    <DashboardErrorNotice
+                        title="Statistikalarni yuklab bo‘lmadi"
+
+                        error={dashboard.overviewError}
+
+                        loading={dashboard.overviewLoading}
+
+                        onRetry={dashboard.retryOverview}
+                    />
+
+                    <MentorQuickActions
+                        pendingCount={
+                            dashboard.pendingReviewCount
+                        }
+
+                        disabled={disabled}
+
+                        showTemplates={false}
+
+                        onCreateAssignment={
+                            onCreateAssignment
+                        }
+
+                        onOpenAssignments={
+                            onOpenAssignments
+                        }
+
+                        onOpenQueue={
+                            onOpenQueue
+                        }
+
+                        onOpenHistory={
+                            onOpenHistory
+                        }
+                    />
+
+                </div>
+            );
+        }
+
+
+        return (
+            <section
+                aria-label="Mentor umumiy statistikasi"
+
+                className="
+                    min-w-0
+                    space-y-3
+                "
+            >
+
+                {/* ========================================
+                    GENERAL STATISTICS
+                ======================================== */}
+
+                <MentorDashboardStats
+                    overview={dashboard.overview}
+
+                    mode="full"
+
+                    loading={
+                        dashboard.overviewInitialLoading
+                    }
+
+                    refreshing={
+                        dashboard.overviewRefreshing
+                    }
+
+                    error={
+                        dashboard.overviewError
+                    }
+
+                    onRetry={
+                        dashboard.retryOverview
+                    }
+                />
+
+
+                {/* ========================================
+                    QUICK ACTIONS
+                ======================================== */}
+
+                <MentorQuickActions
+                    pendingCount={
+                        dashboard.pendingReviewCount
+                    }
+
+                    disabled={disabled}
+
+                    showTemplates={false}
+
+                    onCreateAssignment={
+                        onCreateAssignment
+                    }
+
+                    onOpenAssignments={
+                        onOpenAssignments
+                    }
+
+                    onOpenQueue={
+                        onOpenQueue
+                    }
+
+                    onOpenHistory={
+                        onOpenHistory
+                    }
+                />
+
+
+                {/* ========================================
+                    ACTIVITY AND REVIEW QUEUE
+                ======================================== */}
+
+                <div
+                    className="
+                        grid
+                        min-w-0
+
+                        grid-cols-1
+                        gap-3
+
+                        xl:grid-cols-2
+                    "
+                >
+
+                    <div className="min-w-0">
+
+                        <MentorDashboardActivity
+                            activity={
+                                dashboard.activity
+                            }
+
+                            days={
+                                dashboard.days
+                            }
+
+                            loading={
+                                dashboard.overviewInitialLoading
+                            }
+
+                            refreshing={
+                                dashboard.overviewRefreshing
+                            }
+
+                            error={
+                                dashboard.overviewError
+                            }
+
+                            disabled={disabled}
+
+                            onDaysChange={
+                                dashboard.setActivityDays
+                            }
+
+                            onRetry={
+                                dashboard.retryOverview
+                            }
+                        />
+
+                    </div>
+
+
+                    <div className="min-w-0">
+
+                        <MentorDashboardReviewQueue
+                            reviewQueue={
+                                dashboard.reviewQueue
+                            }
+
+                            pendingCount={
+                                dashboard.pendingReviewCount
+                            }
+
+                            loading={
+                                dashboard.overviewInitialLoading
+                            }
+
+                            refreshing={
+                                dashboard.overviewRefreshing
+                            }
+
+                            error={
+                                dashboard.overviewError
+                            }
+
+                            disabled={disabled}
+
+                            onRetry={
+                                dashboard.retryOverview
+                            }
+
+                            onOpenQueue={
+                                onOpenQueue
+                            }
+                        />
+
+                    </div>
+
+                </div>
+
+            </section>
+        );
+    }
+);
+
+
+// ============================================================
+// STUDENT PROGRESS SECTION
+// ============================================================
+//
+// Responsibilities:
+//
+// - Compact statistics
+// - Assignment and student filters
+// - Progress matrix
+// - Student selection
+// - Independent pagination
+//
+// The inspector is rendered by MentorDashboardWorkspace.
+//
+// It is not rendered inside this section.
+//
+// ============================================================
+
+const DashboardStudentsSection = memo(
+    function DashboardStudentsSection({
+        dashboard,
+
+        selectedStudentId = null,
+
+        disabled = false,
+
+        onSelectStudent,
+
+        onFiltersChange,
+
+        onResetFilters,
+
+        onAssignmentPageChange,
+
+        onStudentPageChange,
+    }) {
+
+        return (
+            <section
+                aria-label="O‘quvchilar progressi"
+
+                className="
+                    min-w-0
+                    space-y-3
+                "
+            >
+
+                {/* ========================================
+                    COMPACT STATISTICS
+                ======================================== */}
+
+                <MentorDashboardStats
+                    overview={dashboard.overview}
+
+                    mode="compact"
+
+                    loading={
+                        dashboard.overviewInitialLoading
+                    }
+
+                    refreshing={
+                        dashboard.overviewRefreshing
+                    }
+
+                    error={
+                        dashboard.overviewError
+                    }
+
+                    onRetry={
+                        dashboard.retryOverview
+                    }
+                />
+
+
+                {/* ========================================
+                    REFERENCE CATALOG ERROR
+                ======================================== */}
+
+                <DashboardReferenceError
+                    topicsError={
+                        dashboard.topicsError
+                    }
+
+                    languagesError={
+                        dashboard.languagesError
+                    }
+
+                    loading={
+                        dashboard.catalogsLoading ||
+                        dashboard.topicsLoading ||
+                        dashboard.languagesLoading
+                    }
+
+                    onRetry={
+                        dashboard.retryReferenceData
+                    }
+                />
+
+
+                {/* ========================================
+                    COMPACT FILTER TOOLBAR
+                ======================================== */}
+
+                <MentorProgressFilters
+                    params={
+                        dashboard.matrixParams
+                    }
+
+                    topics={
+                        dashboard.topics
+                    }
+
+                    languages={
+                        dashboard.languages
+                    }
+
+                    topicsLoading={
+                        dashboard.topicsLoading
+                    }
+
+                    languagesLoading={
+                        dashboard.languagesLoading
+                    }
+
+                    loading={
+                        dashboard.matrixLoading
+                    }
+
+                    disabled={disabled}
+
+                    onChange={
+                        onFiltersChange
+                    }
+                />
+
+
+                {/* ========================================
+                    STUDENT PROGRESS MATRIX
+                ======================================== */}
+
+                <MentorProgressMatrix
+                    matrix={
+                        dashboard.matrix
+                    }
+
+                    loading={
+                        dashboard.matrixInitialLoading
+                    }
+
+                    refreshing={
+                        dashboard.matrixRefreshing
+                    }
+
+                    error={
+                        dashboard.matrixError
+                    }
+
+                    selectedStudentId={
+                        selectedStudentId
+                    }
+
+                    disabled={disabled}
+
+                    onSelectStudent={
+                        onSelectStudent
+                    }
+
+                    onRetry={
+                        dashboard.retryMatrix
+                    }
+
+                    onResetFilters={
+                        onResetFilters
+                    }
+
+                    onAssignmentPageChange={
+                        onAssignmentPageChange
+                    }
+
+                    onStudentPageChange={
+                        onStudentPageChange
+                    }
+                />
+
+            </section>
+        );
+    }
+);
+
+
+// ============================================================
+// AUTHORIZED DASHBOARD CONTENT
+// ============================================================
+//
+// This component only mounts after authentication
+// and mentor permission checks.
+//
+// Its key includes the authenticated user ID.
+//
+// Account changes unmount all previous local state.
+//
+// ============================================================
+
+function MentorDashboardContent({
+    user,
+
     userId,
 }) {
-    // =====================================================
-    // SEARCH AND QUERY STATE
-    // =====================================================
 
-    const [searchInput, setSearchInput] = useState("");
+    const navigate = useNavigate();
 
-    const [query, setQuery] = useState({
-        search: "",
-        status: "",
-        page: 1,
+
+    // ========================================================
+    // ACTIVE SECTION
+    // ========================================================
+
+    const [
+        activeSection,
+        setActiveSection,
+    ] = useState(DEFAULT_SECTION);
+
+
+    // ========================================================
+    // SELECTED STUDENT
+    // ========================================================
+
+    const [
+        selectedStudentId,
+        setSelectedStudentId,
+    ] = useState(null);
+
+
+    // ========================================================
+    // ASSIGNMENT CATALOG MOUNT STATE
+    // ========================================================
+    //
+    // The catalog remains mounted after its first visit.
+    //
+    // This preserves:
+    //
+    // - Assignment search
+    // - Active filters
+    // - Pagination
+    // - Existing catalog state
+    //
+    // ========================================================
+
+    const [
+        catalogVisited,
+        setCatalogVisited,
+    ] = useState(
+        DEFAULT_SECTION === ASSIGNMENTS
+    );
+
+
+    // ========================================================
+    // ASSIGNMENT CATALOG ACTION STATE
+    // ========================================================
+    //
+    // Prevent navigation while a lifecycle operation
+    // or confirmation is active.
+    //
+    // ========================================================
+
+    const [
+        catalogBusy,
+        setCatalogBusy,
+    ] = useState(false);
+
+
+    // ========================================================
+    // ASSIGNMENT CATALOG REFRESH VERSION
+    // ========================================================
+
+    const [
+        catalogRefreshVersion,
+        setCatalogRefreshVersion,
+    ] = useState(0);
+
+
+    // ========================================================
+    // SECTION FLAGS
+    // ========================================================
+
+    const isOverview =
+        activeSection === OVERVIEW;
+
+    const isAssignments =
+        activeSection === ASSIGNMENTS;
+
+    const isStudents =
+        activeSection === STUDENTS;
+
+
+    // ========================================================
+    // DASHBOARD DATA CONTROLLER
+    // ========================================================
+
+    const dashboard = useMentorDashboard({
+
+        userId,
+
+        enabled: true,
+
+        matrixEnabled: isStudents,
     });
 
-    const [refreshVersion, setRefreshVersion] =
-        useState(0);
-
-    // =====================================================
-    // SERVER STATE
-    // =====================================================
-
-    const [result, setResult] = useState({
-        requestKey: null,
-        status: "idle",
-        assignments: [],
-        count: 0,
-        hasNextPage: false,
-        hasPreviousPage: false,
-        error: null,
-    });
-
-    // =====================================================
-    // MUTATION STATE
-    // =====================================================
-
-    const [confirmation, setConfirmation] =
-        useState(null);
-
-    const [pendingAction, setPendingAction] =
-        useState(null);
-
-    const [successMessage, setSuccessMessage] =
-        useState("");
-
-    const [actionError, setActionError] =
-        useState("");
-
-    // =====================================================
-    // REFERENCES
-    // =====================================================
-
-    const mountedRef = useRef(false);
-    const mutationLockRef = useRef(false);
-    const mutationControllerRef = useRef(null);
-
-    // =====================================================
-    // COMPONENT LIFECYCLE
-    // =====================================================
-
-    useEffect(() => {
-        mountedRef.current = true;
-
-        return () => {
-            mountedRef.current = false;
-            mutationControllerRef.current?.abort();
-        };
-    }, []);
-
-    // =====================================================
-    // DEBOUNCED SERVER-SIDE SEARCH
-    // =====================================================
-
-    const normalizedSearch = searchInput.trim();
-
-    const isSearchPending =
-        normalizedSearch !== query.search;
-
-    useEffect(() => {
-        if (normalizedSearch === query.search) {
-            return undefined;
-        }
-
-        const timer = setTimeout(() => {
-            setQuery((previous) => ({
-                ...previous,
-                search: normalizedSearch,
-                page: 1,
-            }));
-        }, SEARCH_DELAY);
-
-        return () => {
-            clearTimeout(timer);
-        };
-    }, [
-        normalizedSearch,
-        query.search,
-    ]);
-
-    // =====================================================
-    // REQUEST IDENTITY
-    // =====================================================
-
-    const requestKey = JSON.stringify([
-        userId,
-        query.search,
-        query.status,
-        query.page,
-        refreshVersion,
-    ]);
-
-    const isCurrentResult =
-        result.requestKey === requestKey;
-
-    const isLoading =
-        isSearchPending ||
-        !isCurrentResult ||
-        result.status === "idle" ||
-        result.status === "loading";
-
-    const isLoaded =
-        !isLoading &&
-        result.status === "succeeded";
-
-    const hasError =
-        !isLoading &&
-        result.status === "failed";
-
-    const isMutating =
-        Boolean(pendingAction);
-
-    const hasFilters =
-        Boolean(query.search) ||
-        Boolean(query.status);
-
-    const interactionDisabled =
-        isMutating ||
-        Boolean(confirmation);
-
-    // =====================================================
-    // FETCH OWNED ASSIGNMENTS
-    // =====================================================
-
-    useEffect(() => {
-        let active = true;
-
-        const controller = new AbortController();
-
-        setResult({
-            requestKey,
-            status: "loading",
-            assignments: [],
-            count: 0,
-            hasNextPage: false,
-            hasPreviousPage: false,
-            error: null,
-        });
-
-        const loadAssignments = async () => {
-            try {
-                const params = {
-                    scope: MENTOR_SCOPE,
-                    page: query.page,
-                    page_size: PAGE_SIZE,
-                };
-
-                if (query.search) {
-                    params.search = query.search;
-                }
-
-                if (query.status) {
-                    params.status = query.status;
-                }
-
-                const response =
-                    await AssignmentService.getAssignments(
-                        params,
-                        {
-                            signal: controller.signal,
-                        }
-                    );
-
-                if (
-                    !active ||
-                    controller.signal.aborted
-                ) {
-                    return;
-                }
-
-                const normalized =
-                    normalizeCatalogResponse(
-                        response,
-                        userId
-                    );
-
-                // Return to a valid page if it becomes empty.
-
-                if (
-                    query.page > 1 &&
-                    normalized.assignments.length === 0
-                ) {
-                    setQuery((previous) => ({
-                        ...previous,
-                        page: Math.max(
-                            1,
-                            previous.page - 1
-                        ),
-                    }));
-
-                    return;
-                }
-
-                setResult({
-                    requestKey,
-                    status: "succeeded",
-                    ...normalized,
-                    error: null,
-                });
-
-            } catch (error) {
-                if (
-                    !active ||
-                    controller.signal.aborted
-                ) {
-                    return;
-                }
-
-                const normalized =
-                    getAssignmentError(error);
-
-                if (normalized.isAborted) {
-                    return;
-                }
-
-                const message =
-                    error?.response
-                        ? normalized.message
-                        : error?.isAxiosError
-                            ? normalized.message
-                            : error?.message ||
-                                normalized.message;
-
-                setResult({
-                    requestKey,
-                    status: "failed",
-                    assignments: [],
-                    count: 0,
-                    hasNextPage: false,
-                    hasPreviousPage: false,
-                    error: message,
-                });
-            }
-        };
-
-        void loadAssignments();
-
-        return () => {
-            active = false;
-            controller.abort();
-        };
-    }, [
-        requestKey,
-        query.search,
-        query.status,
-        query.page,
-        userId,
-    ]);
-
-    // =====================================================
-    // FILTER HANDLERS
-    // =====================================================
-
-    const handleSearchChange = (value) => {
-        if (mutationLockRef.current) {
-            return;
-        }
-
-        setSearchInput(value);
-    };
-
-    const handleStatusChange = (status) => {
-        if (mutationLockRef.current) {
-            return;
-        }
-
-        const isValid = STATUS_FILTERS.some(
-            (filter) => filter.value === status
-        );
-
-        if (!isValid) {
-            return;
-        }
-
-        setQuery((previous) => ({
-            ...previous,
-            status,
-            page: 1,
-        }));
-    };
-
-    const handleResetFilters = () => {
-        if (mutationLockRef.current) {
-            return;
-        }
-
-        setSearchInput("");
-
-        setQuery({
-            search: "",
-            status: "",
-            page: 1,
-        });
-    };
-
-    const handleRefresh = () => {
-        if (mutationLockRef.current) {
-            return;
-        }
-
-        setRefreshVersion(
-            (previous) => previous + 1
-        );
-    };
-
-    // =====================================================
-    // PAGINATION HANDLER
-    // =====================================================
-
-    const handlePageChange = (page) => {
-        if (
-            !isLoaded ||
-            mutationLockRef.current ||
-            !Number.isSafeInteger(page) ||
-            page < 1 ||
-            page === query.page
-        ) {
-            return;
-        }
-
-        if (
-            page > query.page &&
-            !result.hasNextPage
-        ) {
-            return;
-        }
-
-        if (
-            page < query.page &&
-            !result.hasPreviousPage
-        ) {
-            return;
-        }
-
-        setQuery((previous) => ({
-            ...previous,
-            page,
-        }));
-    };
-
-    // =====================================================
-    // OPEN ACTION CONFIRMATION
-    // =====================================================
-
-    const handleRequestAction = (
-        assignment,
-        action
-    ) => {
-        if (
-            mutationLockRef.current ||
-            Boolean(confirmation) ||
-            !isLoaded
-        ) {
-            return;
-        }
-
-        const config = getActionConfig(action);
-        const slug = getValidSlug(assignment?.slug);
-
-        if (
-            !config ||
-            !slug ||
-            assignment.status !== config.requiredStatus
-        ) {
-            return;
-        }
-
-        // Verify that the assignment belongs to the
-        // currently loaded mentor catalog.
-
-        const currentAssignment =
-            result.assignments.find(
-                (item) => item.slug === slug
-            );
-
-        if (
-            !currentAssignment ||
-            currentAssignment.status !== config.requiredStatus
-        ) {
-            return;
-        }
-
-        setActionError("");
-        setSuccessMessage("");
-
-        setConfirmation({
-            assignment: currentAssignment,
-            action,
-        });
-    };
-
-    // =====================================================
-    // CANCEL ACTION CONFIRMATION
-    // =====================================================
-
-    const handleCancelConfirmation = () => {
-        if (mutationLockRef.current) {
-            return;
-        }
-
-        setConfirmation(null);
-    };
-
-    // =====================================================
-    // EXECUTE ASSIGNMENT LIFECYCLE ACTION
-    // =====================================================
-
-    const handleConfirmAction = async () => {
-        if (
-            !confirmation ||
-            mutationLockRef.current ||
-            !isLoaded
-        ) {
-            return;
-        }
-
-        const {
-            assignment,
-            action,
-        } = confirmation;
-
-        const config = getActionConfig(action);
-
-        const slug = getValidSlug(
-            assignment.slug
-        );
-
-        const currentAssignment =
-            result.assignments.find(
-                (item) => item.slug === slug
-            );
-
-        if (
-            !config ||
-            !slug ||
-            !currentAssignment ||
-            currentAssignment.status !== config.requiredStatus
-        ) {
-            setConfirmation(null);
-
-            setActionError(
-                "Topshiriq holati o‘zgargan. Ro‘yxatni yangilang."
-            );
-
-            return;
-        }
-
-        const method =
-            AssignmentService[config.serviceMethod];
-
-        if (typeof method !== "function") {
-            setConfirmation(null);
-
-            setActionError(
-                "Ushbu API amali mavjud emas."
-            );
-
-            return;
-        }
-
-        // Synchronous mutation lock prevents duplicate actions.
-
-        mutationLockRef.current = true;
-
-        setPendingAction({
-            slug,
-            action,
-        });
-
-        setSuccessMessage("");
-        setActionError("");
-
-        const controller = new AbortController();
-
-        mutationControllerRef.current =
-            controller;
-
-        try {
-            const response = await method.call(
-                AssignmentService,
-                slug,
-                {
-                    signal: controller.signal,
-                }
-            );
+
+    // ========================================================
+    // MENTOR DISPLAY NAME
+    // ========================================================
+
+    const mentorName = useMemo(
+
+        () => getMentorDisplayName(user),
+
+        [user]
+    );
+
+
+    // ========================================================
+    // MATRIX STUDENTS
+    // ========================================================
+
+    const matrixStudents =
+        Array.isArray(dashboard.matrixStudents)
+
+            ? dashboard.matrixStudents
+
+            : Array.isArray(dashboard.matrix?.students)
+
+                ? dashboard.matrix.students
+
+                : EMPTY_ARRAY;
+
+
+    // ========================================================
+    // MATRIX ASSIGNMENTS
+    // ========================================================
+
+    const matrixAssignments =
+        Array.isArray(dashboard.matrixAssignments)
+
+            ? dashboard.matrixAssignments
+
+            : Array.isArray(dashboard.matrix?.assignments)
+
+                ? dashboard.matrix.assignments
+
+                : EMPTY_ARRAY;
+
+
+    // ========================================================
+    // SELECTED STUDENT ROW
+    // ========================================================
+    //
+    // Store only the selected ID.
+    //
+    // Derive the student's latest information from
+    // the current matrix response.
+    //
+    // Never keep an outdated student object in state.
+    //
+    // ========================================================
+
+    const selectedStudentRow = useMemo(
+
+        () => {
 
             if (
-                !mountedRef.current ||
-                controller.signal.aborted
+                !isStudents ||
+                !selectedStudentId
+            ) {
+                return null;
+            }
+
+            return findSelectedStudent(
+                matrixStudents,
+                selectedStudentId
+            );
+        },
+
+        [
+            isStudents,
+            matrixStudents,
+            selectedStudentId,
+        ]
+    );
+
+
+    // ========================================================
+    // CLEAR INVALID STUDENT SELECTION
+    // ========================================================
+    //
+    // Keep the selection during a request.
+    //
+    // Clear it only after a successful matrix response
+    // no longer contains the selected student.
+    //
+    // ========================================================
+
+    useEffect(() => {
+
+        if (!selectedStudentId) {
+            return;
+        }
+
+        if (!isStudents) {
+
+            setSelectedStudentId(null);
+
+            return;
+        }
+
+        if (
+            dashboard.matrixLoading ||
+            dashboard.matrixRefreshing ||
+            dashboard.matrixError ||
+            !dashboard.matrix
+        ) {
+            return;
+        }
+
+        if (!selectedStudentRow) {
+
+            setSelectedStudentId(null);
+        }
+
+    }, [
+        isStudents,
+        selectedStudentId,
+        selectedStudentRow,
+        dashboard.matrix,
+        dashboard.matrixLoading,
+        dashboard.matrixRefreshing,
+        dashboard.matrixError,
+    ]);
+
+
+    // ========================================================
+    // CLOSE STUDENT INSPECTOR
+    // ========================================================
+
+    const handleCloseStudent = useCallback(
+
+        () => {
+
+            setSelectedStudentId(null);
+        },
+
+        []
+    );
+
+
+    // ========================================================
+    // SELECT STUDENT
+    // ========================================================
+    //
+    // Selecting the same student again closes the panel.
+    //
+    // Selecting another student updates the inspector
+    // without creating another request.
+    //
+    // ========================================================
+
+    const handleSelectStudent = useCallback(
+
+        (studentId) => {
+
+            if (
+                !isStudents ||
+                catalogBusy
             ) {
                 return;
             }
 
-            const updatedAssignment =
-                unwrapAssignment(response);
-
-            // Success must be confirmed by the API.
-
-            if (
-                updatedAssignment?.slug !== slug ||
-                updatedAssignment?.status !== config.resultingStatus
-            ) {
-                setActionError(
-                    "Amal natijasi aniq tasdiqlanmadi. " +
-                    "Serverdagi joriy holat qayta yuklanadi."
+            const nextStudentId =
+                normalizeSelectedStudentId(
+                    studentId
                 );
-            } else {
-                setSuccessMessage(
-                    config.successMessage
-                );
+
+            if (!nextStudentId) {
+                return;
             }
 
-        } catch (error) {
+            const studentExists =
+                findSelectedStudent(
+                    matrixStudents,
+                    nextStudentId
+                );
+
+            if (!studentExists) {
+                return;
+            }
+
+            setSelectedStudentId(
+                (previousStudentId) => (
+
+                    previousStudentId === nextStudentId
+
+                        ? null
+
+                        : nextStudentId
+                )
+            );
+        },
+
+        [
+            isStudents,
+            catalogBusy,
+            matrixStudents,
+        ]
+    );
+
+
+    // ========================================================
+    // CHANGE DASHBOARD SECTION
+    // ========================================================
+
+    const handleSectionChange = useCallback(
+
+        (nextSection) => {
+
+            if (catalogBusy) {
+                return;
+            }
+
             if (
-                !mountedRef.current ||
-                controller.signal.aborted
+                !INTERNAL_SECTIONS.has(
+                    nextSection
+                )
             ) {
                 return;
             }
 
-            const normalized =
-                getAssignmentError(error);
+            if (
+                nextSection === activeSection
+            ) {
+                return;
+            }
 
-            const details = getErrorText(
-                normalized.details
-            );
+
+            // Close student inspector when leaving
+            // the students section.
 
             if (
-                normalized.isNetworkError ||
-                normalized.status === null ||
-                normalized.status >= 500
+                nextSection !== STUDENTS
             ) {
-                setActionError(
-                    "So‘rov natijasi noma’lum. " +
-                    "Amalni takrorlashdan oldin " +
-                    "topshiriqning serverdagi holati tekshiriladi."
-                );
-            } else {
-                setActionError(
-                    details ||
-                    normalized.message ||
-                    "Amalni bajarishda xatolik yuz berdi."
-                );
+
+                setSelectedStudentId(null);
             }
 
-        } finally {
-            mutationLockRef.current = false;
-            mutationControllerRef.current = null;
 
-            if (mountedRef.current) {
-                // Reload canonical server state after
-                // both success and failure.
-                //
-                // Never perform optimistic lifecycle updates.
+            // Mount assignment catalog on first visit.
+            //
+            // Refresh existing catalog after returning.
 
-                setResult((previous) => ({
-                    ...previous,
-                    requestKey: null,
-                    status: "loading",
-                }));
+            if (
+                nextSection === ASSIGNMENTS
+            ) {
 
-                setQuery((previous) => ({
-                    ...previous,
-                    page: 1,
-                }));
+                if (!catalogVisited) {
 
-                setRefreshVersion(
-                    (previous) => previous + 1
-                );
+                    setCatalogVisited(true);
 
-                setPendingAction(null);
-                setConfirmation(null);
+                } else {
+
+                    setCatalogRefreshVersion(
+                        (version) => version + 1
+                    );
+                }
             }
-        }
-    };
 
-    // =====================================================
-    // MAIN PAGE RENDER
-    // =====================================================
+
+            setActiveSection(nextSection);
+        },
+
+        [
+            activeSection,
+            catalogBusy,
+            catalogVisited,
+        ]
+    );
+
+
+    // ========================================================
+    // OPEN ASSIGNMENT CREATION
+    // ========================================================
+
+    const handleCreateAssignment = useCallback(
+
+        () => {
+
+            if (catalogBusy) {
+                return;
+            }
+
+            navigate(
+                MENTOR_ROUTES.CREATE_ASSIGNMENT
+            );
+        },
+
+        [
+            catalogBusy,
+            navigate,
+        ]
+    );
+
+
+    // ========================================================
+    // OPEN ASSIGNMENT MANAGEMENT
+    // ========================================================
+
+    const handleOpenAssignments = useCallback(
+
+        () => {
+
+            handleSectionChange(
+                ASSIGNMENTS
+            );
+        },
+
+        [
+            handleSectionChange,
+        ]
+    );
+
+
+    // ========================================================
+    // OPEN REVIEW QUEUE
+    // ========================================================
+
+    const handleOpenQueue = useCallback(
+
+        () => {
+
+            if (catalogBusy) {
+                return;
+            }
+
+            navigate(
+                MENTOR_ROUTES.SUBMISSIONS
+            );
+        },
+
+        [
+            catalogBusy,
+            navigate,
+        ]
+    );
+
+
+    // ========================================================
+    // OPEN REVIEW HISTORY
+    // ========================================================
+
+    const handleOpenHistory = useCallback(
+
+        () => {
+
+            if (catalogBusy) {
+                return;
+            }
+
+            navigate(
+                MENTOR_ROUTES.REVIEW_HISTORY
+            );
+        },
+
+        [
+            catalogBusy,
+            navigate,
+        ]
+    );
+
+
+    // ========================================================
+    // REFRESH ENTIRE DASHBOARD
+    // ========================================================
+
+    const handleRefresh = useCallback(
+
+        () => {
+
+            if (
+                catalogBusy ||
+                dashboard.refreshing
+            ) {
+                return;
+            }
+
+            dashboard.refreshDashboard();
+
+
+            // If the visible section is the assignment
+            // catalog, refresh its independent request.
+
+            if (isAssignments) {
+
+                setCatalogRefreshVersion(
+                    (version) => version + 1
+                );
+            }
+        },
+
+        [
+            catalogBusy,
+            dashboard.refreshing,
+            dashboard.refreshDashboard,
+            isAssignments,
+        ]
+    );
+
+
+    // ========================================================
+    // ASSIGNMENT MUTATION COMPLETED
+    // ========================================================
+    //
+    // Called by the existing assignment catalog after
+    // lifecycle operations finish.
+    //
+    // The catalog manages its own local result refresh.
+    // The dashboard separately refreshes its statistics.
+    //
+    // ========================================================
+
+    const handleAssignmentMutationSettled = useCallback(
+
+        () => {
+
+            dashboard.refreshDashboard();
+        },
+
+        [
+            dashboard.refreshDashboard,
+        ]
+    );
+
+
+    // ========================================================
+    // APPLY MATRIX FILTERS
+    // ========================================================
+    //
+    // Filters can change the student population.
+    //
+    // Close the previous inspector before applying
+    // the new query.
+    //
+    // ========================================================
+
+    const handleMatrixFiltersChange = useCallback(
+
+        (nextParams) => {
+
+            if (
+                catalogBusy ||
+                !isRecord(nextParams)
+            ) {
+                return;
+            }
+
+            handleCloseStudent();
+
+            dashboard.setMatrixParams(
+                nextParams
+            );
+        },
+
+        [
+            catalogBusy,
+            handleCloseStudent,
+            dashboard.setMatrixParams,
+        ]
+    );
+
+
+    // ========================================================
+    // RESET MATRIX FILTERS
+    // ========================================================
+
+    const handleResetMatrixFilters = useCallback(
+
+        () => {
+
+            if (catalogBusy) {
+                return;
+            }
+
+            handleCloseStudent();
+
+            dashboard.resetMatrixFilters();
+        },
+
+        [
+            catalogBusy,
+            handleCloseStudent,
+            dashboard.resetMatrixFilters,
+        ]
+    );
+
+
+    // ========================================================
+    // ASSIGNMENT PAGINATION
+    // ========================================================
+    //
+    // Keep the selected student ID when changing
+    // assignment columns.
+    //
+    // The inspector will display results belonging
+    // to the new assignment page.
+    //
+    // ========================================================
+
+    const handleAssignmentPageChange = useCallback(
+
+        (page) => {
+
+            if (
+                catalogBusy ||
+                dashboard.matrixLoading
+            ) {
+                return;
+            }
+
+            dashboard.setAssignmentPage(
+                page
+            );
+        },
+
+        [
+            catalogBusy,
+            dashboard.matrixLoading,
+            dashboard.setAssignmentPage,
+        ]
+    );
+
+
+    // ========================================================
+    // STUDENT PAGINATION
+    // ========================================================
+    //
+    // The current student may not exist on the
+    // next student page.
+    //
+    // Close the inspector before switching rows.
+    //
+    // ========================================================
+
+    const handleStudentPageChange = useCallback(
+
+        (page) => {
+
+            if (
+                catalogBusy ||
+                dashboard.matrixLoading
+            ) {
+                return;
+            }
+
+            handleCloseStudent();
+
+            dashboard.setStudentPage(
+                page
+            );
+        },
+
+        [
+            catalogBusy,
+            dashboard.matrixLoading,
+            dashboard.setStudentPage,
+            handleCloseStudent,
+        ]
+    );
+
+
+    // ========================================================
+    // STUDENT INSPECTOR ELEMENT
+    // ========================================================
+    //
+    // IMPORTANT:
+    //
+    // No selected student = inspector is null.
+    //
+    // MentorDashboardWorkspace will not create
+    // an empty right-side column.
+    //
+    // ========================================================
+
+    const inspector = (
+        isStudents &&
+        selectedStudentRow
+    ) ? (
+
+        <MentorStudentInspector
+            row={
+                selectedStudentRow
+            }
+
+            assignments={
+                matrixAssignments
+            }
+
+            assignmentPagination={
+                dashboard.assignmentPagination ??
+                dashboard.matrix?.assignment_pagination ??
+                null
+            }
+
+            loading={
+                dashboard.matrixInitialLoading
+            }
+
+            refreshing={
+                dashboard.matrixRefreshing
+            }
+
+            disabled={
+                catalogBusy ||
+                dashboard.matrixLoading
+            }
+
+            onClose={
+                handleCloseStudent
+            }
+        />
+
+    ) : null;
+
+
+    // ========================================================
+    // COMPACT DASHBOARD HEADER
+    // ========================================================
+
+    const header = (
+
+        <MentorDashboardHeader
+            activeSection={
+                activeSection
+            }
+
+            mentorName={
+                mentorName
+            }
+
+            showMentorName={false}
+
+            refreshing={
+                dashboard.refreshing
+            }
+
+            disabled={
+                catalogBusy
+            }
+
+            onRefresh={
+                handleRefresh
+            }
+
+            onCreateAssignment={
+                handleCreateAssignment
+            }
+        />
+
+    );
+
+
+    // ========================================================
+    // RENDER PROGRESS WORKSPACE
+    // ========================================================
 
     return (
-        <main className={PAGE_CLASS}>
+        <MentorDashboardWorkspace
+            activeSection={
+                activeSection
+            }
 
-            {/* MENTOR CONTROL CENTER HEADER */}
+            onSectionChange={
+                handleSectionChange
+            }
 
-            <MentorAssignmentsHeader
-                disabled={interactionDisabled}
-            />
+            pendingReviewCount={
+                dashboard.pendingReviewCount
+            }
 
-            {/* MENTOR SUBMISSION CENTER */}
+            user={user}
 
-            <MentorSubmissionCenter
-                disabled={interactionDisabled}
-            />
+            disabled={
+                catalogBusy
+            }
 
-            {/* SEARCH AND FILTER TOOLBAR */}
+            defaultCollapsed={false}
 
-            <MentorAssignmentsToolbar
-                search={searchInput}
-                status={query.status}
-                loading={isLoading}
-                disabled={interactionDisabled}
-                onSearchChange={handleSearchChange}
-                onStatusChange={handleStatusChange}
-                onRefresh={handleRefresh}
-                onReset={handleResetFilters}
-            />
+            stickyTop={84}
 
-            {/* ACTION SUCCESS MESSAGE */}
+            header={header}
 
-            <RequestMessage
-                type="success"
-                message={successMessage}
-                onDismiss={() => setSuccessMessage("")}
-            />
+            inspector={inspector}
 
-            {/* ACTION ERROR MESSAGE */}
+            onCloseInspector={
+                handleCloseStudent
+            }
+        >
 
-            <RequestMessage
-                type="error"
-                message={actionError}
-                onDismiss={() => setActionError("")}
-            />
+            {/* ============================================
+                MAIN CONTENT CONTAINER
+            ============================================ */}
 
-            {/* CATALOG HEADER */}
+            <div
+                className="
+                    relative
+                    min-w-0
+                    space-y-3
+                "
+            >
 
-            <MentorCatalogHeader
-                loaded={isLoaded}
-                loading={isLoading}
-                count={result.count}
-                hasFilters={hasFilters}
-            />
+                {/* ========================================
+                    OVERVIEW SECTION
+                ======================================== */}
 
-            {/* NEW RESPONSIVE CARD SKELETON */}
+                {isOverview && (
 
-            {isLoading && (
-                <MentorAssignmentsSkeleton
-                    count={PAGE_SIZE}
-                />
-            )}
+                    <DashboardOverviewSection
+                        dashboard={
+                            dashboard
+                        }
 
-            {/* REQUEST ERROR STATE */}
+                        disabled={
+                            catalogBusy
+                        }
 
-            {hasError && (
-                <MentorAssignmentsError
-                    error={result.error}
-                    disabled={interactionDisabled}
-                    onRetry={handleRefresh}
-                />
-            )}
+                        onCreateAssignment={
+                            handleCreateAssignment
+                        }
 
-            {/* EMPTY CATALOG STATE */}
+                        onOpenAssignments={
+                            handleOpenAssignments
+                        }
 
-            {isLoaded &&
-                result.assignments.length === 0 && (
-                    <MentorAssignmentsEmpty
-                        hasFilters={hasFilters}
-                        onReset={handleResetFilters}
+                        onOpenQueue={
+                            handleOpenQueue
+                        }
+
+                        onOpenHistory={
+                            handleOpenHistory
+                        }
                     />
+
                 )}
 
-            {/* RESPONSIVE ASSIGNMENTS GRID */}
 
-            {isLoaded &&
-                result.assignments.length > 0 && (
-                    <section
-                        aria-label="Mentor topshiriqlari"
-                        className={MENTOR_ASSIGNMENTS_GRID_CLASS}
+                {/* ========================================
+                    ASSIGNMENT MANAGEMENT SECTION
+                ======================================== */}
+
+                {catalogVisited && (
+
+                    <div
+                        hidden={!isAssignments}
+
+                        className={
+                            isAssignments
+
+                                ? "min-w-0"
+
+                                : "hidden"
+                        }
                     >
-                        {result.assignments.map((assignment) => (
-                            <MentorAssignmentCard
-                                key={assignment.slug}
-                                assignment={assignment}
-                                disabled={interactionDisabled}
-                                pendingAction={
-                                    pendingAction?.slug === assignment.slug
-                                        ? pendingAction.action
-                                        : null
-                                }
-                                onAction={handleRequestAction}
-                                editBasePath={MENTOR_ASSIGNMENTS_ROUTE}
-                                detailBasePath={ASSIGNMENTS_ROUTE}
-                            />
-                        ))}
-                    </section>
+
+                        <MentorAssignmentsCatalog
+                            embedded
+
+                            externalRefreshVersion={
+                                catalogRefreshVersion
+                            }
+
+                            onBusyChange={
+                                setCatalogBusy
+                            }
+
+                            onMutationSettled={
+                                handleAssignmentMutationSettled
+                            }
+                        />
+
+                    </div>
+
                 )}
 
-            {/* CATALOG PAGINATION */}
 
-            {isLoaded && (
-                <MentorAssignmentsPagination
-                    page={query.page}
-                    count={result.count}
-                    hasNextPage={result.hasNextPage}
-                    hasPreviousPage={result.hasPreviousPage}
-                    disabled={interactionDisabled}
-                    onPageChange={handlePageChange}
-                />
-            )}
+                {/* ========================================
+                    STUDENT PROGRESS SECTION
+                ======================================== */}
 
-            {/* ASSIGNMENT ACTION CONFIRMATION */}
+                {isStudents && (
 
-            <MentorActionConfirmation
-                confirmation={confirmation}
-                pending={isMutating}
-                onConfirm={handleConfirmAction}
-                onCancel={handleCancelConfirmation}
-            />
-        </main>
+                    <DashboardStudentsSection
+                        dashboard={
+                            dashboard
+                        }
+
+                        selectedStudentId={
+                            selectedStudentId
+                        }
+
+                        disabled={
+                            catalogBusy
+                        }
+
+                        onSelectStudent={
+                            handleSelectStudent
+                        }
+
+                        onFiltersChange={
+                            handleMatrixFiltersChange
+                        }
+
+                        onResetFilters={
+                            handleResetMatrixFilters
+                        }
+
+                        onAssignmentPageChange={
+                            handleAssignmentPageChange
+                        }
+
+                        onStudentPageChange={
+                            handleStudentPageChange
+                        }
+                    />
+
+                )}
+
+            </div>
+
+        </MentorDashboardWorkspace>
     );
 }
 
-// =========================================================
-// PROTECTED MENTOR ASSIGNMENTS PAGE
-// =========================================================
+
+// ============================================================
+// PROTECTED MENTOR DASHBOARD PAGE
+// ============================================================
+//
+// Authentication and authorization wrapper.
+//
+// The dashboard hook is never mounted for:
+//
+// - Anonymous users
+// - Users whose authentication is loading
+// - Users without mentor permissions
+//
+// Backend permissions remain the authoritative
+// security boundary.
+//
+// ============================================================
 
 function MentorAssignmentsPage() {
+
     const {
         user,
+
         isLoggedIn,
+
         isLoading,
     } = useSelector(
         (state) => state.auth
     );
 
-    const userId = getMentorUserId(user);
 
-    // =====================================================
+    // ========================================================
+    // AUTHENTICATED USER ID
+    // ========================================================
+
+    const userId =
+        getMentorUserId(user);
+
+
+    // ========================================================
     // AUTHENTICATION LOADING
-    // =====================================================
+    // ========================================================
 
     if (isLoading) {
+
         return (
             <MentorAssignmentPageState
                 type="loading"
+
                 title="Mentor huquqlari tekshirilmoqda"
+
                 description="Hisob ma’lumotlari yuklanmoqda."
             />
         );
     }
 
-    // =====================================================
-    // AUTHENTICATION REQUIRED
-    // =====================================================
 
-    if (!isLoggedIn || !userId) {
+    // ========================================================
+    // AUTHENTICATION REQUIRED
+    // ========================================================
+
+    if (
+        !isLoggedIn ||
+        !userId
+    ) {
+
         return (
             <MentorAssignmentPageState
                 type="forbidden"
+
                 title="Tizimga kirish talab qilinadi"
+
                 description={
                     "Mentor boshqaruv markazidan " +
                     "foydalanish uchun tizimga kiring."
@@ -2710,15 +2214,19 @@ function MentorAssignmentsPage() {
         );
     }
 
-    // =====================================================
+
+    // ========================================================
     // MENTOR PERMISSION
-    // =====================================================
+    // ========================================================
 
     if (!hasMentorPermission(user)) {
+
         return (
             <MentorAssignmentPageState
                 type="forbidden"
+
                 title="Mentor huquqi talab qilinadi"
+
                 description={
                     "Ushbu boshqaruv markazi faqat " +
                     "mentorlar uchun mavjud."
@@ -2727,16 +2235,32 @@ function MentorAssignmentsPage() {
         );
     }
 
-    // =====================================================
-    // AUTHORIZED ACCOUNT CONTENT
-    // =====================================================
+
+    // ========================================================
+    // AUTHORIZED DASHBOARD
+    // ========================================================
+    //
+    // Changing the authenticated user remounts
+    // dashboard content and clears previous local state.
+    //
+    // ========================================================
 
     return (
-        <MentorAssignmentsContent
-            key={`mentor-assignments:${userId}`}
+        <MentorDashboardContent
+            key={
+                `mentor-dashboard:${userId}`
+            }
+
+            user={user}
+
             userId={userId}
         />
     );
 }
+
+
+// ============================================================
+// DEFAULT EXPORT
+// ============================================================
 
 export default MentorAssignmentsPage;
