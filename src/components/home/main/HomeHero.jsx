@@ -7,11 +7,13 @@ import { Link } from "react-router-dom";
 import {
     ArrowRight,
     Bug,
+    ClipboardList,
     Coins,
-    Plus,
+    GraduationCap,
     Terminal,
-    Zap,
+    UserRound,
 } from "lucide-react";
+
 
 // =========================================================
 // SHARED UTILS
@@ -21,6 +23,7 @@ import formatCompactNumber, {
     formatFullNumber,
 } from "../../../utils/formatCompactNumber";
 
+
 // =========================================================
 // HERO COMPONENTS
 // =========================================================
@@ -29,11 +32,13 @@ import HomeHeroStat from "./HomeHeroStat";
 
 import HomeProblemRadar from "./HomeProblemRadar";
 
+
 // =========================================================
 // SHARED HOME STYLES
 // =========================================================
 
 import homeStyles from "./homeStyles";
+
 
 // =========================================================
 // FSOCIETY — HOME HERO
@@ -47,8 +52,9 @@ import homeStyles from "./homeStyles";
 // ├── Hero content
 // │   ├── Community status
 // │   ├── Hero title
-// │   ├── Description
-// │   ├── Action buttons
+// │   ├── Platform description
+// │   ├── Assignments navigation
+// │   ├── Problems navigation
 // │   └── HomeHeroStat
 // │
 // └── HomeProblemRadar
@@ -57,6 +63,9 @@ import homeStyles from "./homeStyles";
 //
 // Features:
 //
+// - Assignments / Code Lab navigation
+// - Problems navigation
+// - Authentication-based primary action
 // - Single trending problems section
 // - Responsive automatic grid layout
 // - Available-width-based column sizing
@@ -73,8 +82,10 @@ import homeStyles from "./homeStyles";
 // No additional API requests.
 // No Redux changes.
 // No duplicate trending problems.
+// No invented assignment statistics.
 //
 // =========================================================
+
 
 // =========================================================
 // CONFIGURATION
@@ -82,21 +93,33 @@ import homeStyles from "./homeStyles";
 
 const RADAR_LIMIT = 3;
 
-const EMPTY_PROBLEMS = [];
+const EMPTY_PROBLEMS = Object.freeze([]);
+
+const ASSIGNMENTS_ROUTE = "/assignments";
+
+const PROBLEMS_ROUTE = "/problems";
+
+const REGISTER_ROUTE = "/register";
+
 
 // =========================================================
 // HERO BACKGROUND TEXTURE
 // =========================================================
 
 const HERO_GRID_STYLE = {
+
     backgroundImage: [
+
         "linear-gradient(to right, rgba(99,102,241,0.055) 1px, transparent 1px)",
 
         "linear-gradient(to bottom, rgba(99,102,241,0.055) 1px, transparent 1px)",
+
     ].join(", "),
 
     backgroundSize: "40px 40px",
+
 };
+
 
 // =========================================================
 // HERO GRID LAYOUT
@@ -118,100 +141,162 @@ const HERO_GRID_STYLE = {
 // =========================================================
 
 const HERO_LAYOUT_STYLE = {
+
     gridTemplateColumns:
+
         "repeat(auto-fit, minmax(min(100%, 350px), 1fr))",
+
 };
+
 
 // =========================================================
 // HERO STATISTICS GRID
 // =========================================================
 
 const HERO_STATS_STYLE = {
+
     gridTemplateColumns:
+
         "repeat(auto-fit, minmax(min(100%, 145px), 1fr))",
+
 };
+
 
 // =========================================================
 // HELPERS — SAFE PROBLEMS
 // =========================================================
 
-const getSafeProblems = (problems) => {
+const getSafeProblems = (
+    problems
+) => {
+
     if (!Array.isArray(problems)) {
+
         return EMPTY_PROBLEMS;
+
     }
 
     return problems.filter(
+
         (problem) =>
+
             problem &&
+
             typeof problem === "object" &&
+
             !Array.isArray(problem)
+
     );
+
 };
+
 
 // =========================================================
 // HELPERS — SAFE COUNT
 // =========================================================
 
 const getSafeCount = (
+
     value,
+
     fallback = 0
+
 ) => {
+
     if (
+
         value === null ||
+
         value === undefined ||
+
         typeof value === "boolean" ||
+
         (
+
             typeof value === "string" &&
+
             !value.trim()
+
         )
+
     ) {
+
         return fallback;
+
     }
 
     const number = Number(value);
 
     if (
+
         !Number.isSafeInteger(number) ||
+
         number < 0
+
     ) {
+
         return fallback;
+
     }
 
     return number;
+
 };
+
 
 // =========================================================
 // HELPERS — SAFE COINS
 // =========================================================
 
-const getSafeCoins = (value) => {
+const getSafeCoins = (
+    value
+) => {
+
     if (
+
         value === null ||
+
         value === undefined ||
+
         typeof value === "boolean" ||
+
         (
+
             typeof value === "string" &&
+
             !value.trim()
+
         )
+
     ) {
+
         return 0;
+
     }
 
     const number = Number(value);
 
     return (
+
         Number.isFinite(number) &&
+
         number >= 0
+
     )
+
         ? number
+
         : 0;
+
 };
+
 
 // =========================================================
 // HOME HERO
 // =========================================================
 
 function HomeHero({
+
     isLoggedIn = false,
 
     user = null,
@@ -227,20 +312,50 @@ function HomeHero({
     error = null,
 
     onRetry,
+
 }) {
+
+    // =====================================================
+    // AUTHENTICATION-BASED PRIMARY ACTION
+    // =====================================================
+
+    const primaryRoute = isLoggedIn
+
+        ? ASSIGNMENTS_ROUTE
+
+        : REGISTER_ROUTE;
+
+
+    const primaryText = isLoggedIn
+
+        ? "Topshiriqlarni ko‘rish"
+
+        : "Hamjamiyatga qo‘shiling";
+
+
+    const PrimaryIcon = isLoggedIn
+
+        ? ClipboardList
+
+        : UserRound;
+
+
     // =====================================================
     // SAFE POPULAR PROBLEMS
     // =====================================================
 
     const safeProblems = getSafeProblems(
+
         popularProblems
+
     );
+
 
     // =====================================================
     // SAFE RADAR PROBLEMS
     // =====================================================
     //
-    // Prefer the radarProblems provided by
+    // Prefer radarProblems provided by
     // useHomePopularProblems.
     //
     // Preserve backend ordering.
@@ -248,82 +363,122 @@ function HomeHero({
     // =====================================================
 
     const safeRadarProblems =
+
         Array.isArray(radarProblems)
+
             ? getSafeProblems(
+
                 radarProblems
+
             ).slice(
+
                 0,
+
                 RADAR_LIMIT
+
             )
+
             : safeProblems.slice(
+
                 0,
+
                 RADAR_LIMIT
+
             );
+
 
     // =====================================================
     // POPULAR PROBLEMS COUNT
     // =====================================================
 
-    const displayedProblemCount =
-        getSafeCount(
-            popularCount,
+    const displayedProblemCount = getSafeCount(
 
-            safeProblems.length ||
-            safeRadarProblems.length
-        );
+        popularCount,
+
+        safeProblems.length ||
+
+        safeRadarProblems.length
+
+    );
+
 
     // =====================================================
     // USER FCOIN
     // =====================================================
 
     const displayCoins = getSafeCoins(
+
         user?.coins
+
     );
+
 
     // =====================================================
     // LOADING STATE
     // =====================================================
 
     const hasProblemData =
+
         safeProblems.length > 0 ||
+
         safeRadarProblems.length > 0;
 
+
     const showInitialLoading =
+
         Boolean(isLoading) &&
+
         !hasProblemData;
+
 
     // =====================================================
     // TRENDING STAT VALUE
     // =====================================================
 
     const trendingValue =
+
         showInitialLoading
+
             ? "Yuklanmoqda..."
+
             : error && !hasProblemData
+
                 ? "Yuklanmadi"
+
                 : `${formatCompactNumber(
+
                     displayedProblemCount
+
                 )} ta muammo`;
+
 
     // =====================================================
     // FCOIN STAT VALUE
     // =====================================================
 
     const coinsValue = isLoggedIn
+
         ? `${formatCompactNumber(
+
             displayCoins
+
         )} FCoin`
+
         : "Login kerak";
+
 
     // =====================================================
     // RENDER
     // =====================================================
 
     return (
+
         <section
+
             aria-labelledby="home-hero-title"
 
             className={`
+
                 relative
 
                 w-full
@@ -345,21 +500,26 @@ function HomeHero({
                 xl:px-8
 
                 ${homeStyles.divider}
+
             `}
+
         >
-            {/* =============================================
+
+            {/* ============================================
                 LOCAL HERO GRID TEXTURE
 
                 Decorative background only.
 
                 Global WinterBackground remains
                 controlled by App.jsx.
-            ============================================= */}
+            ============================================ */}
 
             <div
+
                 aria-hidden="true"
 
                 className="
+
                     pointer-events-none
 
                     absolute
@@ -368,19 +528,24 @@ function HomeHero({
                     opacity-60
 
                     dark:opacity-25
+
                 "
 
                 style={HERO_GRID_STYLE}
+
             />
 
-            {/* =============================================
+
+            {/* ============================================
                 LEFT AMBIENT LIGHT
-            ============================================= */}
+            ============================================ */}
 
             <div
+
                 aria-hidden="true"
 
                 className="
+
                     pointer-events-none
 
                     absolute
@@ -398,17 +563,22 @@ function HomeHero({
                     blur-[110px]
 
                     dark:bg-cyan-500/[0.08]
+
                 "
+
             />
 
-            {/* =============================================
+
+            {/* ============================================
                 RIGHT AMBIENT LIGHT
-            ============================================= */}
+            ============================================ */}
 
             <div
+
                 aria-hidden="true"
 
                 className="
+
                     pointer-events-none
 
                     absolute
@@ -426,15 +596,20 @@ function HomeHero({
                     blur-[120px]
 
                     dark:bg-indigo-500/[0.10]
+
                 "
+
             />
 
-            {/* =============================================
+
+            {/* ============================================
                 HERO RESPONSIVE LAYOUT
-            ============================================= */}
+            ============================================ */}
 
             <div
+
                 className="
+
                     relative
                     z-10
 
@@ -448,26 +623,36 @@ function HomeHero({
                     gap-6
 
                     sm:gap-8
+
                 "
 
                 style={HERO_LAYOUT_STYLE}
+
             >
-                {/* =========================================
+
+                {/* ========================================
                     LEFT COLUMN — HERO CONTENT
-                ========================================= */}
+                ======================================== */}
 
                 <div
+
                     className="
+
                         w-full
                         min-w-0
+
                     "
+
                 >
-                    {/* =====================================
+
+                    {/* ====================================
                         COMMUNITY STATUS BADGES
-                    ===================================== */}
+                    ==================================== */}
 
                     <div
+
                         className="
+
                             flex
                             min-w-0
                             flex-wrap
@@ -475,12 +660,17 @@ function HomeHero({
                             items-center
 
                             gap-2
+
                         "
+
                     >
+
                         {/* FSOCIETY TERMINAL BADGE */}
 
                         <span
+
                             className="
+
                                 inline-flex
 
                                 min-w-0
@@ -512,9 +702,13 @@ function HomeHero({
                                 dark:border-cyan-400/20
                                 dark:bg-cyan-400/[0.065]
                                 dark:text-cyan-300
+
                             "
+
                         >
+
                             <Terminal
+
                                 size={13}
 
                                 strokeWidth={2}
@@ -522,23 +716,34 @@ function HomeHero({
                                 aria-hidden="true"
 
                                 className="shrink-0"
+
                             />
 
                             <span
+
                                 className="
+
                                     min-w-0
 
                                     break-all
+
                                 "
+
                             >
+
                                 fsociety://build_together
+
                             </span>
+
                         </span>
 
-                        {/* COMMUNITY LIVE BADGE */}
+
+                        {/* COMMUNITY BADGE */}
 
                         <span
+
                             className="
+
                                 inline-flex
 
                                 max-w-full
@@ -569,12 +774,17 @@ function HomeHero({
                                 dark:border-emerald-400/15
                                 dark:bg-emerald-400/[0.06]
                                 dark:text-emerald-300
+
                             "
+
                         >
+
                             <span
+
                                 aria-hidden="true"
 
                                 className="
+
                                     h-1.5
                                     w-1.5
 
@@ -583,21 +793,28 @@ function HomeHero({
                                     rounded-full
 
                                     bg-emerald-500
+
                                 "
+
                             />
 
-                            community live
+                            developer community
+
                         </span>
+
                     </div>
 
-                    {/* =====================================
+
+                    {/* ====================================
                         HERO TITLE
-                    ===================================== */}
+                    ==================================== */}
 
                     <h1
+
                         id="home-hero-title"
 
                         className="
+
                             mt-5
                             sm:mt-6
 
@@ -606,23 +823,34 @@ function HomeHero({
 
                             break-words
 
-                            text-[clamp(2rem,4vw,3.5rem)]
+                            text-[clamp(2rem,3.6vw,3.25rem)]
 
                             font-black
 
-                            leading-[1.07]
+                            leading-[1.12]
 
                             tracking-[-0.055em]
 
                             text-slate-950
 
                             dark:text-white
+
                         "
+
                     >
-                        Muammoni{" "}
+
+                        <span className="block">
+
+                            O‘rganing. Yeching.
+
+                        </span>
 
                         <span
+
                             className="
+
+                                block
+
                                 bg-gradient-to-r
 
                                 from-cyan-600
@@ -636,22 +864,26 @@ function HomeHero({
                                 dark:from-cyan-300
                                 dark:via-indigo-300
                                 dark:to-fuchsia-300
+
                             "
+
                         >
-                            yechimga
+
+                            Birga rivojlaning.
+
                         </span>
 
-                        <span className="block">
-                            aylantiring.
-                        </span>
                     </h1>
 
-                    {/* =====================================
+
+                    {/* ====================================
                         HERO DESCRIPTION
-                    ===================================== */}
+                    ==================================== */}
 
                     <p
+
                         className="
+
                             mt-4
                             sm:mt-5
 
@@ -667,20 +899,27 @@ function HomeHero({
                             sm:text-[15px]
 
                             dark:text-slate-400
+
                         "
+
                     >
-                        Xatoni yolg‘iz yechmang. Savolingizni
-                        joylang, developerlar bilan fikr almashing,
-                        foydali yechim yozing va har bir hissangiz
-                        bilan F.Society ichida kuchliroq profil yarating.
+
+                        Dasturlash bo‘yicha topshiriqlarni bajaring,
+                        mentorlar tavsiyalaridan o‘rganing,
+                        muammolarga yechim toping va developerlar
+                        bilan birgalikda loyihalar yarating.
+
                     </p>
 
-                    {/* =====================================
+
+                    {/* ====================================
                         HERO ACTION BUTTONS
-                    ===================================== */}
+                    ==================================== */}
 
                     <div
+
                         className="
+
                             mt-6
 
                             flex
@@ -692,17 +931,28 @@ function HomeHero({
 
                             sm:flex-row
                             sm:flex-wrap
+
                         "
+
                     >
-                        {/* ===============================
-                            CREATE PROBLEM BUTTON
-                        =============================== */}
+
+                        {/* ================================
+                            ASSIGNMENTS BUTTON
+
+                            Authenticated:
+                            /assignments
+
+                            Guest:
+                            /register
+                        ================================ */}
 
                         <Link
-                            to="/problem-create"
+
+                            to={primaryRoute}
 
                             className="
-                                group/create
+
+                                group/assignments
 
                                 inline-flex
 
@@ -711,7 +961,6 @@ function HomeHero({
 
                                 items-center
                                 justify-center
-
                                 gap-2
 
                                 rounded-2xl
@@ -750,9 +999,13 @@ function HomeHero({
 
                                 motion-reduce:transform-none
                                 motion-reduce:transition-none
+
                             "
+
                         >
-                            <Plus
+
+                            <PrimaryIcon
+
                                 size={17}
 
                                 strokeWidth={2.4}
@@ -760,13 +1013,26 @@ function HomeHero({
                                 aria-hidden="true"
 
                                 className="shrink-0"
+
                             />
 
-                            <span>
-                                Savol berish
+                            <span
+
+                                className="
+
+                                    min-w-0
+                                    break-words
+
+                                "
+
+                            >
+
+                                {primaryText}
+
                             </span>
 
                             <ArrowRight
+
                                 size={15}
 
                                 strokeWidth={2.2}
@@ -774,26 +1040,33 @@ function HomeHero({
                                 aria-hidden="true"
 
                                 className="
+
                                     shrink-0
 
                                     transition-transform
                                     duration-200
 
-                                    group-hover/create:translate-x-0.5
+                                    group-hover/assignments:translate-x-0.5
 
                                     motion-reduce:transform-none
+
                                 "
+
                             />
+
                         </Link>
 
-                        {/* ===============================
+
+                        {/* ================================
                             ALL PROBLEMS BUTTON
-                        =============================== */}
+                        ================================ */}
 
                         <Link
-                            to="/problems"
+
+                            to={PROBLEMS_ROUTE}
 
                             className={`
+
                                 group/problems
 
                                 inline-flex
@@ -803,7 +1076,6 @@ function HomeHero({
 
                                 items-center
                                 justify-center
-
                                 gap-2
 
                                 rounded-2xl
@@ -834,9 +1106,13 @@ function HomeHero({
                                 motion-reduce:transition-none
 
                                 ${homeStyles.secondaryButton}
+
                             `}
+
                         >
+
                             <Bug
+
                                 size={17}
 
                                 strokeWidth={2.2}
@@ -844,15 +1120,21 @@ function HomeHero({
                                 aria-hidden="true"
 
                                 className="shrink-0"
+
                             />
 
                             <span>
+
                                 Muammolarni ko‘rish
+
                             </span>
+
                         </Link>
+
                     </div>
 
-                    {/* =====================================
+
+                    {/* ====================================
                         HERO STATISTICS
 
                         Automatic grid sizing.
@@ -860,10 +1142,12 @@ function HomeHero({
                         Each statistic remains readable
                         even when the Hero column becomes
                         narrower.
-                    ===================================== */}
+                    ==================================== */}
 
                     <div
+
                         className="
+
                             mt-6
                             sm:mt-7
 
@@ -873,45 +1157,62 @@ function HomeHero({
                             min-w-0
 
                             gap-2.5
+
                         "
 
                         style={HERO_STATS_STYLE}
+
                     >
-                        {/* ===============================
+
+                        {/* ================================
                             TRENDING PROBLEMS
-                        =============================== */}
+                        ================================ */}
 
                         <HomeHeroStat
+
                             Icon={Bug}
 
-                            label="Trending"
+                            label="Trenddagi muammolar"
 
                             value={trendingValue}
 
                             title={
+
                                 showInitialLoading
+
                                     ? "Trenddagi muammolar yuklanmoqda"
+
                                     : error && !hasProblemData
+
                                         ? "Trenddagi muammolar yuklanmadi"
+
                                         : `${formatFullNumber(
+
                                             displayedProblemCount
+
                                         )} ta trenddagi muammo`
+
                             }
 
                             loading={showInitialLoading}
 
                             accentClass="
+
                                 text-cyan-700
 
                                 dark:text-cyan-300
+
                             "
+
                         />
 
-                        {/* ===============================
+
+                        {/* ================================
                             CURRENT USER FCOIN BALANCE
-                        =============================== */}
+                        ================================ */}
 
                         <HomeHeroStat
+
                             Icon={Coins}
 
                             label="Sizning FCoin"
@@ -919,43 +1220,66 @@ function HomeHero({
                             value={coinsValue}
 
                             title={
+
                                 isLoggedIn
+
                                     ? `To‘liq balans: ${formatFullNumber(
+
                                         displayCoins
+
                                     )} FCoin`
+
                                     : "Balansni ko‘rish uchun tizimga kiring"
+
                             }
 
                             accentClass="
+
                                 text-amber-600
 
                                 dark:text-amber-300
+
                             "
+
                         />
 
-                        {/* ===============================
-                            PLATFORM STATUS
-                        =============================== */}
+
+                        {/* ================================
+                            CODE LAB INFORMATION
+
+                            Static navigation information.
+
+                            Assignment count is not invented.
+                            Real assignment statistics can
+                            be connected later.
+                        ================================ */}
 
                         <HomeHeroStat
-                            Icon={Zap}
 
-                            label="Platforma"
+                            Icon={GraduationCap}
 
-                            value="Real-time"
+                            label="Amaliyot"
 
-                            title="Real-time platforma funksiyalari"
+                            value="Code Lab"
+
+                            title="Mentor topshiriqlari va dasturlash amaliyoti"
 
                             accentClass="
+
                                 text-indigo-600
 
                                 dark:text-indigo-300
+
                             "
+
                         />
+
                     </div>
+
                 </div>
 
-                {/* =========================================
+
+                {/* ========================================
                     RIGHT COLUMN — PROBLEM RADAR
 
                     The only trending problems section
@@ -976,19 +1300,27 @@ function HomeHero({
 
                     The Radar can grow naturally
                     without a fixed height.
-                ========================================= */}
+
+                    Existing API data is preserved.
+                ======================================== */}
 
                 <div
+
                     className="
+
                         relative
 
                         w-full
                         min-w-0
 
                         self-center
+
                     "
+
                 >
+
                     <HomeProblemRadar
+
                         problems={safeRadarProblems}
 
                         isLoading={isLoading}
@@ -996,12 +1328,19 @@ function HomeHero({
                         error={error}
 
                         onRetry={onRetry}
+
                     />
+
                 </div>
+
             </div>
+
         </section>
+
     );
+
 }
+
 
 // =========================================================
 // EXPORT

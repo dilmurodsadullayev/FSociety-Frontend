@@ -4,12 +4,13 @@ import React, { memo } from "react";
 
 import {
     CheckCircle2,
-    Clock3,
+    ClipboardCheck,
     Coins,
     Gift,
-    Handshake,
+    GraduationCap,
     ShieldCheck,
 } from "lucide-react";
+
 
 // =========================================================
 // FCOIN ASSET
@@ -17,11 +18,13 @@ import {
 
 import FCoinIcon from "../../../assests/coin/fcoin.png";
 
+
 // =========================================================
 // SHARED HOME STYLES
 // =========================================================
 
 import homeStyles from "./homeStyles";
+
 
 // =========================================================
 // FSOCIETY — HOME REWARDS
@@ -29,13 +32,14 @@ import homeStyles from "./homeStyles";
 //
 // Features:
 //
-// - Compact section layout
-// - Original section title
-// - Original gradient text
-// - Original reward descriptions
+// - Assignments and mentor learning
+// - Community contribution
+// - FCoin reward system
+// - Developer reputation
+// - Profile development
+// - Mentor review
 // - Original FCoin image
 // - Shared Home background
-// - Hero-aligned horizontal spacing
 // - Responsive automatic grid
 // - Compact reward cards
 // - Compact trust indicators
@@ -43,62 +47,61 @@ import homeStyles from "./homeStyles";
 // - Reduced motion support
 // - Accessibility support
 //
-// Removed:
-//
-// - Reward loop badge
-// - Independent section background
-// - Decorative ambient glow
-// - Decorative card glow
-// - Excessive padding
-// - Excessive margins
-// - Unnecessary hover movement
+// No API requests.
+// No Redux changes.
 //
 // =========================================================
+
 
 // =========================================================
 // GRID CONFIGURATION
 // =========================================================
-//
-// Automatically adapt to available container width.
-//
-// Desktop:
-// - Up to three columns
-//
-// Tablet:
-// - Two or three columns
-//
-// Mobile:
-// - Single column when necessary
-//
-// =========================================================
 
 const REWARD_GRID_STYLE = {
+
     gridTemplateColumns:
+
         "repeat(auto-fit, minmax(min(100%, 200px), 1fr))",
+
 };
 
 const TRUST_GRID_STYLE = {
+
     gridTemplateColumns:
+
         "repeat(auto-fit, minmax(min(100%, 180px), 1fr))",
+
 };
+
 
 // =========================================================
 // REWARD CONFIGURATION
 // =========================================================
 
 const REWARD_STEPS = [
+
+    // =====================================================
+    // LEARN AND PRACTICE
+    // =====================================================
+
     {
-        number: "01",
 
-        Icon: Handshake,
+        id: "practice",
 
-        title: "Yordam bering",
+        Icon: GraduationCap,
+
+        title: "Bilimingizni sinang",
 
         description:
-            "Savollarga javob yozing, yechim ulashing va " +
-            "boshqa developerga muammoni yopishga yordam bering.",
+
+            "Mentor topshiriqlarini bajaring, kod yozish " +
+
+            "ko‘nikmalaringizni rivojlantiring va haqiqiy " +
+
+            "muammolarga yechim toping.",
 
         accentClass: `
+
             border-cyan-200
 
             bg-cyan-50
@@ -108,21 +111,34 @@ const REWARD_STEPS = [
             dark:border-cyan-400/20
             dark:bg-cyan-400/[0.08]
             dark:text-cyan-300
+
         `,
+
     },
 
+
+    // =====================================================
+    // FCOIN REWARD
+    // =====================================================
+
     {
-        number: "02",
+
+        id: "rewards",
 
         Icon: Coins,
 
         title: "FCoin yig‘ing",
 
         description:
-            "Foydali javoblar, faoliyat va platformadagi " +
-            "hissangiz orqali FCoin hamda reyting oling.",
+
+            "Mukofotli topshiriqlarni muvaffaqiyatli " +
+
+            "yakunlang, foydali yechimlar ulashing " +
+
+            "va FCoin qo‘lga kiriting.",
 
         accentClass: `
+
             border-amber-200
 
             bg-amber-50
@@ -132,23 +148,36 @@ const REWARD_STEPS = [
             dark:border-amber-400/20
             dark:bg-amber-400/[0.08]
             dark:text-amber-300
+
         `,
 
         showFCoinIcon: true,
+
     },
 
+
+    // =====================================================
+    // DEVELOPER PROFILE
+    // =====================================================
+
     {
-        number: "03",
+
+        id: "profile",
 
         Icon: Gift,
 
         title: "Profilni kuchaytiring",
 
         description:
-            "Badge, reyting, portfolio va jamiyatdagi " +
-            "faollik orqali developer profilingizni ajratib ko‘rsating.",
+
+            "Yutuqlaringiz, badge, reyting, portfolio " +
+
+            "va jamiyatdagi faolligingiz orqali " +
+
+            "developer sifatida ajralib turing.",
 
         accentClass: `
+
             border-fuchsia-200
 
             bg-fuchsia-50
@@ -158,74 +187,100 @@ const REWARD_STEPS = [
             dark:border-fuchsia-400/20
             dark:bg-fuchsia-400/[0.08]
             dark:text-fuchsia-300
+
         `,
+
     },
+
 ];
+
 
 // =========================================================
 // TRUST CONFIGURATION
 // =========================================================
 
 const TRUST_ITEMS = [
+
+    // =====================================================
+    // COMMUNITY CONTRIBUTION
+    // =====================================================
+
     {
+
         id: "contribution",
 
         Icon: CheckCircle2,
 
-        label: "Real contribution",
+        label: "Foydali hissa",
 
-        description: "Foydali ish qadrlanadi",
+        description: "Har bir foydali yechim qadrlanadi",
 
         iconClass: `
+
             text-emerald-600
             dark:text-emerald-300
+
         `,
+
     },
 
+
+    // =====================================================
+    // DEVELOPER REPUTATION
+    // =====================================================
+
     {
+
         id: "reputation",
 
         Icon: ShieldCheck,
 
-        label: "Reputation",
+        label: "Reputatsiya",
 
-        description: "Profil kuchayib boradi",
+        description: "Developer profilingiz rivojlanadi",
 
         iconClass: `
+
             text-indigo-600
             dark:text-indigo-300
+
         `,
+
     },
+
+
+    // =====================================================
+    // MENTOR REVIEW
+    // =====================================================
 
     {
-        id: "realtime",
 
-        Icon: Clock3,
+        id: "mentor-review",
 
-        label: "Real-time",
+        Icon: ClipboardCheck,
 
-        description: "Yangilanishlar darhol",
+        label: "Mentor baholashi",
+
+        description: "Yuborilgan topshiriqlar tekshiriladi",
 
         iconClass: `
+
             text-cyan-700
             dark:text-cyan-300
+
         `,
+
     },
+
 ];
+
 
 // =========================================================
 // SHARED REWARD CARD STYLES
 // =========================================================
-//
-// Keep the same visual language as:
-//
-// - HomeProblemRadar
-// - HomeHeroStat
-// - SiteUpdates
-//
-// =========================================================
 
 const REWARD_CARD_CLASS = `
+
     relative
 
     flex
@@ -254,27 +309,24 @@ const REWARD_CARD_CLASS = `
     dark:hover:bg-white/[0.05]
 
     motion-reduce:transition-none
+
 `;
+
 
 // =========================================================
 // REWARD STEP
 // =========================================================
 //
-// Responsibilities:
-//
-// - Step number
 // - Reward icon
 // - FCoin image
 // - Reward title
 // - Reward description
 //
-// Compact presentation only.
-//
 // =========================================================
 
 const RewardStep = memo(
+
     function RewardStep({
-        number,
 
         Icon,
 
@@ -285,118 +337,98 @@ const RewardStep = memo(
         accentClass = "",
 
         showFCoinIcon = false,
+
     }) {
+
         return (
+
             <article
+
                 className={REWARD_CARD_CLASS}
+
             >
-                {/* =====================================
-                    ICON + STEP NUMBER
-                ===================================== */}
+
+                {/* ========================================
+                    REWARD ICON
+                ======================================== */}
 
                 <div
-                    className="
-                        flex
-                        min-w-0
 
-                        items-center
-                        justify-between
+                    className={`
 
-                        gap-3
-                    "
+                        grid
+
+                        h-10
+                        w-10
+
+                        shrink-0
+
+                        place-items-center
+
+                        rounded-xl
+
+                        border
+
+                        ${accentClass}
+
+                    `}
+
                 >
-                    {/* =================================
-                        REWARD ICON
-                    ================================= */}
 
-                    <div
-                        className={`
-                            grid
+                    {showFCoinIcon ? (
 
-                            h-10
-                            w-10
+                        <img
 
-                            shrink-0
+                            src={FCoinIcon}
 
-                            place-items-center
+                            alt="FCoin"
 
-                            rounded-xl
+                            width={26}
 
-                            border
+                            height={26}
 
-                            ${accentClass}
-                        `}
-                    >
-                        {showFCoinIcon ? (
-                            <img
-                                src={FCoinIcon}
+                            loading="lazy"
 
-                                alt="FCoin"
+                            decoding="async"
 
-                                width={26}
+                            className="
 
-                                height={26}
+                                h-[26px]
+                                w-[26px]
 
-                                loading="lazy"
+                                object-contain
 
-                                decoding="async"
+                                drop-shadow-[0_0_8px_rgba(234,179,8,0.20)]
 
-                                className="
-                                    h-[26px]
-                                    w-[26px]
+                            "
 
-                                    object-contain
+                        />
 
-                                    drop-shadow-[0_0_8px_rgba(234,179,8,0.20)]
-                                "
-                            />
+                    ) : Icon ? (
 
-                        ) : Icon ? (
-                            <Icon
-                                size={19}
+                        <Icon
 
-                                strokeWidth={1.9}
+                            size={19}
 
-                                aria-hidden="true"
-                            />
+                            strokeWidth={1.9}
 
-                        ) : null}
-                    </div>
+                            aria-hidden="true"
 
-                    {/* =================================
-                        STEP NUMBER
-                    ================================= */}
+                        />
 
-                    <span
-                        aria-hidden="true"
+                    ) : null}
 
-                        className="
-                            shrink-0
-
-                            font-mono
-
-                            text-[10px]
-                            font-black
-
-                            tracking-[0.14em]
-
-                            tabular-nums
-
-                            text-slate-400
-
-                            dark:text-slate-500
-                        "
-                    >
-                        {number}
-                    </span>
                 </div>
 
-                {/* =====================================
+
+                {/* ========================================
                     REWARD TITLE
-                ===================================== */}
+                ======================================== */}
 
                 <h3
+
                     className="
+
                         mt-3
 
                         min-w-0
@@ -415,17 +447,24 @@ const RewardStep = memo(
                         sm:text-[15px]
 
                         dark:text-white
+
                     "
+
                 >
+
                     {title}
+
                 </h3>
 
-                {/* =====================================
+
+                {/* ========================================
                     REWARD DESCRIPTION
-                ===================================== */}
+                ======================================== */}
 
                 <p
+
                     className={`
+
                         mt-1.5
 
                         min-w-0
@@ -439,30 +478,32 @@ const RewardStep = memo(
                         sm:text-[13px]
 
                         ${homeStyles.subtitle}
+
                     `}
+
                 >
+
                     {description}
+
                 </p>
+
             </article>
+
         );
+
     }
+
 );
+
 
 // =========================================================
 // TRUST ITEM
 // =========================================================
-//
-// Features:
-//
-// - Compact icon
-// - Trust label
-// - Trust description
-// - Responsive text wrapping
-//
-// =========================================================
 
 const TrustItem = memo(
+
     function TrustItem({
+
         Icon,
 
         label,
@@ -470,10 +511,15 @@ const TrustItem = memo(
         description,
 
         iconClass = "",
+
     }) {
+
         return (
+
             <div
+
                 className="
+
                     flex
 
                     min-w-0
@@ -486,15 +532,21 @@ const TrustItem = memo(
 
                     px-2
                     py-2
+
                 "
+
             >
-                {/* =====================================
+
+                {/* ========================================
                     TRUST ICON
-                ===================================== */}
+                ======================================== */}
 
                 {Icon && (
+
                     <div
+
                         className="
+
                             grid
 
                             h-8
@@ -513,9 +565,13 @@ const TrustItem = memo(
 
                             dark:border-white/[0.08]
                             dark:bg-white/[0.04]
+
                         "
+
                     >
+
                         <Icon
+
                             size={15}
 
                             strokeWidth={2}
@@ -523,22 +579,24 @@ const TrustItem = memo(
                             aria-hidden="true"
 
                             className={iconClass}
+
                         />
+
                     </div>
+
                 )}
 
-                {/* =====================================
+
+                {/* ========================================
                     TRUST INFORMATION
-                ===================================== */}
+                ======================================== */}
 
                 <div className="min-w-0 flex-1">
 
-                    {/* =================================
-                        TRUST LABEL
-                    ================================= */}
-
                     <p
+
                         className={`
+
                             min-w-0
 
                             break-words
@@ -554,17 +612,19 @@ const TrustItem = memo(
                             tracking-[0.08em]
 
                             ${homeStyles.eyebrow}
+
                         `}
+
                     >
+
                         {label}
+
                     </p>
 
-                    {/* =================================
-                        TRUST DESCRIPTION
-                    ================================= */}
-
                     <p
+
                         className="
+
                             mt-0.5
 
                             min-w-0
@@ -579,40 +639,40 @@ const TrustItem = memo(
                             text-slate-800
 
                             dark:text-slate-200
+
                         "
+
                     >
+
                         {description}
+
                     </p>
+
                 </div>
+
             </div>
+
         );
+
     }
+
 );
+
 
 // =========================================================
 // REWARDS SECTION HEADER
 // =========================================================
-//
-// Preserve:
-//
-// - Original section title
-// - Gradient title text
-// - Original description
-// - Centered alignment
-//
-// Remove:
-//
-// - FSOCIETY://REWARD_LOOP badge
-// - Large top margins
-// - Excessive heading spacing
-//
-// =========================================================
 
 const RewardsHeader = memo(
+
     function RewardsHeader() {
+
         return (
+
             <header
+
                 className="
+
                     mx-auto
 
                     w-full
@@ -620,16 +680,21 @@ const RewardsHeader = memo(
                     max-w-3xl
 
                     text-center
+
                 "
+
             >
-                {/* =====================================
+
+                {/* ========================================
                     SECTION TITLE
-                ===================================== */}
+                ======================================== */}
 
                 <h2
+
                     id="home-rewards-title"
 
                     className={`
+
                         min-w-0
 
                         break-words
@@ -645,12 +710,17 @@ const RewardsHeader = memo(
                         lg:text-[28px]
 
                         ${homeStyles.title}
+
                     `}
+
                 >
-                    Bilim ulashing.{" "}
+
+                    Bilimdan{" "}
 
                     <span
+
                         className="
+
                             bg-gradient-to-r
 
                             from-cyan-600
@@ -664,18 +734,26 @@ const RewardsHeader = memo(
                             dark:from-cyan-300
                             dark:via-indigo-300
                             dark:to-amber-300
+
                         "
+
                     >
-                        Qiymat yarating.
+
+                        natijaga.
+
                     </span>
+
                 </h2>
 
-                {/* =====================================
+
+                {/* ========================================
                     SECTION DESCRIPTION
-                ===================================== */}
+                ======================================== */}
 
                 <p
+
                     className={`
+
                         mx-auto
                         mt-1.5
 
@@ -689,29 +767,44 @@ const RewardsHeader = memo(
                         sm:leading-6
 
                         ${homeStyles.subtitle}
+
                     `}
+
                 >
-                    F.Society’da foydali harakat shunchaki
-                    “activity” emas — u reputation, FCoin
-                    va profil kuchiga aylanadi.
+
+                    Har bir bajarilgan topshiriq,
+
+                    yozilgan kod va foydali yechim —
+
+                    rivojlanish sari bir qadam.
+
                 </p>
+
             </header>
+
         );
+
     }
+
 );
+
 
 // =========================================================
 // HOME REWARDS SECTION
 // =========================================================
 
 function HomeRewards() {
+
     return (
+
         <section
+
             id="about"
 
             aria-labelledby="home-rewards-title"
 
             className={`
+
                 relative
 
                 w-full
@@ -736,49 +829,49 @@ function HomeRewards() {
                 xl:px-8
 
                 ${homeStyles.divider}
+
             `}
+
         >
-            {/* =============================================
+
+            {/* ============================================
                 SHARED HOME BACKGROUND
+
+                Inherit Main.jsx card background.
 
                 No independent section background.
 
-                No decorative glow.
-
-                Inherit the shared Main.jsx card background.
-
-                Horizontal padding matches:
-
-                - HomeHero.jsx
-                - SiteUpdates.jsx
-            ============================================= */}
+                No duplicated background effects.
+            ============================================ */}
 
             <div
+
                 className="
+
                     relative
 
                     w-full
                     min-w-0
+
                 "
+
             >
-                {/* =========================================
-                    COMPACT SECTION HEADER
-                ========================================= */}
+
+                {/* ========================================
+                    SECTION HEADER
+                ======================================== */}
 
                 <RewardsHeader />
 
-                {/* =========================================
-                    REWARD STEPS
 
-                    Compact cards.
-
-                    Automatic responsive columns.
-
-                    Original content preserved.
-                ========================================= */}
+                {/* ========================================
+                    LEARNING AND REWARD CARDS
+                ======================================== */}
 
                 <div
+
                     className="
+
                         mt-3
 
                         grid
@@ -792,36 +885,40 @@ function HomeRewards() {
 
                         sm:mt-4
                         sm:gap-3
+
                     "
 
                     style={REWARD_GRID_STYLE}
+
                 >
+
                     {REWARD_STEPS.map(
+
                         (step) => (
+
                             <RewardStep
-                                key={step.number}
+
+                                key={step.id}
 
                                 {...step}
+
                             />
+
                         )
+
                     )}
+
                 </div>
 
-                {/* =========================================
+
+                {/* ========================================
                     TRUST INDICATORS
-
-                    - Real contribution
-                    - Reputation
-                    - Real-time
-
-                    Reduced padding and spacing.
-
-                    Automatically adapts to the available
-                    container width.
-                ========================================= */}
+                ======================================== */}
 
                 <div
+
                     className={`
+
                         mt-3
 
                         grid
@@ -842,42 +939,45 @@ function HomeRewards() {
                         sm:p-2
 
                         ${homeStyles.surface}
+
                     `}
 
                     style={TRUST_GRID_STYLE}
+
                 >
+
                     {TRUST_ITEMS.map(
+
                         (item) => (
+
                             <TrustItem
+
                                 key={item.id}
 
                                 Icon={item.Icon}
 
                                 label={item.label}
 
-                                description={
-                                    item.description
-                                }
+                                description={item.description}
 
-                                iconClass={
-                                    item.iconClass
-                                }
+                                iconClass={item.iconClass}
+
                             />
+
                         )
+
                     )}
+
                 </div>
 
-                {/* =========================================
-                    END OF SECTION
-
-                    No decorative footer.
-                    No additional empty space.
-                ========================================= */}
-
             </div>
+
         </section>
+
     );
+
 }
+
 
 // =========================================================
 // EXPORT
