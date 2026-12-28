@@ -1,471 +1,290 @@
-import React, { useEffect, useState } from "react";
+// src/pages/dailyTasks/mentor/MentorDailyTasksPage.jsx
 
-import { Link } from "react-router-dom";
+import React, {
+    useMemo,
+} from "react";
+
+
+// =========================================================
+// DAILY PLANNER COMPONENTS
+// =========================================================
+
+import DailyPlannerHeader
+    from "../../../components/dailyTasks/mentor/DailyPlannerHeader";
+
+import DailyPlannerStats
+    from "../../../components/dailyTasks/mentor/DailyPlannerStats";
+
+import DailyPlannerSidebar
+    from "../../../components/dailyTasks/mentor/DailyPlannerSidebar";
+
+import DailyPlannerTable
+    from "../../../components/dailyTasks/mentor/DailyPlannerTable";
+
+import DailyPlannerDetails
+    from "../../../components/dailyTasks/mentor/DailyPlannerDetails";
+
+import DailyPlannerSkeleton
+    from "../../../components/dailyTasks/mentor/DailyPlannerSkeleton";
+
+import DailyPlannerPagination
+    from "../../../components/dailyTasks/mentor/DailyPlannerPagination";
+
+
+// =========================================================
+// EXISTING PLAN CREATOR
+// =========================================================
+
+import DailyPlanCreator
+    from "../../../components/dailyTasks/mentor/DailyPlanCreator";
+
+
+// =========================================================
+// PLANNER CONTROLLER
+// =========================================================
+
+import useMentorDailyPlanner
+    from "../../../hooks/dailyTasks/useMentorDailyPlanner";
+
+
+// =========================================================
+// REQUEST STATUS
+// =========================================================
 
 import {
-    useDispatch,
-    useSelector,
-} from "react-redux";
-
-import {
-    ArrowLeft,
-    CalendarDays,
-    CalendarPlus,
-    ChevronDown,
-    RefreshCw,
-    Users,
-} from "lucide-react";
-
-import DailyPlanActions from "../../../components/dailyTasks/mentor/DailyPlanActions";
-
-import DailyPlanItems from "../../../components/dailyTasks/mentor/DailyPlanItems";
-
-import DailyAssignmentPicker from "../../../components/dailyTasks/mentor/DailyAssignmentPicker";
-
-import DailyPlanCreator from "../../../components/dailyTasks/mentor/DailyPlanCreator";
-
-import {
-    fetchMentorPlans,
-    fetchMentorPlan,
-    clearMentorPlan,
-    selectMentorPlans,
-    selectMentorPlan,
+    MENTOR_DAILY_TASK_REQUEST_STATUS,
 } from "../../../features/dailyTasks/mentorDailyTasksSlice";
 
 
 // =========================================================
-// PLAN STATUS
+// FSOCIETY — MENTOR DAILY PLANNER WORKSPACE
 // =========================================================
-
-const labels = {
-    draft: [
-        "Qoralama",
-        "bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-200",
-    ],
-
-    scheduled: [
-        "Rejalashtirilgan",
-        "bg-indigo-50 text-indigo-800 dark:bg-indigo-400/15 dark:text-indigo-200",
-    ],
-
-    active: [
-        "Faol",
-        "bg-emerald-50 text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-300",
-    ],
-
-    completed: [
-        "Yakunlangan",
-        "bg-cyan-50 text-cyan-800 dark:bg-cyan-400/10 dark:text-cyan-300",
-    ],
-
-    cancelled: [
-        "Bekor qilingan",
-        "bg-rose-50 text-rose-800 dark:bg-rose-400/10 dark:text-rose-300",
-    ],
-};
-
-
+//
+// Layout:
+//
+// - Compact workspace header
+// - Global mentor statistics
+// - Left calendar and status sidebar
+// - Main daily plans table
+// - Server-side search
+// - Numbered pagination
+// - Selected plan details
+//
+// Existing plan functionality preserved:
+//
+// - Create daily plan
+// - Update daily plan
+// - Publish and cancel
+// - Select students
+// - Add assignments
+// - Remove assignments
+// - Reorder assignments
+// - Bonus assignments
+//
+// Authentication and mentor access are protected
+// by the existing MentorRoute.
+//
 // =========================================================
-// MONTHS
-// =========================================================
-
-const months = [
-    "yanvar",
-    "fevral",
-    "mart",
-    "aprel",
-    "may",
-    "iyun",
-    "iyul",
-    "avgust",
-    "sentabr",
-    "oktabr",
-    "noyabr",
-    "dekabr",
-];
 
 
 // =========================================================
-// SHARED STYLES
+// REQUEST STATUS CONSTANTS
 // =========================================================
 
-const panel = `
-    rounded-2xl
-    border
-    border-slate-200
-    bg-white
-    shadow-sm
+const {
 
-    dark:border-white/10
-    dark:bg-[#101b2d]
-`;
+    IDLE,
 
-const button = `
-    inline-flex
-    min-h-11
-    items-center
-    justify-center
-    gap-2
+    LOADING,
 
-    rounded-xl
-    border
-    border-slate-300
+    SUCCEEDED,
 
-    bg-white
+} = MENTOR_DAILY_TASK_REQUEST_STATUS;
+
+
+// =========================================================
+// SHARED EMPTY ARRAY
+// =========================================================
+
+const EMPTY_PLANS = Object.freeze([]);
+
+const EMPTY_DAY_COUNTS = Object.freeze({});
+
+
+// =========================================================
+// WORKSPACE STYLES
+// =========================================================
+
+const WORKSPACE_CLASS = `
+
+    mx-auto
+
+    w-full
+    min-w-0
+    max-w-[1600px]
+
+    space-y-3
 
     px-3
-    text-sm
-    font-semibold
+    py-4
 
-    hover:border-indigo-500
+    text-slate-900
 
-    focus-visible:ring-2
-    focus-visible:ring-indigo-500
+    dark:text-slate-100
 
-    disabled:opacity-50
-
-    dark:border-white/15
-    dark:bg-slate-800
-`;
-
-const row = `
-    grid
-    w-full
-    grid-cols-[auto_minmax(0,1fr)_auto]
-    items-center
-
-    gap-x-2
-    gap-y-1.5
-
-    p-3
-    text-left
-
-    sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]
-    sm:gap-x-5
+    sm:space-y-4
     sm:px-5
-    sm:py-4
+    sm:py-5
+
+    xl:px-6
+
 `;
 
-const bone = `
-    block
-    rounded-lg
-    bg-slate-200
 
-    dark:bg-slate-700
-`;
+// =========================================================
+// MAIN WORKSPACE GRID
+// =========================================================
+//
+// Mobile:
+//
+// Calendar and status filters appear above the table.
+//
+// Desktop:
+//
+// Calendar and filters occupy a compact left sidebar.
+// The table uses all remaining workspace width.
+//
+// =========================================================
 
-const arrow = `
-    col-start-3
-    row-start-1
-    row-span-2
+const WORKSPACE_GRID_CLASS = `
 
     grid
-    h-8
-    w-8
-    place-items-center
+    min-w-0
+    items-start
 
-    rounded-xl
+    grid-cols-1
 
-    sm:col-start-4
-    sm:row-span-1
+    gap-3
+
+    lg:grid-cols-[250px_minmax(0,1fr)]
+
+    xl:grid-cols-[280px_minmax(0,1fr)]
+
+    xl:gap-4
+
 `;
 
 
 // =========================================================
-// PLAN DATE
+// NORMALIZE FILTER STATUS
 // =========================================================
 
-function PlanDate({ date }) {
-    const [year, month, day] = date.split("-");
-
-    const name = months[Number(month) - 1];
-
-    const label = `${Number(day)}-${name} ${year}`;
+function normalizeStatus(value) {
 
     return (
-        <time
-            dateTime={date}
-            title={label}
-            className="
-                col-start-1
-                row-span-2
 
-                w-14
-                overflow-hidden
+        value ||
 
-                rounded-xl
-                border
-                border-indigo-200
+        "all"
 
-                bg-indigo-50
-
-                text-center
-                text-indigo-900
-
-                dark:border-indigo-400/25
-                dark:bg-indigo-400/10
-                dark:text-indigo-100
-
-                sm:row-span-1
-                sm:w-[68px]
-            "
-        >
-            <span className="sr-only">
-                {label}
-            </span>
-
-            <span
-                aria-hidden="true"
-                className="
-                    block
-                    bg-indigo-600
-                    py-0.5
-
-                    text-[11px]
-                    font-bold
-                    uppercase
-                    tracking-wider
-                    text-white
-                "
-            >
-                {name.slice(0, 3)}
-            </span>
-
-            <span
-                aria-hidden="true"
-                className="
-                    block
-                    pt-1
-
-                    text-xl
-                    font-bold
-                    leading-5
-                "
-            >
-                {day}
-            </span>
-
-            <span
-                aria-hidden="true"
-                className="
-                    block
-                    pb-1
-
-                    text-[11px]
-                    font-medium
-                "
-            >
-                {year}
-            </span>
-        </time>
     );
+
 }
 
 
 // =========================================================
-// SKELETON LOADING
+// LIST REQUEST MATCHING
+// =========================================================
+//
+// Prevent displaying previous filter results during
+// the transition to the next request.
+//
 // =========================================================
 
-function Skeleton({ detail = false }) {
-    return (
-        <div
-            role="status"
-            className="
-                space-y-3
-                motion-safe:animate-pulse
-            "
-        >
-            <span className="sr-only">
-                {detail
-                    ? "Reja yuklanmoqda…"
-                    : "Rejalar yuklanmoqda…"
-                }
-            </span>
+function matchesCurrentList(
 
-            {detail ? (
-                <div className="space-y-3">
-                    <span
-                        className={`${bone} h-4 w-2/5`}
-                    />
+    params,
 
-                    <span
-                        className={`${bone} h-12`}
-                    />
+    filters
 
-                    <span
-                        className={`${bone} h-12`}
-                    />
-                </div>
-            ) : (
-                [1, 2, 3, 4].map((n) => (
-                    <div
-                        key={n}
-                        aria-hidden="true"
-                        className={`${panel} ${row}`}
-                    >
-                        {/* DATE */}
+) {
 
-                        <span
-                            className={`
-                                ${bone}
+    if (
 
-                                row-span-2
-                                h-16
-                                w-14
+        !params ||
 
-                                sm:row-span-1
-                                sm:w-[68px]
-                            `}
-                        />
+        !filters
 
-                        {/* TITLE AND AUDIENCE */}
+    ) {
 
-                        <div className="space-y-2">
-                            <span
-                                className={`
-                                    ${bone}
+        return false;
 
-                                    ${
-                                        n % 2
-                                            ? "h-5 w-2/3 max-w-64"
-                                            : "h-5 w-1/2 max-w-48"
-                                    }
-                                `}
-                            />
-
-                            <span
-                                className={`
-                                    ${bone}
-                                    h-4
-                                    w-4/5
-                                    max-w-40
-                                `}
-                            />
-                        </div>
-
-                        {/* STATUS */}
-
-                        <span
-                            className={`
-                                ${bone}
-
-                                col-start-2
-                                h-6
-                                w-24
-                                max-w-full
-
-                                sm:col-start-3
-                            `}
-                        />
-
-                        {/* EXPAND ICON */}
-
-                        <span
-                            className={`${bone} ${arrow}`}
-                        />
-                    </div>
-                ))
-            )}
-        </div>
-    );
-}
-
-
-// =========================================================
-// ERROR STATE
-// =========================================================
-
-function Failure({ error, retry }) {
-    return (
-        <div
-            role="alert"
-            className="
-                flex
-                flex-wrap
-                items-center
-                justify-between
-                gap-3
-            "
-        >
-            <p
-                className="
-                    text-rose-700
-                    dark:text-rose-300
-                "
-            >
-                {error?.message ||
-                    "Ma’lumotni yuklab bo‘lmadi."}
-            </p>
-
-            <button
-                type="button"
-                className={button}
-                onClick={retry}
-            >
-                Qayta urinish
-            </button>
-        </div>
-    );
-}
-
-
-// =========================================================
-// PLAN DETAILS
-// =========================================================
-
-function Details({ detail, retry }) {
-    if (detail.status === "failed") {
-        return (
-            <Failure
-                error={detail.error}
-                retry={retry}
-            />
-        );
-    }
-
-    const plan = detail.data;
-
-    if (!plan) {
-        return <Skeleton detail />;
     }
 
     return (
-        <DailyPlanActions
-            key={plan.plan_id}
-            plan={plan}
-        >
-            {/* DESCRIPTION */}
 
-            {plan.description && (
-                <p className="whitespace-pre-wrap">
-                    {plan.description}
-                </p>
-            )}
+        Number(params.page) === Number(filters.page) &&
 
-            {/* PLAN INFORMATION */}
+        Number(params.page_size) === Number(filters.page_size) &&
 
-            <p className="font-semibold">
-                {plan.items.length
-                    ? `${plan.items.length} ta topshiriq`
-                    : "Hali topshiriq qo‘shilmagan"
-                }
+        String(params.search ?? "") ===
 
-                {plan.audience === "selected" &&
-                    ` · ${plan.selected_students.length} nafar o‘quvchi`
-                }
-            </p>
+            String(filters.search ?? "") &&
 
-            {/* PLAN ITEMS */}
+        normalizeStatus(params.status) ===
 
-            <DailyPlanItems plan={plan} />
+            normalizeStatus(filters.status) &&
 
-            {/* ASSIGNMENT PICKER */}
+        String(params.date ?? "") ===
 
-            {plan.status === "draft" && (
-                <DailyAssignmentPicker plan={plan} />
-            )}
-        </DailyPlanActions>
+            String(filters.date ?? "")
+
     );
+
+}
+
+
+// =========================================================
+// SELECTED PLAN SUMMARY
+// =========================================================
+//
+// The table contains compact plan summaries.
+//
+// Full details are requested separately when the mentor
+// selects a row.
+//
+// =========================================================
+
+function findSelectedPlan(
+
+    plans,
+
+    selectedPlanId
+
+) {
+
+    if (
+
+        !selectedPlanId ||
+
+        !Array.isArray(plans)
+
+    ) {
+
+        return null;
+
+    }
+
+    return plans.find(
+
+        (plan) =>
+
+            String(plan.plan_id) ===
+
+            String(selectedPlanId)
+
+    ) ?? null;
+
 }
 
 
@@ -473,573 +292,758 @@ function Details({ detail, retry }) {
 // MENTOR DAILY TASKS PAGE
 // =========================================================
 
-export default function MentorDailyTasksPage() {
-    const dispatch = useDispatch();
+function MentorDailyTasksPage() {
 
     // =====================================================
-    // REDUX
+    // WORKSPACE CONTROLLER
     // =====================================================
 
-    const list = useSelector(selectMentorPlans);
+    const planner = useMentorDailyPlanner();
 
-    const detail = useSelector(selectMentorPlan);
 
-    const owner = useSelector(
-        (state) => state.mentorDailyTasks.ownerId
+    // =====================================================
+    // AUTHENTICATION
+    // =====================================================
+
+    const {
+
+        canFetch,
+
+        ownerId,
+
+    } = planner;
+
+
+    // =====================================================
+    // REQUEST STATES
+    // =====================================================
+
+    const {
+
+        list,
+
+        detail,
+
+        summary,
+
+        mutationLoading,
+
+    } = planner;
+
+
+    // =====================================================
+    // CURRENT LIST VALIDATION
+    // =====================================================
+
+    const isCurrentList = useMemo(
+
+        () => matchesCurrentList(
+
+            list.params,
+
+            planner.filters
+
+        ),
+
+        [
+
+            list.params,
+
+            planner.filters,
+
+        ]
+
     );
 
-    // =====================================================
-    // LOCAL STATE
-    // =====================================================
-
-    const [page, setPage] = useState(1);
 
     // =====================================================
-    // FETCH PLANS
+    // CURRENT PLAN RESULTS
     // =====================================================
 
-    useEffect(() => {
-        if (!owner) return;
+    const plans = (
 
-        const job = dispatch(
-            fetchMentorPlans({ page })
+        canFetch &&
+
+        isCurrentList
+
+    )
+
+        ? planner.plans
+
+        : EMPTY_PLANS;
+
+
+    // =====================================================
+    // TOTAL FILTERED RESULTS
+    // =====================================================
+
+    const totalCount = (
+
+        canFetch &&
+
+        isCurrentList
+
+    )
+
+        ? planner.count
+
+        : 0;
+
+
+    // =====================================================
+    // CATALOG LOADING
+    // =====================================================
+
+    const listLoading = (
+
+        !isCurrentList ||
+
+        list.status === IDLE ||
+
+        list.status === LOADING
+
+    );
+
+
+    // =====================================================
+    // CURRENT SUMMARY VALIDATION
+    // =====================================================
+
+    const isCurrentSummary = (
+
+        summary.params?.month === planner.month
+
+    );
+
+
+    // =====================================================
+    // SUMMARY LOADING
+    // =====================================================
+
+    const summaryLoading = (
+
+        !isCurrentSummary ||
+
+        summary.status === IDLE ||
+
+        summary.status === LOADING
+
+    );
+
+
+    // =====================================================
+    // GLOBAL REFRESH STATE
+    // =====================================================
+
+    const refreshing = (
+
+        list.status === LOADING ||
+
+        summary.status === LOADING ||
+
+        (
+
+            planner.isDetailOpen &&
+
+            detail.status === LOADING
+
+        )
+
+    );
+
+
+    // =====================================================
+    // CALENDAR DATA
+    // =====================================================
+
+    const dayCounts = (
+
+        isCurrentSummary &&
+
+        planner.calendar
+
+    )
+
+        ? planner.dayCounts
+
+        : EMPTY_DAY_COUNTS;
+
+
+    // =====================================================
+    // SELECTED PLAN LIST SUMMARY
+    // =====================================================
+
+    const selectedPlanSummary = useMemo(
+
+        () => findSelectedPlan(
+
+            plans,
+
+            planner.selectedPlanId
+
+        ),
+
+        [
+
+            plans,
+
+            planner.selectedPlanId,
+
+        ]
+
+    );
+
+
+    // =====================================================
+    // SELECTED PLAN
+    // =====================================================
+    //
+    // Prefer full detail when it is available.
+    //
+    // Otherwise use the compact table summary so the
+    // selected plan title remains visible while loading.
+    //
+    // =====================================================
+
+    const selectedPlan =
+
+        planner.selectedPlan ??
+
+        selectedPlanSummary;
+
+
+    // =====================================================
+    // INTERACTION STATE
+    // =====================================================
+
+    const controlsDisabled = (
+
+        !canFetch ||
+
+        mutationLoading
+
+    );
+
+
+    // =====================================================
+    // PAGINATION FOOTER
+    // =====================================================
+
+    const showPagination = (
+
+        isCurrentList &&
+
+        list.status === SUCCEEDED &&
+
+        totalCount > 0
+
+    );
+
+
+    // =====================================================
+    // AUTHENTICATION LOADING
+    // =====================================================
+    //
+    // MentorRoute remains responsible for access control.
+    //
+    // The workspace skeleton prevents an empty or
+    // partially rendered planner during session setup.
+    //
+    // =====================================================
+
+    if (!canFetch) {
+
+        return (
+
+            <main
+
+                className={WORKSPACE_CLASS}
+
+            >
+
+                <DailyPlannerSkeleton
+
+                    includeHeader
+
+                    includeStats
+
+                    includeSidebar
+
+                    includeToolbar
+
+                    includePagination
+
+                    rows={6}
+
+                />
+
+            </main>
+
         );
 
-        return () => {
-            job.abort();
+    }
 
-            dispatch(clearMentorPlan());
-        };
-    }, [dispatch, owner, page]);
 
     // =====================================================
-    // DERIVED DATA
-    // =====================================================
-
-    const data =
-        list.params?.page === page
-            ? list.data
-            : null;
-
-    const loading =
-        list.status === "loading" ||
-        list.status === "idle";
-
-    // =====================================================
-    // REFRESH
-    // =====================================================
-
-    const refresh = () => {
-        dispatch(
-            fetchMentorPlans({ page })
-        );
-    };
-
-    // =====================================================
-    // RENDER
+    // MAIN WORKSPACE
     // =====================================================
 
     return (
+
         <main
-            className="
-                mx-auto
-                w-full
-                min-w-0
-                max-w-6xl
 
-                space-y-3
+            className={WORKSPACE_CLASS}
 
-                px-3
-                py-4
-
-                text-slate-900
-
-                [overflow-wrap:anywhere]
-
-                dark:text-slate-100
-
-                sm:px-6
-                sm:py-6
-            "
         >
-            {/* ========================================= */}
-            {/* PAGE HEADER                               */}
-            {/* ========================================= */}
 
-            <header
-                className={`
-                    ${panel}
+            {/* ======================================== */}
+            {/* 01. COMPACT WORKSPACE HEADER             */}
+            {/* ======================================== */}
 
-                    flex
-                    flex-col
-                    gap-3
+            <DailyPlannerHeader
 
-                    bg-gradient-to-r
-                    from-indigo-50
-                    via-white
-                    to-cyan-50
+                loading={
 
-                    p-4
+                    listLoading &&
 
-                    dark:from-[#141c38]
-                    dark:via-[#101b2d]
-                    dark:to-[#102632]
+                    summaryLoading
 
-                    sm:flex-row
-                    sm:items-center
-                    sm:justify-between
-                    sm:px-5
-                `}
+                }
+
+                refreshing={refreshing}
+
+                disabled={controlsDisabled}
+
+                onRefresh={planner.refresh}
+
+                createAction={
+
+                    <DailyPlanCreator
+
+                        key={ownerId}
+
+                    />
+
+                }
+
+            />
+
+
+            {/* ======================================== */}
+            {/* 02. GLOBAL STATISTICS                    */}
+            {/* ======================================== */}
+            {/*
+                Statistics describe all mentor plans.
+
+                They are independent of catalog search,
+                pagination and selected status filters.
+            */}
+
+            <DailyPlannerStats
+
+                statistics={
+
+                    planner.statistics
+
+                }
+
+                loading={summaryLoading}
+
+                refreshing={
+
+                    summary.status === LOADING
+
+                }
+
+                error={
+
+                    isCurrentSummary
+
+                        ? summary.error
+
+                        : null
+
+                }
+
+                onRetry={planner.retrySummary}
+
+            />
+
+
+            {/* ======================================== */}
+            {/* 03. WORKSPACE GRID                       */}
+            {/* ======================================== */}
+
+            <div
+
+                className={WORKSPACE_GRID_CLASS}
+
             >
-                {/* HEADER INFORMATION */}
 
-                <div
+                {/* ==================================== */}
+                {/* LEFT SIDEBAR                         */}
+                {/* ==================================== */}
+
+                <aside
+
+                    aria-label="Kalendar va reja filtrlari"
+
                     className="
-                        flex
+
                         min-w-0
-                        items-center
-                        gap-3
+
                     "
+
                 >
-                    <CalendarDays
-                        size={48}
-                        aria-hidden="true"
-                        className="
-                            shrink-0
-                            rounded-xl
 
-                            bg-indigo-500/10
-                            p-2.5
+                    <DailyPlannerSidebar
 
-                            text-indigo-700
-                            dark:text-indigo-300
-                        "
+                        // =============================
+
+                        // CALENDAR
+
+                        // =============================
+
+                        month={planner.month}
+
+                        today={planner.today}
+
+                        selectedDate={
+
+                            planner.date || null
+
+                        }
+
+                        dayCounts={dayCounts}
+
+                        markersLoading={summaryLoading}
+
+                        markersError={
+
+                            isCurrentSummary
+
+                                ? summary.error
+
+                                : null
+
+                        }
+
+                        // =============================
+
+                        // STATUS FILTER
+
+                        // =============================
+
+                        status={planner.status}
+
+                        statistics={
+
+                            planner.statistics
+
+                        }
+
+                        statusLoading={summaryLoading}
+
+                        disabled={controlsDisabled}
+
+                        // =============================
+
+                        // CALLBACKS
+
+                        // =============================
+
+                        onMonthChange={
+
+                            planner.setMonth
+
+                        }
+
+                        onDateChange={
+
+                            planner.setDate
+
+                        }
+
+                        onStatusChange={
+
+                            planner.setStatus
+
+                        }
+
                     />
 
-                    <div className="min-w-0">
-                        <Link
-                            to="/assignments/mentor"
-                            className="
-                                inline-flex
-                                items-center
-                                gap-1
+                </aside>
 
-                                text-sm
-                                font-medium
-                                text-cyan-800
 
-                                hover:underline
+                {/* ==================================== */}
+                {/* MAIN CONTENT                         */}
+                {/* ==================================== */}
 
-                                dark:text-cyan-300
-                            "
-                        >
-                            <ArrowLeft size={15} />
+                <section
 
-                            Mentor paneli
-                        </Link>
+                    aria-label="Kunlik rejalar"
 
-                        <h1
-                            className="
-                                flex
-                                flex-wrap
-                                items-center
-                                gap-2
-
-                                text-xl
-                                font-bold
-
-                                sm:text-2xl
-                            "
-                        >
-                            Kunlik rejalar
-
-                            {data && (
-                                <span
-                                    className="
-                                        rounded-lg
-                                        bg-cyan-500/10
-
-                                        px-2
-                                        py-1
-
-                                        text-xs
-                                        text-cyan-900
-
-                                        dark:text-cyan-200
-                                    "
-                                >
-                                    {data.count} ta
-                                </span>
-                            )}
-                        </h1>
-                    </div>
-                </div>
-
-                {/* HEADER ACTIONS */}
-
-                <div
                     className="
-                        flex
+
                         min-w-0
-                        flex-wrap
-                        items-start
-                        gap-2
 
-                        [&>div]:min-w-0
-                        [&>div]:flex-1
+                        space-y-3
 
-                        sm:[&>div]:flex-none
+                        sm:space-y-4
 
-                        [&_p]:text-amber-900
-                        dark:[&_p]:text-amber-300
                     "
+
                 >
-                    {/* REFRESH */}
 
-                    <button
-                        type="button"
-                        className={`
-                            ${button}
+                    {/* ================================ */}
+                    {/* DAILY PLANS TABLE                */}
+                    {/* ================================ */}
 
-                            shadow-sm
+                    <DailyPlannerTable
 
-                            hover:text-indigo-700
-                            dark:hover:text-cyan-200
-                        `}
-                        disabled={loading || !owner}
-                        onClick={refresh}
-                        title="Yangilash"
-                        aria-label="Yangilash"
-                    >
-                        <RefreshCw
-                            size={17}
-                            className={
-                                loading
-                                    ? "motion-safe:animate-spin"
-                                    : ""
+                        // =============================
+
+                        // DATA
+
+                        // =============================
+
+                        plans={plans}
+
+                        totalCount={totalCount}
+
+                        selectedPlanId={
+
+                            planner.selectedPlanId
+
+                        }
+
+                        // =============================
+
+                        // SEARCH
+
+                        // =============================
+
+                        search={planner.search}
+
+                        onSearchChange={
+
+                            planner.setSearch
+
+                        }
+
+                        // =============================
+
+                        // REQUEST STATE
+
+                        // =============================
+
+                        loading={listLoading}
+
+                        refreshing={
+
+                            list.status === LOADING
+
+                        }
+
+                        error={
+
+                            isCurrentList
+
+                                ? list.error
+
+                                : null
+
+                        }
+
+                        disabled={controlsDisabled}
+
+                        // =============================
+
+                        // FILTER STATE
+
+                        // =============================
+
+                        hasActiveFilters={
+
+                            planner.hasActiveFilters
+
+                        }
+
+                        onResetFilters={
+
+                            planner.resetFilters
+
+                        }
+
+                        // =============================
+
+                        // PLAN SELECTION
+
+                        // =============================
+
+                        onSelectPlan={(planId) => {
+
+                            if (
+
+                                String(planId) ===
+
+                                planner.selectedPlanId
+
+                            ) {
+
+                                planner.closePlan();
+
+                                return;
+
                             }
-                        />
 
-                        <span className="hidden lg:inline">
-                            Yangilash
-                        </span>
-                    </button>
+                            planner.selectPlan(planId);
 
-                    {/* CREATE PLAN */}
+                        }}
 
-                    {owner && (
-                        <DailyPlanCreator key={owner} />
-                    )}
-                </div>
-            </header>
+                        // =============================
 
-            {/* ========================================= */}
-            {/* LOADING                                   */}
-            {/* ========================================= */}
+                        // RETRY
 
-            {loading && !data && <Skeleton />}
+                        // =============================
 
-            {/* ========================================= */}
-            {/* ERROR                                     */}
-            {/* ========================================= */}
+                        onRetry={
 
-            {list.status === "failed" && (
-                <div className={`${panel} p-4`}>
-                    <Failure
-                        error={list.error}
-                        retry={refresh}
-                    />
-                </div>
-            )}
+                            planner.retryPlans
 
-            {/* ========================================= */}
-            {/* EMPTY STATE                               */}
-            {/* ========================================= */}
+                        }
 
-            {data?.count === 0 && (
-                <div
-                    className={`
-                        ${panel}
-                        p-6
-                        text-center
-                    `}
-                >
-                    <CalendarPlus
-                        className="
-                            mx-auto
-                            mb-2
+                        // =============================
 
-                            text-indigo-600
-                            dark:text-indigo-300
-                        "
-                    />
+                        // PAGINATION FOOTER
 
-                    <h2 className="font-bold">
-                        Hali kunlik reja yo‘q
-                    </h2>
+                        // =============================
 
-                    <p className="mt-1 text-sm">
-                        Birinchi qoralamani yaratish uchun
-                        «Yangi reja»ni bosing.
-                    </p>
-                </div>
-            )}
+                        footer={
 
-            {/* ========================================= */}
-            {/* PLAN CARDS                                */}
-            {/* ========================================= */}
+                            showPagination
 
-            {data?.results.map((plan) => {
-                const id = plan.plan_id;
+                                ? (
 
-                const open =
-                    detail.planId === String(id);
+                                    <DailyPlannerPagination
 
-                const [label, color] =
-                    labels[plan.status] || [
-                        plan.status,
-                        "",
-                    ];
+                                        currentPage={
 
-                const read = () => {
-                    dispatch(fetchMentorPlan(id));
-                };
+                                            planner.page
 
-                return (
-                    <article
-                        key={id}
-                        className={`
-                            ${panel}
+                                        }
 
-                            ${
-                                open
-                                    ? "ring-2 ring-indigo-400"
-                                    : "hover:border-indigo-400 dark:hover:border-indigo-400/60"
-                            }
-                        `}
-                    >
-                        {/* PLAN SUMMARY */}
+                                        totalPages={
 
-                        <button
-                            type="button"
-                            className={`
-                                ${row}
+                                            planner.totalPages
 
-                                group
-                                rounded-2xl
+                                        }
 
-                                hover:bg-indigo-500/5
+                                        totalCount={
 
-                                focus-visible:ring-2
-                                focus-visible:ring-indigo-500
-                            `}
-                            aria-expanded={open}
-                            aria-controls={`plan-${id}`}
-                            onClick={() => {
-                                if (open) {
-                                    dispatch(
-                                        clearMentorPlan()
-                                    );
+                                            totalCount
 
-                                    return;
-                                }
+                                        }
 
-                                read();
-                            }}
-                        >
-                            {/* DATE */}
+                                        pageSize={
 
-                            <PlanDate date={plan.date} />
+                                            planner.pageSize
 
-                            {/* TITLE AND AUDIENCE */}
+                                        }
 
-                            <span
-                                className="
-                                    col-start-2
-                                    row-start-1
-                                    min-w-0
-                                "
-                            >
-                                <strong
-                                    className="
-                                        block
-                                        text-base
+                                        loading={listLoading}
 
-                                        sm:text-lg
-                                    "
-                                >
-                                    {plan.title}
-                                </strong>
+                                        disabled={
 
-                                <span
-                                    className="
-                                        mt-1
-                                        flex
-                                        items-center
-                                        gap-1.5
+                                            controlsDisabled
 
-                                        text-sm
-                                        text-slate-600
+                                        }
 
-                                        dark:text-slate-300
-                                    "
-                                >
-                                    <Users
-                                        size={15}
-                                        className="shrink-0"
+                                        onPageChange={
+
+                                            planner.setPage
+
+                                        }
+
+                                        onPageSizeChange={
+
+                                            planner.setPageSize
+
+                                        }
+
                                     />
 
-                                    {plan.audience === "all"
-                                        ? "Barcha o‘quvchilar"
-                                        : "Tanlangan o‘quvchilar"
-                                    }
-                                </span>
-                            </span>
+                                )
 
-                            {/* STATUS */}
+                                : null
 
-                            <span
-                                className={`
-                                    col-start-2
-                                    row-start-2
+                        }
 
-                                    inline-flex
-                                    min-w-0
-                                    max-w-full
-                                    items-center
-                                    gap-1.5
+                    />
 
-                                    justify-self-start
 
-                                    rounded-full
-                                    px-2
-                                    py-1
+                    {/* ================================ */}
+                    {/* SELECTED DAILY PLAN DETAILS      */}
+                    {/* ================================ */}
+                    {/*
+                        No empty details container is
+                        rendered when no plan is selected.
 
-                                    text-xs
-                                    font-semibold
+                        The main table always uses all
+                        available workspace width.
+                    */}
 
-                                    sm:col-start-3
-                                    sm:row-start-1
+                    {planner.isDetailOpen && (
 
-                                    ${color}
-                                `}
-                            >
-                                <span
-                                    className="
-                                        h-1.5
-                                        w-1.5
-                                        shrink-0
+                        <DailyPlannerDetails
 
-                                        rounded-full
-                                        bg-current
-                                    "
-                                />
+                            key={
 
-                                {label}
-                            </span>
+                                planner.selectedPlanId
 
-                            {/* EXPAND BUTTON */}
+                            }
 
-                            <span
-                                className={`
-                                    ${arrow}
+                            selectedPlanId={
 
-                                    bg-indigo-500/10
-                                    text-indigo-700
+                                planner.selectedPlanId
 
-                                    group-hover:bg-indigo-500/20
+                            }
 
-                                    dark:text-indigo-200
-                                `}
-                            >
-                                <ChevronDown
-                                    size={18}
-                                    className={`
-                                        motion-safe:transition-transform
+                            selectedPlan={selectedPlan}
 
-                                        ${
-                                            open
-                                                ? "rotate-180"
-                                                : ""
-                                        }
-                                    `}
-                                />
-                            </span>
-                        </button>
+                            detail={detail}
 
-                        {/* PLAN DETAILS */}
+                            disabled={controlsDisabled}
 
-                        <div
-                            id={`plan-${id}`}
-                            hidden={!open}
-                            className="
-                                rounded-b-2xl
+                            onClose={
 
-                                border-t
-                                border-slate-200
+                                planner.closePlan
 
-                                bg-slate-50
+                            }
 
-                                p-3
-                                text-sm
+                            onRetry={
 
-                                dark:border-white/10
-                                dark:bg-[#0c1526]
+                                planner.retryPlan
 
-                                sm:p-5
-                            "
-                        >
-                            {open && (
-                                <Details
-                                    detail={detail}
-                                    retry={read}
-                                />
-                            )}
-                        </div>
-                    </article>
-                );
-            })}
+                            }
 
-            {/* ========================================= */}
-            {/* PAGINATION                                */}
-            {/* ========================================= */}
+                        />
 
-            {(page > 1 || data?.next) && (
-                <nav
-                    aria-label="Rejalar sahifalari"
-                    className={`
-                        ${panel}
+                    )}
 
-                        flex
-                        flex-wrap
-                        items-center
-                        justify-between
-                        gap-1
+                </section>
 
-                        p-3
-                    `}
-                >
-                    <button
-                        type="button"
-                        className={button}
-                        disabled={loading || page === 1}
-                        onClick={() => setPage(page - 1)}
-                    >
-                        Oldingi
-                    </button>
+            </div>
 
-                    <span>{page}</span>
-
-                    <button
-                        type="button"
-                        className={button}
-                        disabled={loading || !data?.next}
-                        onClick={() => setPage(page + 1)}
-                    >
-                        Keyingi
-                    </button>
-                </nav>
-            )}
         </main>
+
     );
+
 }
+
+
+// =========================================================
+// DEFAULT EXPORT
+// =========================================================
+
+export default MentorDailyTasksPage;
