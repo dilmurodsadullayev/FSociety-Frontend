@@ -1,178 +1,436 @@
-
 // src/components/profile/ProfileContent.jsx
 
-import React, { memo, useId } from "react";
+import React, {
+    memo,
+    useId,
+} from "react";
 
-import ProfilePosts from "./ProfilePosts";
-import ProfileProjects from "./ProfileProjects";
-import ProfileRoadmap from "./ProfileRoadmap";
-import ProfileAchievements from "./achievements/ProfileAchievements";
-
-import ProfileContentTabs from "./content/ProfileContentTabs";
 
 // =========================================================
-// PROFILE CONTENT
+// PROFILE CONTENT COMPONENTS
+// =========================================================
+
+import ProfilePosts
+    from "./ProfilePosts";
+
+import ProfileProjects
+    from "./ProfileProjects";
+
+import ProfileRoadmap
+    from "./ProfileRoadmap";
+
+import ProfileAchievements
+    from "./achievements/ProfileAchievements";
+
+import ProfileStatistics
+    from "./statistics/ProfileStatistics";
+
+
+// =========================================================
+// PROFILE NAVIGATION
+// =========================================================
+
+import ProfileContentTabs
+    from "./content/ProfileContentTabs";
+
+
+// =========================================================
+// FSOCIETY — PROFILE CONTENT
+// =========================================================
 //
-// Original parent contract is unchanged:
+// Supported tabs:
+//
+// - projects
+// - posts
+// - roadmap
+// - achievements
+// - statistics
+//
+// Parent contract:
 //
 // - username
 // - activeTab
 // - onTabChange
+// - achievements
+// - isOwner
+// - assignmentStatistics
 //
-// The existing Posts / Projects / Roadmap components
-// retain ownership of their API calls, pagination,
-// Redux state, loading states and modals.
+// Existing child components retain ownership of:
 //
-// Only the active child component is mounted, matching
-// the previous behavior when users switch tabs.
+// - API requests
+// - Pagination
+// - Redux state
+// - Loading states
+// - Error states
+// - Modals
 //
-// Active tab persistence is handled by useProfilePage.js.
+// Only the selected child component is mounted.
 //
-// Active tab visual styling is handled by
-// ProfileContentTabs.jsx.
+// Tab persistence is controlled by useProfilePage.
+//
+// Tab appearance is controlled by ProfileContentTabs.
+//
+// Assignment statistics are provided by the existing
+// profile API response.
+//
 // =========================================================
 
-const ProfileContent = ({
+
+// =========================================================
+// PROFILE CONTENT
+// =========================================================
+
+function ProfileContent({
+
     username,
+
     activeTab = "projects",
+
     onTabChange,
+
     achievements,
+
     isOwner,
-}) => {
+
+    assignmentStatistics = null,
+
+}) {
+
+
     // =====================================================
-    // UNIQUE ID
+    // UNIQUE ACCESSIBILITY ID
     // =====================================================
 
     const generatedId = useId();
 
-    const idPrefix = `profile-content-${generatedId}`;
+    const idPrefix =
+
+        `profile-content-${generatedId}`;
+
 
     // =====================================================
-    // RENDER
+    // RENDER PROFILE CONTENT
     // =====================================================
 
     return (
+
         <section
+
             aria-label="Profil kontenti"
+
             className="
                 relative
+
                 min-w-0
                 w-full
             "
-            data-active-tab={activeTab}
+
+            data-active-tab={
+                activeTab
+            }
         >
-            {/* =====================================
-                TAB NAVIGATION
+
+            {/* =============================================
+                PROFILE TAB NAVIGATION
 
                 - Projects
                 - Posts / Answers
                 - Roadmap
+                - Achievements
+                - Statistics
 
-                The selected tab is controlled by
-                useProfilePage.js and persisted in
-                localStorage per username.
-            ====================================== */}
+                Selected tab is persisted separately
+                for every profile username.
+            ============================================== */}
 
             <ProfileContentTabs
-                activeTab={activeTab}
-                onTabChange={onTabChange}
-                idPrefix={idPrefix}
+
+                activeTab={
+                    activeTab
+                }
+
+                onTabChange={
+                    onTabChange
+                }
+
+                idPrefix={
+                    idPrefix
+                }
+
             />
 
-            {/* =====================================
+
+            {/* =============================================
                 CONTENT PANELS
 
-                All three panel elements exist for
-                valid accessibility references.
+                Every tab panel exists in the DOM
+                to preserve valid aria references.
 
-                Their inner components mount only
-                when the corresponding tab is active.
-            ====================================== */}
+                Child components are mounted only
+                when their corresponding tab is active.
+            ============================================== */}
 
-            {/* =====================================
-                PROJECTS
-            ====================================== */}
+
+            {/* =============================================
+                01. PROJECTS
+            ============================================== */}
 
             <div
-                id={`${idPrefix}-panel-projects`}
+
+                id={
+                    `${idPrefix}-panel-projects`
+                }
+
                 role="tabpanel"
-                aria-labelledby={`${idPrefix}-tab-projects`}
+
+                aria-labelledby={
+                    `${idPrefix}-tab-projects`
+                }
+
                 tabIndex={0}
-                hidden={activeTab !== "projects"}
+
+                hidden={
+                    activeTab !== "projects"
+                }
+
                 className="
                     min-w-0
                     w-full
+
                     space-y-4
+
+                    focus-visible:outline-none
                 "
             >
+
                 {activeTab === "projects" && (
+
                     <ProfileProjects
-                        username={username}
+
+                        username={
+                            username
+                        }
+
                     />
+
                 )}
+
             </div>
 
-            {/* =====================================
-                POSTS / ANSWERS
-            ====================================== */}
+
+            {/* =============================================
+                02. POSTS / ANSWERS
+            ============================================== */}
 
             <div
-                id={`${idPrefix}-panel-posts`}
+
+                id={
+                    `${idPrefix}-panel-posts`
+                }
+
                 role="tabpanel"
-                aria-labelledby={`${idPrefix}-tab-posts`}
+
+                aria-labelledby={
+                    `${idPrefix}-tab-posts`
+                }
+
                 tabIndex={0}
-                hidden={activeTab !== "posts"}
+
+                hidden={
+                    activeTab !== "posts"
+                }
+
                 className="
                     min-w-0
                     w-full
+
                     space-y-4
+
+                    focus-visible:outline-none
                 "
             >
+
                 {activeTab === "posts" && (
+
                     <ProfilePosts
-                        username={username}
+
+                        username={
+                            username
+                        }
+
                     />
+
                 )}
+
             </div>
 
-            {/* =====================================
-                ROADMAP
-            ====================================== */}
+
+            {/* =============================================
+                03. ROADMAP
+            ============================================== */}
 
             <div
-                id={`${idPrefix}-panel-roadmap`}
+
+                id={
+                    `${idPrefix}-panel-roadmap`
+                }
+
                 role="tabpanel"
-                aria-labelledby={`${idPrefix}-tab-roadmap`}
+
+                aria-labelledby={
+                    `${idPrefix}-tab-roadmap`
+                }
+
                 tabIndex={0}
-                hidden={activeTab !== "roadmap"}
+
+                hidden={
+                    activeTab !== "roadmap"
+                }
+
                 className="
                     min-w-0
                     w-full
+
                     space-y-4
+
+                    focus-visible:outline-none
                 "
             >
+
                 {activeTab === "roadmap" && (
+
                     <ProfileRoadmap
-                        username={username}
+
+                        username={
+                            username
+                        }
+
                     />
+
                 )}
+
             </div>
+
+
+            {/* =============================================
+                04. ACHIEVEMENTS
+
+                Existing achievement state and profile
+                ownership information are preserved.
+            ============================================== */}
+
             <div
-                id={`${idPrefix}-panel-achievements`}
+
+                id={
+                    `${idPrefix}-panel-achievements`
+                }
+
                 role="tabpanel"
-                aria-labelledby={`${idPrefix}-tab-achievements`}
+
+                aria-labelledby={
+                    `${idPrefix}-tab-achievements`
+                }
+
                 tabIndex={0}
-                hidden={activeTab !== "achievements"}
-                className="min-w-0 w-full"
+
+                hidden={
+                    activeTab !== "achievements"
+                }
+
+                className="
+                    min-w-0
+                    w-full
+
+                    focus-visible:outline-none
+                "
             >
-                {activeTab === "achievements" && <ProfileAchievements achievements={achievements} isOwner={isOwner} />}
+
+                {activeTab === "achievements" && (
+
+                    <ProfileAchievements
+
+                        achievements={
+                            achievements
+                        }
+
+                        isOwner={
+                            isOwner
+                        }
+
+                    />
+
+                )}
+
             </div>
+
+
+            {/* =============================================
+                05. STATISTICS
+
+                Public assignment statistics:
+
+                - Total accepted assignments
+                - Easy assignments
+                - Medium assignments
+                - Hard assignments
+
+                No additional requests are performed.
+
+                Statistics belong to the displayed
+                profile, not the authenticated user.
+            ============================================== */}
+
+            <div
+
+                id={
+                    `${idPrefix}-panel-statistics`
+                }
+
+                role="tabpanel"
+
+                aria-labelledby={
+                    `${idPrefix}-tab-statistics`
+                }
+
+                tabIndex={0}
+
+                hidden={
+                    activeTab !== "statistics"
+                }
+
+                className="
+                    min-w-0
+                    w-full
+
+                    focus-visible:outline-none
+                "
+            >
+
+                {activeTab === "statistics" && (
+
+                    <ProfileStatistics
+
+                        statistics={
+                            assignmentStatistics
+                        }
+
+                    />
+
+                )}
+
+            </div>
+
         </section>
+
     );
-};
+
+}
+
 
 // =========================================================
-// EXPORT
+// DEFAULT EXPORT
 // =========================================================
 
-export default memo(ProfileContent);
+export default memo(
+    ProfileContent
+);

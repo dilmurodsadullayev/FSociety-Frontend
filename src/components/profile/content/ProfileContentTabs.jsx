@@ -1,41 +1,93 @@
-
 // src/components/profile/content/ProfileContentTabs.jsx
 
-import React, { memo, useRef } from "react";
+import React, {
+    memo,
+    useRef,
+} from "react";
+
 
 // =========================================================
-// PROFILE CONTENT TAB DEFINITIONS
+// FSOCIETY — PROFILE CONTENT TABS
+// =========================================================
 //
-// Keep these keys in sync with the existing Profile page:
+// Supported tabs:
 //
-// - projects
-// - posts
-// - roadmap
+// - Projects
+// - Posts / Answers
+// - Roadmap
+// - Achievements
+// - Statistics
+//
+// Features:
+//
+// - Controlled active tab
+// - Keyboard navigation
+// - Horizontal scrolling
+// - Responsive design
+// - Dark and light modes
+// - Accessible tab and panel references
+// - FSociety amber active tab styling
+//
 // =========================================================
 
-const PROFILE_TABS = [
-    { key: "projects", label: "Loyihalar" },
-    { key: "posts", label: "Postlar / Javoblar" },
-    { key: "roadmap", label: "Yo‘l xaritasi" },
-    { key: "achievements", label: "Yutuqlar" },
-];
+
+// =========================================================
+// PROFILE TAB DEFINITIONS
+// =========================================================
+//
+// Keep these values synchronized with:
+//
+// useProfilePage.js
+// ProfileContent.jsx
+//
+// =========================================================
+
+const PROFILE_TABS = Object.freeze([
+
+    {
+        key: "projects",
+        label: "Loyihalar",
+    },
+
+    {
+        key: "posts",
+        label: "Postlar / Javoblar",
+    },
+
+    {
+        key: "roadmap",
+        label: "Yo‘l xaritasi",
+    },
+
+    {
+        key: "achievements",
+        label: "Yutuqlar",
+    },
+
+    {
+        key: "statistics",
+        label: "Statistika",
+    },
+
+]);
+
 
 // =========================================================
 // ACTIVE TAB TEXT STYLE
+// =========================================================
 //
 // FSOCIETY AMBER GLOW
 //
-// IMPORTANT:
+// Only the active tab text becomes yellow.
 //
-// - Only the active tab name becomes yellow.
-// - No yellow background.
-// - No yellow border.
-// - No yellow surrounding container.
+// - No yellow background
+// - No yellow border
+// - No yellow surrounding container
 //
-// Color: #FBBF24 — Amber 400
 // =========================================================
 
 const ACTIVE_TAB_TEXT_STYLE = {
+
     color: "#FBBF24",
 
     textShadow: `
@@ -43,130 +95,223 @@ const ACTIVE_TAB_TEXT_STYLE = {
         0 0 12px rgba(251, 191, 36, 0.35),
         0 0 24px rgba(251, 191, 36, 0.18)
     `,
+
 };
+
 
 // =========================================================
 // PROFILE CONTENT TABS
+// =========================================================
 //
-// The active tab is controlled by ProfileContent / Profile.jsx.
+// Keyboard navigation:
 //
-// This component does not fetch data or own tab state.
+// ArrowRight:
+//     Select next tab.
 //
-// Keyboard:
+// ArrowLeft:
+//     Select previous tab.
 //
-// - ArrowRight / ArrowLeft: switch tabs
-// - Home / End: first / last tab
-// - Tab: move into the selected tab panel
+// Home:
+//     Select first tab.
 //
-// Visual:
+// End:
+//     Select last tab.
 //
-// - Glassmorphism navigation container
-// - Neutral surrounding surface
-// - Active tab name glows amber
-// - No yellow button background
-// - No yellow border
+// Tab:
+//     Move into the active panel.
+//
 // =========================================================
 
-const ProfileContentTabs = ({
+function ProfileContentTabs({
+
     activeTab = "projects",
+
     onTabChange,
+
     idPrefix,
-}) => {
+
+}) {
+
+
     // =====================================================
     // TAB REFERENCES
     // =====================================================
 
     const tabRefs = useRef({});
 
+
     // =====================================================
     // CHANGE TAB
     // =====================================================
 
-    const changeTab = (nextTab) => {
+    const changeTab = (
+        nextTab
+    ) => {
+
         if (
+
             nextTab !== activeTab &&
+
             typeof onTabChange === "function"
+
         ) {
-            onTabChange(nextTab);
+
+            onTabChange(
+                nextTab
+            );
+
         }
+
     };
+
 
     // =====================================================
     // KEYBOARD NAVIGATION
-    //
-    // ArrowRight / ArrowLeft / Home / End
     // =====================================================
 
-    const handleKeyDown = (event, index) => {
+    const handleKeyDown = (
+        event,
+        index
+    ) => {
+
         let nextIndex;
 
+
         switch (event.key) {
+
+            // =============================================
+            // NEXT TAB
+            // =============================================
+
             case "ArrowRight":
+
                 nextIndex =
-                    (index + 1) % PROFILE_TABS.length;
+
+                    (index + 1) %
+
+                    PROFILE_TABS.length;
+
                 break;
+
+
+            // =============================================
+            // PREVIOUS TAB
+            // =============================================
 
             case "ArrowLeft":
+
                 nextIndex =
-                    (index - 1 + PROFILE_TABS.length) %
-                    PROFILE_TABS.length;
+
+                    (
+
+                        index - 1 +
+
+                        PROFILE_TABS.length
+
+                    ) % PROFILE_TABS.length;
+
                 break;
+
+
+            // =============================================
+            // FIRST TAB
+            // =============================================
 
             case "Home":
+
                 nextIndex = 0;
+
                 break;
+
+
+            // =============================================
+            // LAST TAB
+            // =============================================
 
             case "End":
-                nextIndex = PROFILE_TABS.length - 1;
+
+                nextIndex =
+
+                    PROFILE_TABS.length - 1;
+
                 break;
 
+
             default:
+
                 return;
+
         }
+
+
+        // =================================================
+        // PREVENT DEFAULT BROWSER BEHAVIOR
+        // =================================================
 
         event.preventDefault();
 
-        const nextTab = PROFILE_TABS[nextIndex].key;
 
-        // Move keyboard focus.
+        // =================================================
+        // NEXT TAB KEY
+        // =================================================
+
+        const nextTab =
+
+            PROFILE_TABS[nextIndex].key;
+
+
+        // =================================================
+        // MOVE KEYBOARD FOCUS
+        // =================================================
 
         tabRefs.current[nextTab]?.focus();
 
-        // Update active tab.
 
-        changeTab(nextTab);
+        // =================================================
+        // UPDATE ACTIVE TAB
+        // =================================================
+
+        changeTab(
+            nextTab
+        );
+
     };
+
 
     // =====================================================
     // RENDER
     // =====================================================
 
     return (
+
         <div
+
             className="
                 relative
+
                 mb-5
+
                 min-w-0
                 w-full
             "
         >
+
             {/* =============================================
                 GLASS NAVIGATION CONTAINER
 
-                Neutral surface.
-
-                Light:
+                Light mode:
                 - Soft white glass
-                - Subtle slate border
+                - Slate border
                 - Gentle shadow
 
-                Dark:
+                Dark mode:
                 - Deep navy glass
                 - Subtle white border
                 - Soft dark shadow
             ============================================== */}
 
             <div
+
                 className="
                     relative
 
@@ -196,16 +341,20 @@ const ProfileContentTabs = ({
                     dark:shadow-[0_12px_35px_rgba(0,0,0,0.22)]
                 "
             >
+
                 {/* =========================================
                     SUBTLE TOP LIGHT
                 ========================================== */}
 
                 <div
+
                     aria-hidden="true"
+
                     className="
                         pointer-events-none
 
                         absolute
+
                         inset-x-8
                         top-0
 
@@ -219,20 +368,29 @@ const ProfileContentTabs = ({
 
                         dark:via-white/[0.08]
                     "
+
                 />
+
 
                 {/* =========================================
                     TAB NAVIGATION
                 ========================================== */}
 
                 <div
+
                     role="tablist"
+
                     aria-label="Profil bo‘limlari"
+
+                    aria-orientation="horizontal"
+
                     className="
                         relative
 
                         flex
+
                         min-w-0
+
                         items-center
 
                         gap-1
@@ -243,157 +401,223 @@ const ProfileContentTabs = ({
                         rounded-xl
                     "
                 >
-                    {PROFILE_TABS.map((tab, index) => {
-                        const active =
-                            activeTab === tab.key;
 
-                        return (
-                            <button
-                                key={tab.key}
+                    {PROFILE_TABS.map(
+                        (tab, index) => {
 
-                                ref={(element) => {
-                                    tabRefs.current[tab.key] =
-                                        element;
-                                }}
+                            // =============================
+                            // ACTIVE TAB STATE
+                            // =============================
 
-                                id={`${idPrefix}-tab-${tab.key}`}
+                            const active =
 
-                                type="button"
+                                activeTab === tab.key;
 
-                                role="tab"
 
-                                aria-selected={active}
+                            // =============================
+                            // TAB BUTTON
+                            // =============================
 
-                                aria-controls={`${idPrefix}-panel-${tab.key}`}
+                            return (
 
-                                tabIndex={active ? 0 : -1}
+                                <button
 
-                                onClick={() =>
-                                    changeTab(tab.key)
-                                }
-
-                                onKeyDown={(event) =>
-                                    handleKeyDown(
-                                        event,
-                                        index
-                                    )
-                                }
-
-                                className={`
-                                    relative
-
-                                    z-10
-
-                                    inline-flex
-                                    min-h-11
-
-                                    shrink-0
-                                    items-center
-                                    justify-center
-
-                                    rounded-xl
-
-                                    px-4
-                                    py-3
-
-                                    text-[12px]
-                                    font-bold
-
-                                    tracking-wide
-
-                                    whitespace-nowrap
-
-                                    transition-all
-                                    duration-300
-
-                                    sm:min-h-12
-                                    sm:px-5
-                                    sm:py-3.5
-                                    sm:text-[13px]
-
-                                    focus-visible:outline-none
-
-                                    focus-visible:ring-2
-                                    focus-visible:ring-inset
-                                    focus-visible:ring-indigo-500/60
-
-                                    ${
-                                        active
-                                            ? `
-                                                bg-slate-100/85
-
-                                                shadow-sm
-
-                                                dark:bg-white/[0.055]
-
-                                                dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.045)]
-                                            `
-                                            : `
-                                                bg-transparent
-
-                                                text-slate-600
-
-                                                hover:bg-slate-100/70
-                                                hover:text-slate-950
-
-                                                dark:text-slate-400
-
-                                                dark:hover:bg-white/[0.035]
-                                                dark:hover:text-slate-100
-                                            `
+                                    key={
+                                        tab.key
                                     }
-                                `}
-                            >
-                                {/* =================================
-                                    TAB LABEL
 
-                                    Only the active text gets
-                                    the amber glow.
+                                    ref={
+                                        (element) => {
 
-                                    Background and border remain
-                                    neutral.
-                                ================================== */}
+                                            tabRefs.current[
+                                                tab.key
+                                            ] = element;
 
-                                <span
-                                    style={
-                                        active
-                                            ? ACTIVE_TAB_TEXT_STYLE
-                                            : undefined
+                                        }
                                     }
+
+                                    id={
+                                        `${idPrefix}-tab-${tab.key}`
+                                    }
+
+                                    type="button"
+
+                                    role="tab"
+
+                                    aria-selected={
+                                        active
+                                    }
+
+                                    aria-controls={
+                                        `${idPrefix}-panel-${tab.key}`
+                                    }
+
+                                    tabIndex={
+                                        active ? 0 : -1
+                                    }
+
+                                    onClick={
+                                        () => changeTab(
+                                            tab.key
+                                        )
+                                    }
+
+                                    onKeyDown={
+                                        (event) =>
+
+                                            handleKeyDown(
+                                                event,
+                                                index
+                                            )
+                                    }
+
                                     className={`
                                         relative
 
-                                        inline-block
+                                        z-10
+
+                                        inline-flex
+
+                                        min-h-11
+
+                                        shrink-0
+
+                                        items-center
+                                        justify-center
+
+                                        rounded-xl
+
+                                        px-4
+                                        py-3
+
+                                        text-[12px]
+                                        font-bold
+
+                                        tracking-wide
+
+                                        whitespace-nowrap
 
                                         transition-all
                                         duration-300
 
-                                        ${
-                                            active
-                                                ? `
-                                                    font-black
+                                        motion-reduce:transition-none
 
-                                                    dark:font-extrabold
+                                        sm:min-h-12
+                                        sm:px-5
+                                        sm:py-3.5
+                                        sm:text-[13px]
+
+                                        focus-visible:outline-none
+
+                                        focus-visible:ring-2
+                                        focus-visible:ring-inset
+                                        focus-visible:ring-indigo-500/60
+
+                                        ${
+
+                                            active
+
+                                                ? `
+                                                    bg-slate-100/85
+
+                                                    shadow-sm
+
+                                                    dark:bg-white/[0.055]
+
+                                                    dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.045)]
                                                 `
+
                                                 : `
-                                                    font-semibold
+                                                    bg-transparent
+
+                                                    text-slate-600
+
+                                                    hover:bg-slate-100/70
+                                                    hover:text-slate-950
+
+                                                    dark:text-slate-400
+
+                                                    dark:hover:bg-white/[0.035]
+                                                    dark:hover:text-slate-100
                                                 `
+
                                         }
                                     `}
                                 >
-                                    {tab.label}
-                                </span>
-                            </button>
-                        );
-                    })}
+
+                                    {/* =====================
+                                        TAB LABEL
+
+                                        Only active text
+                                        receives amber glow.
+                                    ====================== */}
+
+                                    <span
+
+                                        style={
+
+                                            active
+
+                                                ? ACTIVE_TAB_TEXT_STYLE
+
+                                                : undefined
+
+                                        }
+
+                                        className={`
+                                            relative
+
+                                            inline-block
+
+                                            transition-all
+                                            duration-300
+
+                                            motion-reduce:transition-none
+
+                                            ${
+
+                                                active
+
+                                                    ? `
+                                                        font-black
+
+                                                        dark:font-extrabold
+                                                    `
+
+                                                    : `
+                                                        font-semibold
+                                                    `
+
+                                            }
+                                        `}
+                                    >
+
+                                        {tab.label}
+
+                                    </span>
+
+                                </button>
+
+                            );
+
+                        }
+                    )}
+
                 </div>
+
             </div>
+
         </div>
+
     );
-};
+
+}
+
 
 // =========================================================
-// EXPORT
+// DEFAULT EXPORT
 // =========================================================
 
-export default memo(ProfileContentTabs);
+export default memo(
+    ProfileContentTabs
+);

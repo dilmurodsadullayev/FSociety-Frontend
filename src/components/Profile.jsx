@@ -1,45 +1,69 @@
-
 // src/components/Profile.jsx
 
-import React, { memo, useRef } from "react";
-import useProfileAchievements from "../hooks/achievements/useProfileAchievements";
+import React, {
+    memo,
+    useRef,
+} from "react";
+
+import useProfileAchievements
+    from "../hooks/achievements/useProfileAchievements";
 
 import {
     AlertCircle,
     Loader2,
 } from "lucide-react";
 
+
 // =========================================================
 // PROFILE CONTROLLER
 // =========================================================
 
-import useProfilePage from "./profile/useProfilePage";
+import useProfilePage
+    from "./profile/useProfilePage";
+
 
 // =========================================================
 // PROFILE COMPONENTS
 // =========================================================
 
-import ProfileHero from "./profile/ProfileHero";
-import ProfileSidebar from "./profile/ProfileSidebar";
-import ProfileContent from "./profile/ProfileContent";
-import ProfileSkeleton from "./profile/ProfileSkeleton";
-import ProfileError from "./profile/ProfileError";
-import ProfileNotFound from "./profile/ProfileNotFound";
+import ProfileHero
+    from "./profile/ProfileHero";
+
+import ProfileSidebar
+    from "./profile/ProfileSidebar";
+
+import ProfileContent
+    from "./profile/ProfileContent";
+
+import ProfileSkeleton
+    from "./profile/ProfileSkeleton";
+
+import ProfileError
+    from "./profile/ProfileError";
+
+import ProfileNotFound
+    from "./profile/ProfileNotFound";
+
 
 // =========================================================
 // PROFILE MODALS
 // =========================================================
 
-import EditProfileModal from "./profile/EditProfileModal";
-import CoverImageEditModal from "./profile/CoverImageEditModal";
+import EditProfileModal
+    from "./profile/EditProfileModal";
+
+import CoverImageEditModal
+    from "./profile/CoverImageEditModal";
+
 
 // =========================================================
 // PAGE STYLES
+// =========================================================
 //
-// The page uses the GLOBAL Winter Background rendered
-// in App.jsx.
+// The page uses the GLOBAL Winter Background.
 //
 // Important:
+//
 // - No local opaque background.
 // - No local PageGridBackground overlay.
 // - No isolate stacking context.
@@ -47,6 +71,7 @@ import CoverImageEditModal from "./profile/CoverImageEditModal";
 // - Foreground content stays above the background.
 // - No interference with buttons or modals.
 // - Light / Dark Mode.
+//
 // =========================================================
 
 const PROFILE_PAGE_CLASS = `
@@ -69,6 +94,11 @@ const PROFILE_PAGE_CLASS = `
     motion-reduce:transition-none
 `;
 
+
+// =========================================================
+// PROFILE CONTAINER
+// =========================================================
+
 const PROFILE_CONTAINER_CLASS = `
     container
 
@@ -88,8 +118,10 @@ const PROFILE_CONTAINER_CLASS = `
     md:p-6
 `;
 
+
 // =========================================================
 // FSOCIETY — PROFILE PAGE
+// =========================================================
 //
 // Responsibilities:
 //
@@ -100,6 +132,8 @@ const PROFILE_CONTAINER_CLASS = `
 // - Hero / Cover image
 // - Sidebar
 // - Posts / Projects / Roadmap
+// - Achievements
+// - Assignment statistics
 // - Profile edit modal
 // - Cover edit modal
 // - Telegram connection actions
@@ -114,281 +148,493 @@ const PROFILE_CONTAINER_CLASS = `
 // - Does not cover the global winter scenery.
 //
 // Business logic remains in useProfilePage.js.
+//
 // =========================================================
 
-const Profile = () => {
+function Profile() {
+
+
     // =====================================================
     // PROFILE CONTROLLER
     // =====================================================
 
     const {
-        // ================================================
+
+        // =================================================
         // ROUTE
-        // ================================================
+        // =================================================
 
         username,
 
-        // ================================================
+
+        // =================================================
         // PROFILE
-        // ================================================
+        // =================================================
 
         profile,
+
         error,
+
         isLoading,
 
-        // ================================================
+
+        // =================================================
         // PROFILE REQUEST STATUS
-        // ================================================
+        // =================================================
 
         profileStatus,
+
         profileErrorStatus,
 
         isNotFound,
+
         notFoundUsername,
 
-        // ================================================
+
+        // =================================================
         // ROUTE SAFETY / PERMISSIONS
-        // ================================================
+        // =================================================
 
         profileMatchesRoute,
+
         isOwner,
 
-        // ================================================
+
+        // =================================================
         // VIEW MODEL
-        // ================================================
+        // =================================================
 
         currentUser,
+
         birthdayStatus,
 
-        // ================================================
+
+        // =================================================
         // TELEGRAM
-        // ================================================
+        // =================================================
 
         botLoading,
+
         isTelegramLinked,
 
-        // ================================================
+
+        // =================================================
         // TABS
-        // ================================================
+        // =================================================
 
         activeTab,
+
         setActiveTab,
 
-        // ================================================
+
+        // =================================================
         // MODALS
-        // ================================================
+        // =================================================
 
         isEditModalOpen,
+
         isCoverModalOpen,
 
-        // ================================================
+
+        // =================================================
         // LOADING
-        // ================================================
+        // =================================================
 
         isInitialLoading,
+
         isRefreshing,
 
-        // ================================================
+
+        // =================================================
         // RETRY
-        // ================================================
+        // =================================================
 
         retryProfile,
 
-        // ================================================
+
+        // =================================================
         // TELEGRAM CALLBACKS
-        // ================================================
+        // =================================================
 
         handleConnectTelegramBot,
 
-        // ================================================
+
+        // =================================================
         // EDIT PROFILE CALLBACKS
-        // ================================================
+        // =================================================
 
         handleOpenEditModal,
+
         handleCloseEditModal,
 
-        // ================================================
+
+        // =================================================
         // COVER CALLBACKS
-        // ================================================
+        // =================================================
 
         handleOpenCoverModal,
+
         handleCloseCoverModal,
+
     } = useProfilePage();
 
-    const achievements = useProfileAchievements(username, profileMatchesRoute);
+
+    // =====================================================
+    // PROFILE ACHIEVEMENTS
+    // =====================================================
+
+    const achievements = useProfileAchievements(
+
+        username,
+
+        profileMatchesRoute
+
+    );
+
+
+    // =====================================================
+    // PROFILE CONTENT REFERENCE
+    // =====================================================
+
     const contentRef = useRef(null);
+
+
+    // =====================================================
+    // OPEN ACHIEVEMENTS TAB
+    // =====================================================
+    //
+    // - Select achievements tab
+    // - Scroll to profile content
+    // - Respect reduced motion preferences
+    // - Move keyboard focus to achievements tab
+    //
+    // =====================================================
+
     const showAchievements = () => {
-        setActiveTab("achievements");
-        const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-        contentRef.current?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
-        requestAnimationFrame(() => {
-            contentRef.current?.querySelector('[role="tab"][id$="-tab-achievements"]')?.focus({ preventScroll: true });
+
+        setActiveTab(
+            "achievements"
+        );
+
+
+        const reduced =
+
+            window.matchMedia?.(
+                "(prefers-reduced-motion: reduce)"
+            )?.matches;
+
+
+        contentRef.current?.scrollIntoView({
+
+            behavior:
+                reduced ? "auto" : "smooth",
+
+            block: "start",
+
         });
+
+
+        requestAnimationFrame(() => {
+
+            contentRef.current
+
+                ?.querySelector(
+                    '[role="tab"][id$="-tab-achievements"]'
+                )
+
+                ?.focus({
+                    preventScroll: true,
+                });
+
+        });
+
     };
+
 
     // =====================================================
     // 1. USER NOT FOUND — HTTP 404
+    // =====================================================
     //
-    // This condition must be checked before skeleton.
+    // Check before skeleton.
     //
     // Do not render an old user's profile.
     // Do not render an infinite skeleton.
     // Do not render a generic server error.
+    //
     // =====================================================
 
     if (isNotFound) {
+
         return (
+
             <ProfileNotFound
+
                 username={
-                    notFoundUsername || username
+
+                    notFoundUsername
+
+                    ||
+
+                    username
+
                 }
+
             />
+
         );
+
     }
+
 
     // =====================================================
     // 2. INITIAL / ROUTE ERROR
+    // =====================================================
     //
     // Handles:
+    //
     // - Network errors
     // - Server errors
     // - Other request failures
     //
-    // HTTP 404 is already handled above.
+    // HTTP 404 is handled above.
+    //
     // =====================================================
 
     if (
+
         error &&
+
         !profileMatchesRoute &&
+
         !isLoading
+
     ) {
+
         return (
+
             <ProfileError
-                username={username}
-                error={error}
-                onRetry={retryProfile}
-                isRetrying={isLoading}
+
+                username={
+                    username
+                }
+
+                error={
+                    error
+                }
+
+                onRetry={
+                    retryProfile
+                }
+
+                isRetrying={
+                    isLoading
+                }
+
             />
+
         );
+
     }
+
 
     // =====================================================
     // 3. INITIAL / ROUTE LOADING
-    //
-    // ProfileSkeleton handles:
-    // - Cover skeleton
-    // - Avatar skeleton
-    // - Profile information skeleton
-    // - Sidebar skeleton
-    // - Badges skeleton
-    // - Content skeleton
     // =====================================================
 
     if (isInitialLoading) {
+
         return <ProfileSkeleton />;
+
     }
+
 
     // =====================================================
     // 4. ROUTE SAFETY
+    // =====================================================
     //
     // Previously loaded user data must not be shown
     // under a different username.
+    //
     // =====================================================
 
     if (!profileMatchesRoute) {
+
         if (
+
             profileStatus === "error" &&
+
             !isLoading
+
         ) {
+
             return (
+
                 <ProfileError
-                    username={username}
-                    error={error}
-                    onRetry={retryProfile}
-                    isRetrying={isLoading}
+
+                    username={
+                        username
+                    }
+
+                    error={
+                        error
+                    }
+
+                    onRetry={
+                        retryProfile
+                    }
+
+                    isRetrying={
+                        isLoading
+                    }
+
                 />
+
             );
+
         }
 
+
         return <ProfileSkeleton />;
+
     }
 
+
     // =====================================================
-    // 5. BACKGROUND REFRESH STATES
-    //
-    // Preserve existing profile content while refresh
-    // is in progress.
+    // 5. BACKGROUND REFRESH INDICATOR
     // =====================================================
 
     const showRefreshIndicator =
-        Boolean(isRefreshing);
+
+        Boolean(
+            isRefreshing
+        );
+
 
     // =====================================================
     // BACKGROUND REFRESH ERROR
+    // =====================================================
     //
     // Display errors only for the current profile.
+    //
     // =====================================================
 
     const showBackgroundError =
+
         Boolean(error) &&
+
         Boolean(profileMatchesRoute) &&
+
         !isLoading &&
+
         !isNotFound;
+
 
     // =====================================================
     // SAFE ERROR MESSAGE
     // =====================================================
 
     const backgroundErrorMessage =
+
         typeof error === "string" &&
+
         error.trim()
+
             ? error
+
             : "Profilni yangilab bo‘lmadi.";
+
+
+    // =====================================================
+    // PROFILE ASSIGNMENT STATISTICS
+    // =====================================================
+    //
+    // Normalized by buildProfileViewModel.
+    //
+    // Expected shape:
+    //
+    // {
+    //     total: 4,
+    //     easy: 4,
+    //     medium: 0,
+    //     hard: 0
+    // }
+    //
+    // IMPORTANT:
+    //
+    // Statistics belong to the currently displayed
+    // profile, not the authenticated user.
+    //
+    // Missing data remains null.
+    //
+    // =====================================================
+
+    const assignmentStatistics =
+
+        currentUser?.assignmentStatistics
+
+        ??
+
+        null;
+
 
     // =====================================================
     // 6. PROFILE CONTENT
+    // =====================================================
     //
     // At this point:
+    //
     // - User exists
     // - Initial load has finished
     // - Profile matches the current route
+    //
     // =====================================================
 
     return (
+
         <main
-            className={PROFILE_PAGE_CLASS}
+
+            className={
+                PROFILE_PAGE_CLASS
+            }
+
             style={{
                 backgroundColor: "transparent",
                 backgroundImage: "none",
             }}
         >
+
             {/* =============================================
                 GLOBAL WINTER BACKGROUND
 
                 Winter Background is managed in App.jsx.
 
                 This page intentionally does not render:
+
                 - Another Winter Background instance
                 - PageGridBackground
                 - An opaque page gradient
                 - A local background image
 
-                Keeping this main element transparent allows
-                the global winter scenery to remain visible.
+                The global winter scenery remains visible.
             ============================================== */}
+
 
             {/* =============================================
                 PROFILE FOREGROUND CONTENT
-
-                z-10 keeps the profile above the
-                global background.
             ============================================== */}
 
-            <div className={PROFILE_CONTAINER_CLASS}>
+            <div
+
+                className={
+                    PROFILE_CONTAINER_CLASS
+                }
+            >
+
                 {/* =========================================
                     PROFILE HERO
 
                     Features preserved:
+
                     - Cover image
                     - Avatar
                     - User information
@@ -398,28 +644,47 @@ const Profile = () => {
                 ========================================== */}
 
                 <ProfileHero
-                    currentUser={currentUser}
-                    isOwner={isOwner}
-                    botLoading={botLoading}
-                    isTelegramLinked={isTelegramLinked}
+
+                    currentUser={
+                        currentUser
+                    }
+
+                    isOwner={
+                        isOwner
+                    }
+
+                    botLoading={
+                        botLoading
+                    }
+
+                    isTelegramLinked={
+                        isTelegramLinked
+                    }
+
                     onConnectTelegram={
                         handleConnectTelegramBot
                     }
+
                     onEditCover={
                         handleOpenCoverModal
                     }
+
                     onEditProfile={
                         handleOpenEditModal
                     }
+
                 />
+
 
                 {/* =========================================
                     PROFILE BODY
 
                     Mobile:
+
                     - Single column
 
                     Desktop:
+
                     - Sidebar
                     - Profile content
 
@@ -427,6 +692,7 @@ const Profile = () => {
                 ========================================== */}
 
                 <div
+
                     className="
                         mt-6
 
@@ -441,58 +707,128 @@ const Profile = () => {
                         lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]
                     "
                 >
+
                     {/* =====================================
                         PROFILE SIDEBAR
+
+                        - Personal information
+                        - About me
+                        - Skills
+                        - Recent achievements
+
+                        Detailed assignment statistics
+                        are displayed in Statistics tab.
                     ====================================== */}
 
                     <div
+
                         className="
                             w-full
                             min-w-0
                         "
                     >
+
                         <ProfileSidebar
-                            achievements={achievements}
-                            isOwner={isOwner}
-                            onViewAchievements={showAchievements}
-                            currentUser={currentUser}
+
+                            achievements={
+                                achievements
+                            }
+
+                            isOwner={
+                                isOwner
+                            }
+
+                            onViewAchievements={
+                                showAchievements
+                            }
+
+                            currentUser={
+                                currentUser
+                            }
+
                             birthdayStatus={
                                 birthdayStatus
                             }
-                            username={username}
+
+                            username={
+                                username
+                            }
+
                         />
+
                     </div>
+
 
                     {/* =====================================
                         PROFILE CONTENT
 
-                        Preserved:
-                        - Posts
+                        Supported tabs:
+
                         - Projects
+                        - Posts / Answers
                         - Roadmap
-                        - Other existing tabs
+                        - Achievements
+                        - Statistics
                     ====================================== */}
 
                     <div
+
                         className="
                             w-full
                             min-w-0
                         "
                     >
-                        <div ref={contentRef} className="min-w-0 scroll-mt-24">
+
+                        <div
+
+                            ref={
+                                contentRef
+                            }
+
+                            className="
+                                min-w-0
+                                scroll-mt-24
+                            "
+                        >
+
                             <ProfileContent
-                                key={username}
-                                achievements={achievements}
-                                isOwner={isOwner}
-                                username={username}
-                                activeTab={activeTab}
+
+                                key={
+                                    username
+                                }
+
+                                achievements={
+                                    achievements
+                                }
+
+                                isOwner={
+                                    isOwner
+                                }
+
+                                username={
+                                    username
+                                }
+
+                                activeTab={
+                                    activeTab
+                                }
+
                                 onTabChange={
                                     setActiveTab
                                 }
+
+                                assignmentStatistics={
+                                    assignmentStatistics
+                                }
+
                             />
+
                         </div>
+
                     </div>
+
                 </div>
+
 
                 {/* =========================================
                     PROFILE MODALS
@@ -502,34 +838,54 @@ const Profile = () => {
                 ========================================== */}
 
                 {isOwner && (
+
                     <>
+
                         {/* =================================
                             EDIT PROFILE MODAL
                         ================================== */}
 
                         <EditProfileModal
-                            profileData={profile}
-                            isOpen={isEditModalOpen}
+
+                            profileData={
+                                profile
+                            }
+
+                            isOpen={
+                                isEditModalOpen
+                            }
+
                             onClose={
                                 handleCloseEditModal
                             }
+
                         />
+
 
                         {/* =================================
                             COVER IMAGE MODAL
                         ================================== */}
 
                         <CoverImageEditModal
-                            isOpen={isCoverModalOpen}
+
+                            isOpen={
+                                isCoverModalOpen
+                            }
+
                             currentCoverImage={
                                 currentUser?.coverImage
                             }
+
                             onClose={
                                 handleCloseCoverModal
                             }
+
                         />
+
                     </>
+
                 )}
+
 
                 {/* =========================================
                     BACKGROUND REFRESH INDICATOR
@@ -540,10 +896,15 @@ const Profile = () => {
                 ========================================== */}
 
                 {showRefreshIndicator && (
+
                     <div
+
                         role="status"
+
                         aria-live="polite"
+
                         aria-label="Profil yangilanmoqda"
+
                         className="
                             pointer-events-none
 
@@ -594,13 +955,17 @@ const Profile = () => {
                             dark:shadow-black/30
                         "
                     >
+
                         {/* =============================
                             LOADING ICON
                         ============================== */}
 
                         <Loader2
+
                             size={15}
+
                             aria-hidden="true"
+
                             className="
                                 shrink-0
 
@@ -608,17 +973,24 @@ const Profile = () => {
 
                                 motion-reduce:animate-none
                             "
+
                         />
+
 
                         {/* =============================
                             LOADING TEXT
                         ============================== */}
 
                         <span>
+
                             Profil yangilanmoqda
+
                         </span>
+
                     </div>
+
                 )}
+
 
                 {/* =========================================
                     BACKGROUND REFRESH ERROR
@@ -630,8 +1002,11 @@ const Profile = () => {
                 ========================================== */}
 
                 {showBackgroundError && (
+
                     <div
+
                         role="alert"
+
                         className="
                             fixed
                             bottom-5
@@ -678,13 +1053,17 @@ const Profile = () => {
                             dark:shadow-black/30
                         "
                     >
+
                         {/* =============================
                             ERROR ICON
                         ============================== */}
 
                         <AlertCircle
+
                             size={16}
+
                             aria-hidden="true"
+
                             className="
                                 mt-0.5
                                 shrink-0
@@ -692,13 +1071,16 @@ const Profile = () => {
                                 text-red-600
                                 dark:text-red-400
                             "
+
                         />
+
 
                         {/* =============================
                             ERROR MESSAGE
                         ============================== */}
 
                         <span
+
                             className="
                                 min-w-0
                                 flex-1
@@ -706,16 +1088,22 @@ const Profile = () => {
                                 break-words
                             "
                         >
+
                             {backgroundErrorMessage}
+
                         </span>
+
 
                         {/* =============================
                             OPTIONAL HTTP STATUS
                         ============================== */}
 
                         {profileErrorStatus &&
+
                             profileErrorStatus !== 404 && (
+
                                 <span
+
                                     className="
                                         shrink-0
 
@@ -735,18 +1123,30 @@ const Profile = () => {
                                         dark:text-red-300
                                     "
                                 >
+
                                     {profileErrorStatus}
+
                                 </span>
+
                             )}
+
                     </div>
+
                 )}
+
             </div>
+
         </main>
+
     );
-};
+
+}
+
 
 // =========================================================
-// EXPORT
+// DEFAULT EXPORT
 // =========================================================
 
-export default memo(Profile);
+export default memo(
+    Profile
+);
