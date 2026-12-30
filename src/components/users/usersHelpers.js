@@ -1,5 +1,10 @@
-
 // src/components/users/usersHelpers.js
+
+import {
+
+    USER_ORDERING,
+
+} from "../../services/user";
 
 
 // =========================================================
@@ -7,6 +12,7 @@
 // =========================================================
 //
 // Desktop: 4 columns × 2 rows
+//
 // Page size: 8 users
 //
 // Backend pagination must use the same page size.
@@ -15,11 +21,269 @@
 
 export const USERS_PER_PAGE = 8;
 
-export const USER_FILTERS = Object.freeze([
-    "Reyting",
-    "Yangi",
-    "Faol",
+
+// =========================================================
+// DEFAULT USER FILTER
+// =========================================================
+
+export const DEFAULT_USER_FILTER = "Reyting";
+
+
+// =========================================================
+// USER FILTER OPTIONS
+// =========================================================
+//
+// value:
+//     Existing frontend filter identifier.
+//
+// label:
+//     Visible toolbar label.
+//
+// ordering:
+//     Canonical backend ordering value.
+//
+// =========================================================
+
+export const USER_FILTER_OPTIONS = Object.freeze([
+
+    // =====================================================
+    // RATING LEADERBOARD
+    // =====================================================
+
+    Object.freeze({
+
+        value: "Reyting",
+
+        label: "Reyting",
+
+        ordering: USER_ORDERING.RATING_DESC,
+
+    }),
+
+    // =====================================================
+    // FCOIN LEADERBOARD
+    // =====================================================
+    //
+    // Keep Faol as the internal legacy identifier.
+    //
+    // Display FCoin in the updated toolbar.
+    //
+    // =====================================================
+
+    Object.freeze({
+
+        value: "Faol",
+
+        label: "FCoin",
+
+        ordering: USER_ORDERING.COIN_DESC,
+
+    }),
+
+    // =====================================================
+    // ASSIGNMENT LEADERBOARD
+    // =====================================================
+
+    Object.freeze({
+
+        value: "Topshiriqlar",
+
+        label: "Topshiriqlar",
+
+        ordering: USER_ORDERING.ASSIGNMENTS_DESC,
+
+    }),
+
+    // =====================================================
+    // NEWEST USERS
+    // =====================================================
+
+    Object.freeze({
+
+        value: "Yangi",
+
+        label: "Yangi",
+
+        ordering: USER_ORDERING.NEWEST,
+
+    }),
+
 ]);
+
+
+// =========================================================
+// AVAILABLE USER FILTERS
+// =========================================================
+//
+// Preserve the existing USER_FILTERS export.
+//
+// Components using USER_FILTERS continue
+// receiving an array of filter identifiers.
+//
+// =========================================================
+
+export const USER_FILTERS = Object.freeze(
+
+    USER_FILTER_OPTIONS.map(
+
+        (option) => option.value
+
+    )
+
+);
+
+
+// =========================================================
+// NORMALIZE USER FILTER
+// =========================================================
+//
+// Supports:
+//
+// - Existing filter identifiers
+// - Visible toolbar labels
+// - Canonical backend ordering values
+//
+// Examples:
+//
+// Reyting          -> Reyting
+// rating_desc      -> Reyting
+// Faol             -> Faol
+// FCoin            -> Faol
+// coin_desc        -> Faol
+// Topshiriqlar     -> Topshiriqlar
+// assignments_desc -> Topshiriqlar
+// newest           -> Yangi
+//
+// Unknown values return null.
+//
+// =========================================================
+
+export const normalizeUserFilter = (
+
+    value
+
+) => {
+
+    if (typeof value !== "string") {
+
+        return null;
+
+    }
+
+    // =====================================================
+    // NORMALIZE INPUT
+    // =====================================================
+
+    const normalizedValue = value
+
+        .trim()
+
+        .toLowerCase();
+
+    if (!normalizedValue) {
+
+        return null;
+
+    }
+
+    // =====================================================
+    // FIND MATCHING FILTER
+    // =====================================================
+
+    const matchedOption = USER_FILTER_OPTIONS.find(
+
+        (option) => (
+
+            option.value.toLowerCase() === normalizedValue ||
+
+            option.label.toLowerCase() === normalizedValue ||
+
+            option.ordering.toLowerCase() === normalizedValue
+
+        )
+
+    );
+
+    return matchedOption?.value ?? null;
+
+};
+
+
+// =========================================================
+// GET USER FILTER OPTION
+// =========================================================
+
+export const getUserFilterOption = (
+
+    value
+
+) => {
+
+    const normalizedFilter = normalizeUserFilter(
+
+        value
+
+    );
+
+    if (normalizedFilter === null) {
+
+        return null;
+
+    }
+
+    return USER_FILTER_OPTIONS.find(
+
+        (option) => (
+
+            option.value === normalizedFilter
+
+        )
+
+    ) ?? null;
+
+};
+
+
+// =========================================================
+// GET USER FILTER ORDERING
+// =========================================================
+
+export const getUserFilterOrdering = (
+
+    value
+
+) => {
+
+    return (
+
+        getUserFilterOption(value)?.ordering ??
+
+        USER_ORDERING.RATING_DESC
+
+    );
+
+};
+
+
+// =========================================================
+// GET USER FILTER LABEL
+// =========================================================
+
+export const getUserFilterLabel = (
+
+    value
+
+) => {
+
+    return (
+
+        getUserFilterOption(value)?.label ??
+
+        DEFAULT_USER_FILTER
+
+    );
+
+};
 
 
 // =========================================================
@@ -27,33 +291,67 @@ export const USER_FILTERS = Object.freeze([
 // =========================================================
 
 const normalizeNonNegativeInteger = (
+
     value,
+
     fallback = 0
+
 ) => {
 
     if (
+
         value === null ||
+
         value === undefined ||
+
         (
+
             typeof value !== "number" &&
+
             typeof value !== "string"
+
         ) ||
+
         (
+
             typeof value === "string" &&
+
             !value.trim()
+
         )
+
     ) {
+
         return fallback;
+
     }
 
     const number = Number(value);
 
-    return (
-        Number.isFinite(number) &&
-        number >= 0
-    )
-        ? Math.floor(number)
+    if (
+
+        !Number.isFinite(number) ||
+
+        number < 0
+
+    ) {
+
+        return fallback;
+
+    }
+
+    const integer = Math.floor(
+
+        number
+
+    );
+
+    return Number.isSafeInteger(integer)
+
+        ? integer
+
         : fallback;
+
 };
 
 
@@ -62,13 +360,19 @@ const normalizeNonNegativeInteger = (
 // =========================================================
 
 const normalizePositiveInteger = (
+
     value,
+
     fallback = 1
+
 ) => {
 
     const number = normalizeNonNegativeInteger(
+
         value,
+
         fallback
+
     );
 
     return number > 0
@@ -76,6 +380,7 @@ const normalizePositiveInteger = (
         ? number
 
         : fallback;
+
 };
 
 
@@ -92,12 +397,21 @@ const normalizePositiveInteger = (
 //
 // Preserve existing user objects without mutation.
 //
+// Assignment statistics and all other backend
+// fields remain available to UserCard.
+//
 // =========================================================
 
-export const normalizeUsersResponse = (response) => {
+export const normalizeUsersResponse = (
+
+    response
+
+) => {
 
     const root =
+
         response?.data ??
+
         response;
 
 
@@ -107,12 +421,32 @@ export const normalizeUsersResponse = (response) => {
 
     if (Array.isArray(root)) {
 
+        const count = normalizeNonNegativeInteger(
+
+            response?.count ??
+
+            response?.total_count ??
+
+            response?.total ??
+
+            root.length,
+
+            root.length
+
+        );
+
         return {
+
             users: root,
-            count: root.length,
-            next: null,
-            previous: null,
+
+            count,
+
+            next: response?.next ?? null,
+
+            previous: response?.previous ?? null,
+
         };
+
     }
 
 
@@ -160,12 +494,21 @@ export const normalizeUsersResponse = (response) => {
 
         root?.data?.total ??
 
+        response?.count ??
+
+        response?.total_count ??
+
+        response?.total ??
+
         users.length;
 
 
     const count = normalizeNonNegativeInteger(
+
         rawCount,
+
         users.length
+
     );
 
 
@@ -179,6 +522,8 @@ export const normalizeUsersResponse = (response) => {
 
         root?.data?.next ??
 
+        response?.next ??
+
         null;
 
 
@@ -188,6 +533,8 @@ export const normalizeUsersResponse = (response) => {
 
         root?.data?.previous ??
 
+        response?.previous ??
+
         null;
 
 
@@ -196,11 +543,17 @@ export const normalizeUsersResponse = (response) => {
     // =====================================================
 
     return {
+
         users,
+
         count,
+
         next,
+
         previous,
+
     };
+
 };
 
 
@@ -208,23 +561,57 @@ export const normalizeUsersResponse = (response) => {
 // SAFE ERROR MESSAGE
 // =========================================================
 
-const normalizeErrorMessage = (value) => {
+const normalizeErrorMessage = (
+
+    value
+
+) => {
 
     if (typeof value !== "string") {
+
         return "";
+
     }
 
     const message = value.trim();
 
     if (
+
         !message ||
 
         /<html|<!doctype/i.test(message)
+
     ) {
+
         return "";
+
     }
 
     return message;
+
+};
+
+
+// =========================================================
+// REQUEST CANCELLATION
+// =========================================================
+
+export const isUsersRequestCanceled = (
+
+    error
+
+) => {
+
+    return (
+
+        error?.code === "ERR_CANCELED" ||
+
+        error?.name === "CanceledError" ||
+
+        error?.name === "AbortError"
+
+    );
+
 };
 
 
@@ -233,10 +620,13 @@ const normalizeErrorMessage = (value) => {
 // =========================================================
 
 export const getUsersErrorMessage = (
+
     error,
 
     fallback =
+
         "Foydalanuvchilarni yuklab bo‘lmadi."
+
 ) => {
 
     const data =
@@ -249,22 +639,29 @@ export const getUsersErrorMessage = (
     const candidates = [
 
         typeof error === "string"
+
             ? error
+
             : "",
 
         typeof data === "string"
+
             ? data
+
             : "",
 
         data?.detail,
 
         data?.message,
 
+        data?.msg,
+
         data?.error,
 
         data?.non_field_errors,
 
         error?.message,
+
     ];
 
 
@@ -275,11 +672,15 @@ export const getUsersErrorMessage = (
         // ================================================
 
         const message = normalizeErrorMessage(
+
             candidate
+
         );
 
         if (message) {
+
             return message;
+
         }
 
 
@@ -298,11 +699,15 @@ export const getUsersErrorMessage = (
             if (messages.length) {
 
                 return messages.join(", ");
+
             }
+
         }
+
     }
 
     return fallback;
+
 };
 
 
@@ -320,11 +725,18 @@ export const getUsersErrorMessage = (
 //
 // =========================================================
 
-export const getTotalUserPages = (count) => {
+export const getTotalUserPages = (
+
+    count
+
+) => {
 
     const total = normalizeNonNegativeInteger(
+
         count,
+
         0
+
     );
 
     return Math.max(
@@ -332,9 +744,13 @@ export const getTotalUserPages = (count) => {
         1,
 
         Math.ceil(
+
             total / USERS_PER_PAGE
+
         )
+
     );
+
 };
 
 
@@ -346,15 +762,18 @@ export const getTotalUserPages = (count) => {
 //
 // [1, 2, 3, 4]
 //
-// [1, 2, 3, 4, 5, "...", 20]
+// [1, 2, 3, 4, 5, "…", 20]
 //
-// [1, "...", 9, 10, 11, "...", 20]
+// [1, "…", 9, 10, 11, "…", 20]
 //
 // =========================================================
 
 export const getUserPageNumbers = (
+
     currentPage,
+
     totalPages
+
 ) => {
 
     // =====================================================
@@ -362,20 +781,28 @@ export const getUserPageNumbers = (
     // =====================================================
 
     const safeTotalPages =
+
         normalizePositiveInteger(
+
             totalPages,
+
             1
+
         );
 
 
     const safeCurrentPage = Math.min(
 
         normalizePositiveInteger(
+
             currentPage,
+
             1
+
         ),
 
         safeTotalPages
+
     );
 
 
@@ -386,6 +813,7 @@ export const getUserPageNumbers = (
     if (safeTotalPages <= 1) {
 
         return [];
+
     }
 
 
@@ -398,11 +826,15 @@ export const getUserPageNumbers = (
         return Array.from(
 
             {
+
                 length: safeTotalPages,
+
             },
 
             (_, index) => index + 1
+
         );
+
     }
 
 
@@ -413,14 +845,23 @@ export const getUserPageNumbers = (
     if (safeCurrentPage <= 4) {
 
         return [
+
             1,
+
             2,
+
             3,
+
             4,
+
             5,
+
             "…",
+
             safeTotalPages,
+
         ];
+
     }
 
 
@@ -429,19 +870,31 @@ export const getUserPageNumbers = (
     // =====================================================
 
     if (
+
         safeCurrentPage >=
+
         safeTotalPages - 3
+
     ) {
 
         return [
+
             1,
+
             "…",
+
             safeTotalPages - 4,
+
             safeTotalPages - 3,
+
             safeTotalPages - 2,
+
             safeTotalPages - 1,
+
             safeTotalPages,
+
         ];
+
     }
 
 
@@ -450,14 +903,23 @@ export const getUserPageNumbers = (
     // =====================================================
 
     return [
+
         1,
+
         "…",
+
         safeCurrentPage - 1,
+
         safeCurrentPage,
+
         safeCurrentPage + 1,
+
         "…",
+
         safeTotalPages,
+
     ];
+
 };
 
 
@@ -467,18 +929,27 @@ export const getUserPageNumbers = (
 //
 // Preserve the existing query key format.
 //
-// Used by useUsersDirectory for request management.
+// Used by useUsersDirectory for request management
+// and stale response protection.
 //
 // =========================================================
 
 export const makeUsersQueryKey = (
+
     page,
+
     search,
+
     filter
+
 ) =>
 
     JSON.stringify([
+
         page,
+
         String(search ?? "").trim(),
+
         filter,
+
     ]);

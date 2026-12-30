@@ -1,4 +1,3 @@
-
 // src/components/users/UsersToolbar.jsx
 
 import React, { memo } from "react";
@@ -8,16 +7,41 @@ import {
     X,
     Star,
     Clock3,
-    Flame,
+    Coins,
+    ClipboardCheck,
     LayoutGrid,
     SlidersHorizontal,
     Loader2,
 } from "lucide-react";
 
 import {
-    USER_FILTERS,
+    USER_FILTER_OPTIONS,
+    DEFAULT_USER_FILTER,
     USERS_PER_PAGE,
+    normalizeUserFilter,
 } from "./usersHelpers";
+
+
+// =========================================================
+// FSOCIETY — USERS TOOLBAR
+// =========================================================
+//
+// Features:
+//
+// - Debounced user search
+// - Rating leaderboard
+// - FCoin leaderboard
+// - Completed assignments leaderboard
+// - Newest users
+// - Filter-specific visual accents
+// - Legacy filter compatibility
+// - Responsive layout
+// - Light and dark mode
+// - Accessible filter buttons
+// - Results summary
+// - Pagination information
+//
+// =========================================================
 
 
 // =========================================================
@@ -25,16 +49,160 @@ import {
 // =========================================================
 
 const FILTER_ICONS = {
+
     Reyting: Star,
+
+    Faol: Coins,
+
+    Topshiriqlar: ClipboardCheck,
+
     Yangi: Clock3,
-    Faol: Flame,
+
 };
 
+
 const FILTER_TITLES = {
-    Reyting: "Umumiy reyting bo‘yicha",
-    Yangi: "Yangi foydalanuvchilar bo‘yicha",
-    Faol: "FCoin miqdori bo‘yicha",
+
+    Reyting: "Eng yuqori reyting bo‘yicha",
+
+    Faol: "Eng ko‘p FCoin bo‘yicha",
+
+    Topshiriqlar: "Eng ko‘p tasdiqlangan topshiriqlar bo‘yicha",
+
+    Yangi: "Eng yangi foydalanuvchilar bo‘yicha",
+
 };
+
+
+// =========================================================
+// FILTER ACCENT STYLES
+// =========================================================
+//
+// Each leaderboard has a dedicated accent.
+//
+// Rating:      Indigo
+// FCoin:       Amber
+// Assignments: Emerald
+// Newest:      Sky
+//
+// All classes are static for Tailwind detection.
+//
+// =========================================================
+
+const FILTER_STYLES = {
+
+    // =====================================================
+    // RATING
+    // =====================================================
+
+    Reyting: {
+
+        active: `
+            border-indigo-500
+            bg-indigo-600
+            text-white
+
+            shadow-sm
+            shadow-indigo-600/20
+
+            dark:border-indigo-400/40
+            dark:bg-indigo-500/25
+            dark:text-indigo-200
+        `,
+
+        inactiveIcon: `
+            text-indigo-500
+            dark:text-indigo-400
+        `,
+
+    },
+
+    // =====================================================
+    // FCOIN
+    // =====================================================
+
+    Faol: {
+
+        active: `
+            border-amber-300
+            bg-amber-100
+            text-amber-800
+
+            shadow-sm
+            shadow-amber-500/10
+
+            dark:border-amber-400/35
+            dark:bg-amber-400/[0.12]
+            dark:text-amber-300
+        `,
+
+        inactiveIcon: `
+            text-amber-500
+            dark:text-amber-400
+        `,
+
+    },
+
+    // =====================================================
+    // ASSIGNMENTS
+    // =====================================================
+
+    Topshiriqlar: {
+
+        active: `
+            border-emerald-300
+            bg-emerald-100
+            text-emerald-800
+
+            shadow-sm
+            shadow-emerald-500/10
+
+            dark:border-emerald-400/35
+            dark:bg-emerald-400/[0.12]
+            dark:text-emerald-300
+        `,
+
+        inactiveIcon: `
+            text-emerald-600
+            dark:text-emerald-400
+        `,
+
+    },
+
+    // =====================================================
+    // NEWEST USERS
+    // =====================================================
+
+    Yangi: {
+
+        active: `
+            border-sky-300
+            bg-sky-100
+            text-sky-800
+
+            shadow-sm
+            shadow-sky-500/10
+
+            dark:border-sky-400/35
+            dark:bg-sky-400/[0.12]
+            dark:text-sky-300
+        `,
+
+        inactiveIcon: `
+            text-sky-500
+            dark:text-sky-400
+        `,
+
+    },
+
+};
+
+
+// =========================================================
+// DEFAULT FILTER STYLE
+// =========================================================
+
+const DEFAULT_FILTER_STYLE = FILTER_STYLES.Reyting;
 
 
 // =========================================================
@@ -45,6 +213,7 @@ const SearchInput = memo(({
     value = "",
     onChange,
 }) => (
+
     <div className="relative min-w-0 flex-1">
 
         <label
@@ -54,12 +223,14 @@ const SearchInput = memo(({
             Foydalanuvchi qidirish
         </label>
 
+
         {/* SEARCH ICON */}
 
         <Search
             size={17}
             strokeWidth={1.9}
             aria-hidden="true"
+
             className="
                 pointer-events-none
                 absolute left-3 top-1/2
@@ -70,17 +241,24 @@ const SearchInput = memo(({
             "
         />
 
+
         {/* SEARCH FIELD */}
 
         <input
             id="users-search"
+
             type="search"
+
             autoComplete="off"
+
             value={value}
+
             onChange={(event) =>
                 onChange?.(event.target.value)
             }
+
             placeholder="Username, ism yoki ko‘nikma..."
+
             className="
                 h-11 w-full min-w-0
 
@@ -114,13 +292,16 @@ const SearchInput = memo(({
             "
         />
 
+
         {/* CLEAR SEARCH */}
 
         {value && (
+
             <button
                 type="button"
 
                 aria-label="Qidiruvni tozalash"
+
                 title="Qidiruvni tozalash"
 
                 onClick={() => onChange?.("")}
@@ -152,14 +333,19 @@ const SearchInput = memo(({
                     motion-reduce:transition-none
                 "
             >
+
                 <X
                     size={15}
                     strokeWidth={2}
                     aria-hidden="true"
                 />
+
             </button>
+
         )}
+
     </div>
+
 ));
 
 SearchInput.displayName = "SearchInput";
@@ -171,31 +357,71 @@ SearchInput.displayName = "SearchInput";
 
 const FilterButton = memo(({
     value,
+    label,
     active = false,
     onClick,
 }) => {
 
+    // =====================================================
+    // FILTER ICON
+    // =====================================================
+
     const Icon =
+
         FILTER_ICONS[value] ??
+
         SlidersHorizontal;
 
+
+    // =====================================================
+    // FILTER STYLE
+    // =====================================================
+
+    const filterStyle = (
+
+        FILTER_STYLES[value] ??
+
+        DEFAULT_FILTER_STYLE
+
+    );
+
+
+    // =====================================================
+    // FILTER TITLE
+    // =====================================================
+
+    const title =
+
+        FILTER_TITLES[value] ??
+
+        label ??
+
+        value;
+
+
+    // =====================================================
+    // RENDER
+    // =====================================================
+
     return (
+
         <button
             type="button"
 
             aria-pressed={active}
 
-            title={
-                FILTER_TITLES[value] ?? value
-            }
+            title={title}
 
             onClick={() => onClick?.(value)}
 
             className={`
-                inline-flex min-h-9 min-w-0
-                items-center justify-center gap-1.5
+                inline-flex min-h-[38px]
+                min-w-0
 
-                rounded-lg
+                items-center justify-center
+                gap-1.5
+
+                rounded-lg border
 
                 px-2.5 py-2
                 sm:px-3.5
@@ -204,7 +430,7 @@ const FilterButton = memo(({
 
                 text-xs font-bold
 
-                transition-colors duration-200
+                transition-all duration-200
 
                 focus-visible:outline-none
                 focus-visible:ring-2
@@ -214,21 +440,15 @@ const FilterButton = memo(({
 
                 ${
                     active
-                        ? `
-                            bg-indigo-600
-                            text-white
 
-                            shadow-sm
-                            shadow-indigo-600/20
+                        ? filterStyle.active
 
-                            dark:bg-indigo-500
-                            dark:shadow-indigo-500/20
-                        `
                         : `
+                            border-transparent
                             text-slate-600
 
                             hover:bg-white
-                            hover:text-indigo-700
+                            hover:text-slate-900
 
                             dark:text-slate-400
                             dark:hover:bg-white/[0.06]
@@ -237,18 +457,35 @@ const FilterButton = memo(({
                 }
             `}
         >
+
             <Icon
                 size={14}
                 strokeWidth={2}
                 aria-hidden="true"
-                className="shrink-0"
+
+                className={`
+                    shrink-0
+
+                    ${
+                        active
+
+                            ? ""
+
+                            : filterStyle.inactiveIcon
+                    }
+                `}
             />
 
-            <span>
-                {value}
+            <span className="truncate">
+
+                {label ?? value}
+
             </span>
+
         </button>
+
     );
+
 });
 
 FilterButton.displayName = "FilterButton";
@@ -257,48 +494,91 @@ FilterButton.displayName = "FilterButton";
 // =========================================================
 // SORTING FILTERS
 // =========================================================
+//
+// Mobile:
+//     2 columns × 2 rows
+//
+// Tablet and Desktop:
+//     4 columns
+//
+// =========================================================
 
 const FilterControls = memo(({
     value,
     onChange,
-}) => (
-    <div className="min-w-0 shrink-0">
+}) => {
 
-        <div
-            role="group"
-            aria-label="Foydalanuvchilarni saralash"
+    // =====================================================
+    // NORMALIZE ACTIVE FILTER
+    // =====================================================
 
-            className="
-                grid grid-cols-3
-                items-center gap-1
+    const activeFilter = (
 
-                rounded-xl
-                border border-slate-200
+        normalizeUserFilter(value) ??
 
-                bg-slate-100/80
-                p-[3px]
+        DEFAULT_USER_FILTER
 
-                dark:border-white/[0.08]
-                dark:bg-[#090f1b]
-            "
-        >
-            {USER_FILTERS.map((item) => (
+    );
 
-                <FilterButton
 
-                    key={item}
+    // =====================================================
+    // RENDER
+    // =====================================================
 
-                    value={item}
+    return (
 
-                    active={value === item}
+        <div className="min-w-0 lg:shrink-0">
 
-                    onClick={onChange}
-                />
+            <div
+                role="group"
 
-            ))}
+                aria-label="Foydalanuvchilarni saralash"
+
+                className="
+                    grid grid-cols-2
+
+                    items-center gap-1
+
+                    rounded-xl
+                    border border-slate-200
+
+                    bg-slate-100/80
+                    p-[3px]
+
+                    sm:grid-cols-4
+
+                    dark:border-white/[0.08]
+                    dark:bg-[#090f1b]
+                "
+            >
+
+                {USER_FILTER_OPTIONS.map((option) => (
+
+                    <FilterButton
+
+                        key={option.value}
+
+                        value={option.value}
+
+                        label={option.label}
+
+                        active={
+                            activeFilter === option.value
+                        }
+
+                        onClick={onChange}
+
+                    />
+
+                ))}
+
+            </div>
+
         </div>
-    </div>
-));
+
+    );
+
+});
 
 FilterControls.displayName = "FilterControls";
 
@@ -316,12 +596,20 @@ const normalizeCount = (value) => {
         ? Math.max(0, Math.floor(number))
 
         : 0;
+
 };
+
+
+// =========================================================
+// FORMAT COUNT
+// =========================================================
 
 const formatCount = (value) => {
 
     return normalizeCount(value)
+
         .toLocaleString("uz-UZ");
+
 };
 
 
@@ -360,11 +648,15 @@ const ResultsSummary = memo(({
         "
     >
 
-        {/* RESULTS COUNT */}
+        {/* ================================================ */}
+        {/* RESULTS COUNT                                    */}
+        {/* ================================================ */}
 
         <div
             aria-live="polite"
+
             aria-atomic="true"
+
             aria-busy={isLoading}
 
             className="
@@ -374,9 +666,11 @@ const ResultsSummary = memo(({
         >
 
             {isLoading ? (
+
                 <Loader2
                     size={13}
                     aria-hidden="true"
+
                     className="
                         shrink-0 animate-spin
 
@@ -386,11 +680,14 @@ const ResultsSummary = memo(({
                         motion-reduce:animate-none
                     "
                 />
+
             ) : (
+
                 <LayoutGrid
                     size={13}
                     strokeWidth={1.8}
                     aria-hidden="true"
+
                     className="
                         shrink-0
 
@@ -398,20 +695,29 @@ const ResultsSummary = memo(({
                         dark:text-indigo-400
                     "
                 />
+
             )}
 
             <span>
+
                 {
+
                     isSearching
+
                         ? "Qidiruv natijalari:"
+
                         : "Ko‘rsatilmoqda:"
+
                 }
+
             </span>
 
             {isLoading ? (
 
                 <span>
+
                     Yuklanmoqda...
+
                 </span>
 
             ) : (
@@ -424,6 +730,7 @@ const ResultsSummary = memo(({
                         dark:text-slate-200
                     "
                 >
+
                     {formatCount(visibleCount)}
 
                     <span
@@ -432,16 +739,23 @@ const ResultsSummary = memo(({
                             text-slate-400
                         "
                     >
+
                         /
+
                     </span>
 
                     {formatCount(totalUsersCount)}
+
                 </strong>
+
             )}
+
         </div>
 
 
-        {/* PAGE INFORMATION */}
+        {/* ================================================ */}
+        {/* PAGE INFORMATION                                 */}
+        {/* ================================================ */}
 
         <div
             className="
@@ -456,11 +770,14 @@ const ResultsSummary = memo(({
                     items-center gap-1
                 "
             >
+
                 {USERS_PER_PAGE} ta / sahifa
+
             </span>
 
             <span
                 aria-hidden="true"
+
                 className="
                     hidden h-3 w-px
                     bg-slate-200
@@ -477,6 +794,7 @@ const ResultsSummary = memo(({
                     gap-1 tabular-nums
                 "
             >
+
                 Sahifa
 
                 <strong
@@ -487,22 +805,33 @@ const ResultsSummary = memo(({
                         dark:text-indigo-300
                     "
                 >
+
                     {Math.max(
+
                         1,
+
                         normalizeCount(currentPage)
+
                     )}
+
                 </strong>
 
                 /
 
                 {Math.max(
+
                     1,
+
                     normalizeCount(totalPages)
+
                 )}
+
             </span>
+
         </div>
 
     </div>
+
 ));
 
 ResultsSummary.displayName = "ResultsSummary";
@@ -514,7 +843,7 @@ ResultsSummary.displayName = "ResultsSummary";
 
 const UsersToolbar = ({
     searchTerm = "",
-    filter = "Reyting",
+    filter = DEFAULT_USER_FILTER,
     currentPage = 1,
     totalPages = 1,
     visibleCount = 0,
@@ -524,11 +853,36 @@ const UsersToolbar = ({
     onFilterChange,
 }) => {
 
+    // =====================================================
+    // SAFE SEARCH TERM
+    // =====================================================
+
+    const safeSearchTerm =
+
+        typeof searchTerm === "string"
+
+            ? searchTerm
+
+            : "";
+
+
+    // =====================================================
+    // SEARCH STATE
+    // =====================================================
+
     const isSearching = Boolean(
-        searchTerm.trim()
+
+        safeSearchTerm.trim()
+
     );
 
+
+    // =====================================================
+    // RENDER
+    // =====================================================
+
     return (
+
         <section
 
             aria-label="Foydalanuvchilarni qidirish va saralash"
@@ -565,17 +919,18 @@ const UsersToolbar = ({
                 className="
                     grid min-w-0 gap-2.5
 
-                    md:grid-cols-[minmax(0,1fr)_auto]
+                    lg:grid-cols-[minmax(0,1fr)_auto]
 
-                    md:items-center
+                    lg:items-center
                 "
             >
 
                 <SearchInput
 
-                    value={searchTerm}
+                    value={safeSearchTerm}
 
                     onChange={onSearchChange}
+
                 />
 
                 <FilterControls
@@ -583,6 +938,7 @@ const UsersToolbar = ({
                     value={filter}
 
                     onChange={onFilterChange}
+
                 />
 
             </div>
@@ -605,10 +961,13 @@ const UsersToolbar = ({
                 isLoading={isLoading}
 
                 isSearching={isSearching}
+
             />
 
         </section>
+
     );
+
 };
 
 

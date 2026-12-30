@@ -1,4 +1,3 @@
-
 // src/components/Users.jsx
 
 import React, { memo } from "react";
@@ -18,8 +17,11 @@ import UsersPagination
     from "./users/UsersPagination";
 
 import {
+
     UsersEmptyState,
+
     UsersErrorState,
+
 } from "./users/UsersStates";
 
 import UserCard
@@ -37,8 +39,23 @@ import useUsersDirectory
     from "./users/useUsersDirectory";
 
 import {
+
     USERS_PER_PAGE,
+
 } from "./users/usersHelpers";
+
+
+// =========================================================
+// USER ORDERING
+// =========================================================
+
+import {
+
+    USER_ORDERING,
+
+    normalizeUserOrdering,
+
+} from "../services/user";
 
 
 // =========================================================
@@ -56,6 +73,7 @@ import {
 // =========================================================
 
 const USERS_GRID_CLASS = `
+
     grid min-w-0
 
     grid-cols-1
@@ -71,36 +89,131 @@ const USERS_GRID_CLASS = `
     xl:grid-cols-4
 
     xl:gap-4
+
 `;
+
+
+// =========================================================
+// LEADERBOARD ORDERING MODES
+// =========================================================
+//
+// Top positions are highlighted only for
+// descending leaderboard modes.
+//
+// Newest users and ascending ordering modes
+// are not competitive leaderboards.
+//
+// =========================================================
+
+const LEADERBOARD_ORDERINGS = new Set([
+
+    USER_ORDERING.RATING_DESC,
+
+    USER_ORDERING.COIN_DESC,
+
+    USER_ORDERING.ASSIGNMENTS_DESC,
+
+]);
+
+
+// =========================================================
+// GET ACTIVE RANKING MODE
+// =========================================================
+
+const getRankingMode = (
+
+    filter,
+
+    hasSearch
+
+) => {
+
+    // =====================================================
+    // SEARCH RESULT PROTECTION
+    // =====================================================
+    //
+    // Filtered search results are not global
+    // community leaderboard positions.
+    //
+    // =====================================================
+
+    if (hasSearch) {
+
+        return null;
+
+    }
+
+    // =====================================================
+    // NORMALIZE ACTIVE ORDERING
+    // =====================================================
+
+    const ordering = normalizeUserOrdering(
+
+        filter
+
+    );
+
+    // =====================================================
+    // CHECK LEADERBOARD MODE
+    // =====================================================
+
+    if (
+
+        !LEADERBOARD_ORDERINGS.has(
+
+            ordering
+
+        )
+
+    ) {
+
+        return null;
+
+    }
+
+    return ordering;
+
+};
 
 
 // =========================================================
 // LOADING GRID
 // =========================================================
 
-const UsersLoadingGrid = memo(() => (
+const UsersLoadingGrid = memo(
 
-    <div className={USERS_GRID_CLASS}>
+    () => (
 
-        {Array.from(
+        <div className={USERS_GRID_CLASS}>
 
-            {
-                length: USERS_PER_PAGE,
-            },
+            {Array.from(
 
-            (_, index) => (
+                {
 
-                <UserCardSkeleton
+                    length: USERS_PER_PAGE,
 
-                    key={`user-skeleton-${index}`}
-                />
-            )
-        )}
+                },
 
-    </div>
-));
+                (_, index) => (
+
+                    <UserCardSkeleton
+
+                        key={`user-skeleton-${index}`}
+
+                    />
+
+                )
+
+            )}
+
+        </div>
+
+    )
+
+);
 
 UsersLoadingGrid.displayName =
+
     "UsersLoadingGrid";
 
 
@@ -109,29 +222,38 @@ UsersLoadingGrid.displayName =
 // =========================================================
 
 const UsersResultsGrid = memo(({
+
     users,
+
     currentPage,
+
     highlightRank = false,
+
+    rankingMode = null,
+
 }) => {
 
     // =====================================================
     // GLOBAL PAGE OFFSET
+    // =====================================================
     //
-    // Page 1:  #01 — #08
-    // Page 2:  #09 — #16
-    // Page 3:  #17 — #24
+    // Page 1: #01 — #08
+    //
+    // Page 2: #09 — #16
+    //
+    // Page 3: #17 — #24
     //
     // =====================================================
 
     const safePage =
 
         Number.isSafeInteger(currentPage) &&
+
         currentPage > 0
 
             ? currentPage
 
             : 1;
-
 
     const pageOffset =
 
@@ -139,12 +261,12 @@ const UsersResultsGrid = memo(({
 
         USERS_PER_PAGE;
 
-
     // =====================================================
     // RENDER
     // =====================================================
 
     return (
+
         <div className={USERS_GRID_CLASS}>
 
             {users.map(
@@ -154,31 +276,49 @@ const UsersResultsGrid = memo(({
                     <UserCard
 
                         key={
+
                             profileUser?.id ??
 
                             profileUser?.username ??
 
                             `user-${pageOffset + index}`
+
                         }
 
                         user={profileUser}
 
                         index={
+
                             pageOffset + index
+
                         }
 
                         highlightRank={
+
                             highlightRank
+
                         }
+
+                        rankingMode={
+
+                            rankingMode
+
+                        }
+
                     />
+
                 )
+
             )}
 
         </div>
+
     );
+
 });
 
 UsersResultsGrid.displayName =
+
     "UsersResultsGrid";
 
 
@@ -193,13 +333,18 @@ UsersResultsGrid.displayName =
 // - Server-side pagination
 // - Eight users per page
 // - Debounced search
-// - Sorting
+// - Rating leaderboard
+// - FCoin leaderboard
+// - Assignment leaderboard
+// - Newest users
 // - Compact user cards
 // - Global position numbers
 // - Top three rank highlighting
 // - Public avatar frames
 // - Rating and FCoin
 // - Problems and projects count
+// - Completed assignments
+// - Assignment difficulty statistics
 // - Compact skills
 // - Matching loading skeletons
 // - Error / Retry
@@ -223,7 +368,9 @@ const Users = () => {
 
     const {
 
+        // =============================================
         // QUERY
+        // =============================================
 
         searchTerm,
 
@@ -235,8 +382,9 @@ const Users = () => {
 
         totalPages,
 
-
+        // =============================================
         // DATA
+        // =============================================
 
         users,
 
@@ -244,22 +392,25 @@ const Users = () => {
 
         communityCount,
 
-
+        // =============================================
         // PAGINATION
+        // =============================================
 
         canGoPrevious,
 
         canGoNext,
 
-
+        // =============================================
         // VIEW STATE
+        // =============================================
 
         isLoading,
 
         error,
 
-
+        // =============================================
         // ACTIONS
+        // =============================================
 
         handleSearchChange,
 
@@ -294,19 +445,18 @@ const Users = () => {
     // =====================================================
 
     const hasUsers =
+
         safeUsers.length > 0;
 
-
     const showLoading =
-        Boolean(isLoading);
 
+        Boolean(isLoading);
 
     const showError =
 
         !showLoading &&
 
         Boolean(error);
-
 
     const showEmpty =
 
@@ -315,7 +465,6 @@ const Users = () => {
         !showError &&
 
         !hasUsers;
-
 
     const showUsers =
 
@@ -327,27 +476,51 @@ const Users = () => {
 
 
     // =====================================================
-    // RANK HIGHLIGHTING
+    // ACTIVE LEADERBOARD MODE
+    // =====================================================
     //
-    // Gold, silver and bronze are enabled only for
-    // the unfiltered rating directory.
+    // Supported ranking modes:
     //
-    // Search results and other sorting modes keep
-    // normal position styles.
+    // - rating_desc
+    // - coin_desc
+    // - assignments_desc
+    //
+    // Search results and newest users do not use
+    // global leaderboard highlighting.
+    //
+    // =====================================================
+
+    const rankingMode = getRankingMode(
+
+        filter,
+
+        hasSearch
+
+    );
+
+
+    // =====================================================
+    // TOP THREE RANK HIGHLIGHTING
+    // =====================================================
+    //
+    // UserCard controls the visual appearance
+    // of first, second and third positions.
+    //
     // =====================================================
 
     const highlightRank =
 
-        filter === "Reyting" &&
-
-        !hasSearch;
+        rankingMode !== null;
 
 
     // =====================================================
     // PAGINATION VISIBILITY
+    // =====================================================
     //
     // Keep pagination visible during page loading.
+    //
     // Navigation is disabled until the request finishes.
+    //
     // =====================================================
 
     const showPagination =
@@ -357,9 +530,11 @@ const Users = () => {
         Number(totalPages) > 1 &&
 
         (
+
             showUsers ||
 
             showLoading
+
         );
 
 
@@ -368,11 +543,13 @@ const Users = () => {
     // =====================================================
 
     return (
+
         <main
 
             id="users-directory"
 
             className="
+
                 relative isolate z-10
 
                 min-h-screen
@@ -394,16 +571,21 @@ const Users = () => {
                 2xl:px-8
 
                 dark:bg-transparent
+
                 dark:text-white
+
             "
 
             style={{
+
                 background: "transparent",
 
                 backgroundColor: "transparent",
 
                 backgroundImage: "none",
+
             }}
+
         >
 
             {/* ============================================ */}
@@ -423,11 +605,13 @@ const Users = () => {
 
 
             {/* ============================================ */}
-            {/* PAGE CONTAINER                               */}
+            {/* PAGE CONTAINER                              */}
             {/* ============================================ */}
 
             <div
+
                 className="
+
                     relative z-10
 
                     mx-auto
@@ -435,71 +619,97 @@ const Users = () => {
                     w-full min-w-0
 
                     max-w-[1600px]
+
                 "
+
             >
 
                 {/* ======================================== */}
-                {/* COMMUNITY HEADER                         */}
+                {/* COMMUNITY HEADER                        */}
                 {/* ======================================== */}
 
                 <UsersHeader
 
                     totalUsersCount={
+
                         communityCount ?? 0
+
                     }
 
                     isLoading={
+
                         communityCount === null
+
                     }
+
                 />
 
 
                 {/* ======================================== */}
-                {/* SEARCH AND SORTING                       */}
+                {/* SEARCH AND SORTING                      */}
                 {/* ======================================== */}
 
                 <UsersToolbar
 
                     searchTerm={
+
                         searchTerm
+
                     }
 
                     filter={
+
                         filter
+
                     }
 
                     currentPage={
+
                         currentPage
+
                     }
 
                     totalPages={
+
                         totalPages
+
                     }
 
                     visibleCount={
+
                         safeUsers.length
+
                     }
 
                     totalUsersCount={
+
                         totalUsersCount
+
                     }
 
                     isLoading={
+
                         showLoading
+
                     }
 
                     onSearchChange={
+
                         handleSearchChange
+
                     }
 
                     onFilterChange={
+
                         handleFilterChange
+
                     }
+
                 />
 
 
                 {/* ======================================== */}
-                {/* USERS DIRECTORY                          */}
+                {/* USERS DIRECTORY                         */}
                 {/* ======================================== */}
 
                 <section
@@ -507,28 +717,34 @@ const Users = () => {
                     aria-label="Hamjamiyat foydalanuvchilari"
 
                     aria-busy={
+
                         showLoading
+
                     }
 
                     className="
+
                         relative z-10
 
                         min-w-0
+
                     "
+
                 >
 
                     {/* ==================================== */}
-                    {/* LOADING STATE                        */}
+                    {/* LOADING STATE                       */}
                     {/* ==================================== */}
 
                     {showLoading && (
 
                         <UsersLoadingGrid />
+
                     )}
 
 
                     {/* ==================================== */}
-                    {/* ERROR STATE                          */}
+                    {/* ERROR STATE                         */}
                     {/* ==================================== */}
 
                     {showError && (
@@ -536,18 +752,24 @@ const Users = () => {
                         <UsersErrorState
 
                             error={
+
                                 error
+
                             }
 
                             onRetry={
+
                                 retry
+
                             }
+
                         />
+
                     )}
 
 
                     {/* ==================================== */}
-                    {/* EMPTY STATE                          */}
+                    {/* EMPTY STATE                         */}
                     {/* ==================================== */}
 
                     {showEmpty && (
@@ -555,18 +777,24 @@ const Users = () => {
                         <UsersEmptyState
 
                             hasSearch={
+
                                 hasSearch
+
                             }
 
                             onClear={
+
                                 clearSearch
+
                             }
+
                         />
+
                     )}
 
 
                     {/* ==================================== */}
-                    {/* REAL USER CARDS                      */}
+                    {/* REAL USER CARDS                     */}
                     {/* ==================================== */}
 
                     {showUsers && (
@@ -574,24 +802,38 @@ const Users = () => {
                         <UsersResultsGrid
 
                             users={
+
                                 safeUsers
+
                             }
 
                             currentPage={
+
                                 currentPage
+
                             }
 
                             highlightRank={
+
                                 highlightRank
+
                             }
+
+                            rankingMode={
+
+                                rankingMode
+
+                            }
+
                         />
+
                     )}
 
                 </section>
 
 
                 {/* ======================================== */}
-                {/* PAGINATION                               */}
+                {/* PAGINATION                              */}
                 {/* ======================================== */}
 
                 {showPagination && (
@@ -599,43 +841,63 @@ const Users = () => {
                     <UsersPagination
 
                         currentPage={
+
                             currentPage
+
                         }
 
                         totalPages={
+
                             totalPages
+
                         }
 
                         hasPrevious={
+
                             canGoPrevious
+
                         }
 
                         hasNext={
+
                             canGoNext
+
                         }
 
                         isLoading={
+
                             showLoading
+
                         }
 
                         onPageChange={
+
                             goToPage
+
                         }
 
                         onPrevious={
+
                             previousPage
+
                         }
 
                         onNext={
+
                             nextPage
+
                         }
+
                     />
+
                 )}
 
             </div>
 
         </main>
+
     );
+
 };
 
 
