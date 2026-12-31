@@ -1,3 +1,4 @@
+// src/components/Navbar.jsx
 
 import React, {
   memo,
@@ -42,6 +43,12 @@ import {
 } from "./navbar/navConfig";
 
 // =========================================================
+// NEW YEAR GREETING
+// =========================================================
+
+import NewYearGreeting from "./events/newYear/NewYearGreeting";
+
+// =========================================================
 // WINTER EXPERIENCE
 // =========================================================
 
@@ -78,6 +85,9 @@ import {
 // ├── NavbarBrand
 // ├── NavbarLinks
 // ├── CommunityTreeNavLink
+// ├── NewYearGreeting
+// │   ├── New Year Navbar Button
+// │   └── Personalized Greeting Modal
 // ├── NavbarActions
 // │   ├── NavbarCoin
 // │   ├── NavbarEventGiftButton
@@ -105,6 +115,11 @@ import {
 // - User avatar visible on all logged-in devices
 // - Equipped avatar frame support
 // - Community Tree green icon
+// - Personalized New Year greetings
+// - Automatic greeting modal
+// - Guest greeting support
+// - User-specific greeting persistence
+// - New Year greeting navbar button
 // - No duplicate navigation items
 // - Light / Dark mode
 // - FSociety brand and glitch
@@ -138,17 +153,21 @@ const DESKTOP_NAV_MEDIA_QUERY =
 // =========================================================
 
 const normalizePath = (path) => {
+
   if (
     typeof path !== "string" ||
     !path.trim()
   ) {
+
     return "/";
+
   }
 
   const normalized =
     path.replace(/\/+$/, "");
 
   return normalized || "/";
+
 };
 
 
@@ -180,19 +199,23 @@ const hasCommunityTreeLink =
 
 
 const mobileNavLinks = [
+
   ...NAV_LINKS,
 
   ...[
+
     {
       path: COMMUNITY_TREE_PATH,
       text: "Community Tree",
       Icon: TreePine,
     },
+
     {
       path: "/events",
       text: "Bayramlar va sovg‘alar",
       Icon: Gift,
     },
+
   ].filter(
     (extra) =>
       !NAV_LINKS.some(
@@ -201,6 +224,7 @@ const mobileNavLinks = [
           normalizePath(extra.path)
       )
   ),
+
 ];
 
 
@@ -234,6 +258,61 @@ function Navbar() {
     (state) =>
       state.auth?.user ?? null
   );
+
+  const isAuthLoading = useSelector(
+    (state) =>
+      Boolean(state.auth?.isLoading)
+  );
+
+
+  // =====================================================
+  // NEW YEAR GREETING OWNER
+  // =====================================================
+  //
+  // Wait until authentication has finished loading.
+  //
+  // Authenticated users receive personalized greetings.
+  //
+  // Guests receive a general New Year greeting.
+  //
+  // Never display a stale username after logout.
+  //
+  // =====================================================
+
+  const greetingUsername = useMemo(
+    () => {
+
+      if (
+        !isLoggedIn ||
+        typeof user?.username !== "string"
+      ) {
+
+        return "";
+
+      }
+
+      return user.username.trim();
+
+    },
+    [
+      isLoggedIn,
+      user?.username,
+    ]
+  );
+
+
+  // =====================================================
+  // GREETING AUTH READINESS
+  // =====================================================
+
+  const isGreetingReady =
+
+    !isAuthLoading &&
+
+    (
+      !isLoggedIn ||
+      Boolean(greetingUsername)
+    );
 
 
   // =====================================================
@@ -302,8 +381,11 @@ function Navbar() {
   // =====================================================
 
   const avatarUrl = useMemo(
+
     () => getUserAvatarUrl(user),
+
     [user]
+
   );
 
 
@@ -318,11 +400,14 @@ function Navbar() {
 
   const isActive = useCallback(
     (path) => {
+
       const targetPath =
         normalizePath(path);
 
       if (targetPath === "/") {
+
         return currentPath === "/";
+
       }
 
       // =================================================
@@ -335,7 +420,9 @@ function Navbar() {
           `${targetPath}/`
         )
       ) {
+
         return true;
+
       }
 
       // =================================================
@@ -343,12 +430,17 @@ function Navbar() {
       // =================================================
 
       if (targetPath === "/projects") {
+
         return (
+
           currentPath === "/project" ||
+
           currentPath.startsWith(
             "/project/"
           )
+
         );
+
       }
 
       // =================================================
@@ -356,14 +448,21 @@ function Navbar() {
       // =================================================
 
       if (targetPath === "/problems") {
+
         return (
+
           currentPath === "/problem" ||
+
           currentPath.startsWith(
             "/problem/"
           ) ||
+
           currentPath === "/problem-create" ||
+
           currentPath === "/my-problems"
+
         );
+
       }
 
       // =================================================
@@ -371,14 +470,17 @@ function Navbar() {
       // =================================================
 
       if (targetPath === "/fcoin") {
+
         return (
           currentPath === "/fcoin-history"
         );
+
       }
 
       // Community Tree uses direct / nested matching.
 
       return false;
+
     },
     [currentPath]
   );
@@ -390,7 +492,9 @@ function Navbar() {
 
   const closeWinterSettings = useCallback(
     () => {
+
       setIsWinterSettingsOpen(false);
+
     },
     []
   );
@@ -402,6 +506,7 @@ function Navbar() {
 
   const closeAllMenus = useCallback(
     () => {
+
       setOpenUserMenu(false);
 
       setOpenNotifications(false);
@@ -409,6 +514,7 @@ function Navbar() {
       setIsMobileMenuOpen(false);
 
       setIsWinterSettingsOpen(false);
+
     },
     []
   );
@@ -419,12 +525,19 @@ function Navbar() {
   // =====================================================
 
   useEffect(() => {
+
     closeAllMenus();
+
   }, [
+
     location.pathname,
+
     location.search,
+
     location.hash,
+
     closeAllMenus,
+
   ]);
 
 
@@ -433,7 +546,9 @@ function Navbar() {
   // =====================================================
 
   useEffect(() => {
+
     const handlePointerDown = (event) => {
+
       const target =
         event.target;
 
@@ -445,7 +560,9 @@ function Navbar() {
         userMenuRef.current &&
         !userMenuRef.current.contains(target)
       ) {
+
         setOpenUserMenu(false);
+
       }
 
       // =================================================
@@ -456,21 +573,33 @@ function Navbar() {
         notificationsRef.current &&
         !notificationsRef.current.contains(target)
       ) {
+
         setOpenNotifications(false);
+
       }
+
     };
 
     document.addEventListener(
+
       "pointerdown",
+
       handlePointerDown
+
     );
 
     return () => {
+
       document.removeEventListener(
+
         "pointerdown",
+
         handlePointerDown
+
       );
+
     };
+
   }, []);
 
 
@@ -479,27 +608,43 @@ function Navbar() {
   // =====================================================
 
   useEffect(() => {
+
     const handleEscape = (event) => {
+
       if (event.key !== "Escape") {
+
         return;
+
       }
 
       closeAllMenus();
+
     };
 
     window.addEventListener(
+
       "keydown",
+
       handleEscape
+
     );
 
     return () => {
+
       window.removeEventListener(
+
         "keydown",
+
         handleEscape
+
       );
+
     };
+
   }, [
+
     closeAllMenus,
+
   ]);
 
 
@@ -508,12 +653,19 @@ function Navbar() {
   // =====================================================
 
   useEffect(() => {
+
     if (!isLoggedIn) {
+
       closeAllMenus();
+
     }
+
   }, [
+
     isLoggedIn,
+
     closeAllMenus,
+
   ]);
 
 
@@ -528,11 +680,14 @@ function Navbar() {
   // =====================================================
 
   useEffect(() => {
+
     if (
       typeof window === "undefined" ||
       typeof window.matchMedia !== "function"
     ) {
+
       return undefined;
+
     }
 
     const mediaQuery = window.matchMedia(
@@ -540,24 +695,37 @@ function Navbar() {
     );
 
     const handleDesktopResize = () => {
+
       if (mediaQuery.matches) {
+
         setIsMobileMenuOpen(false);
+
       }
+
     };
 
     handleDesktopResize();
 
     mediaQuery.addEventListener?.(
+
       "change",
+
       handleDesktopResize
+
     );
 
     return () => {
+
       mediaQuery.removeEventListener?.(
+
         "change",
+
         handleDesktopResize
+
       );
+
     };
+
   }, []);
 
 
@@ -567,8 +735,11 @@ function Navbar() {
 
   const handleLogout = useCallback(
     async () => {
+
       if (logoutInFlightRef.current) {
+
         return;
+
       }
 
       logoutInFlightRef.current = true;
@@ -576,9 +747,11 @@ function Navbar() {
       closeAllMenus();
 
       try {
+
         await AuthService.userLogout();
 
       } catch {
+
         // Logout API may fail because of a network
         // issue. Do not keep a stale authenticated
         // session visible in the frontend.
@@ -587,6 +760,7 @@ function Navbar() {
         // because they may contain private data.
 
       } finally {
+
         dispatch(logoutUser());
 
         navigate("/login", {
@@ -594,12 +768,18 @@ function Navbar() {
         });
 
         logoutInFlightRef.current = false;
+
       }
+
     },
     [
+
       dispatch,
+
       navigate,
+
       closeAllMenus,
+
     ]
   );
 
@@ -610,6 +790,7 @@ function Navbar() {
 
   const toggleMobileMenu = useCallback(
     () => {
+
       setOpenUserMenu(false);
 
       setOpenNotifications(false);
@@ -619,6 +800,7 @@ function Navbar() {
       setIsMobileMenuOpen(
         (previous) => !previous
       );
+
     },
     []
   );
@@ -630,6 +812,7 @@ function Navbar() {
 
   const toggleWinterSettings = useCallback(
     () => {
+
       setOpenUserMenu(false);
 
       setOpenNotifications(false);
@@ -639,6 +822,7 @@ function Navbar() {
       setIsWinterSettingsOpen(
         (previous) => !previous
       );
+
     },
     []
   );
@@ -649,7 +833,9 @@ function Navbar() {
   // =====================================================
 
   return (
+
     <>
+
       {/* ==========================================
           NAVBAR HEADER
       ========================================== */}
@@ -685,21 +871,28 @@ function Navbar() {
           motion-reduce:transition-none
         "
       >
+
         {/* ======================================
             RESPONSIVE NAVBAR SAFETY RULES
         ====================================== */}
 
         <style>{`
+
           /*
             Save room for action buttons while
             preserving the FSociety logo.
           */
 
           @media (max-width: 1439px) {
+
             .fs-navbar-brand > div:last-child {
+
               display: none !important;
+
             }
+
           }
+
 
           /*
             Keep desktop navigation compact between
@@ -708,15 +901,21 @@ function Navbar() {
           */
 
           @media (min-width: 1024px) and (max-width: 1599px) {
+
             .fs-navbar-links a > span:not([aria-hidden]) {
+
               display: none !important;
+
             }
+
           }
+
 
           /*
             IMPORTANT AVATAR FIX
 
             NavbarFramedAvatar renders:
+
             <span role="img"> ... </span>
 
             Previous CSS hid every direct span inside
@@ -727,29 +926,100 @@ function Navbar() {
           */
 
           @media (max-width: 1279px) {
+
             .fs-navbar-actions button[aria-label="Foydalanuvchi menyusi"] > span:not([role="img"]) {
+
               display: none !important;
+
             }
+
           }
+
 
           /*
             Very small phones need FCoin, user avatar,
             notifications and hamburger to fit.
 
             Reduce spacing and hide only the chevron.
+
             The avatar and equipped frame stay visible.
           */
 
           @media (max-width: 639px) {
+
             .fs-navbar-actions button[aria-label="Foydalanuvchi menyusi"] {
+
               gap: 0.25rem;
+
               padding-right: 0.25rem;
+
             }
 
             .fs-navbar-actions button[aria-label="Foydalanuvchi menyusi"] > svg {
+
               display: none !important;
+
             }
+
           }
+
+
+          /*
+            NEW YEAR GREETING
+
+            Keep the greeting button visible on phones.
+
+            Only resize the direct navbar trigger.
+            Do not resize buttons inside the greeting modal.
+          */
+
+          @media (max-width: 639px) {
+
+            .fs-navbar-new-year > button {
+
+              width: 34px;
+
+              height: 34px;
+
+              border-radius: 10px;
+
+            }
+
+            .fs-navbar-new-year > button > svg {
+
+              width: 17px;
+
+              height: 17px;
+
+            }
+
+          }
+
+
+          /*
+            Compact layout for narrow mobile screens.
+          */
+
+          @media (max-width: 389px) {
+
+            .fs-navbar-new-year > button {
+
+              width: 30px;
+
+              height: 32px;
+
+            }
+
+            .fs-navbar-new-year > button > svg {
+
+              width: 16px;
+
+              height: 16px;
+
+            }
+
+          }
+
 
           /*
             Explicit protection for the framed avatar.
@@ -759,9 +1029,13 @@ function Navbar() {
           */
 
           .fs-navbar-actions button[aria-label="Foydalanuvchi menyusi"] > span[role="img"] {
+
             display: inline-flex !important;
+
             visibility: visible !important;
+
           }
+
         `}</style>
 
 
@@ -815,6 +1089,7 @@ function Navbar() {
             xl:px-6
           "
         >
+
           {/* ====================================
               MAIN NAVBAR ROW
           ==================================== */}
@@ -845,6 +1120,7 @@ function Navbar() {
               2xl:gap-4
             "
           >
+
             {/* ================================
                 BRAND
             ================================ */}
@@ -864,42 +1140,107 @@ function Navbar() {
             ================================ */}
 
             <NavbarLinks
+
               isActive={isActive}
+
               onNavigate={closeAllMenus}
+
               className="fs-navbar-links"
+
             />
 
 
             {/* ================================
-                COMMUNITY TREE
+                SEASONAL NAVIGATION
             ================================ */}
-            {/*
-              The tree is already available inside
-              the mobile navigation below 1024px.
-
-              Keep this green tree shortcut from
-              520px upward.
-
-              If NAV_LINKS already contains the
-              tree, NavbarLinks handles it on
-              desktop and this duplicate is hidden.
-            */}
 
             <div
-              className={`
-                hidden
-                min-[520px]:flex
+              className="
+                flex shrink-0
+                items-center gap-1
 
-                shrink-0
-                items-center
-
-                ${hasCommunityTreeLink ? "lg:hidden" : ""}
-              `}
+                sm:gap-1.5
+                xl:gap-2
+              "
             >
-              <CommunityTreeNavLink
-                isActive={isActive}
-                onNavigate={closeAllMenus}
-              />
+
+              {/* ==============================
+                  COMMUNITY TREE
+              ============================== */}
+
+              {/*
+                The tree is already available inside
+                the mobile navigation below 1024px.
+
+                Keep this green tree shortcut from
+                520px upward.
+
+                If NAV_LINKS already contains the
+                tree, NavbarLinks handles it on
+                desktop and this duplicate is hidden.
+              */}
+
+              <div
+                className={`
+                  hidden
+                  min-[520px]:flex
+
+                  shrink-0
+                  items-center
+
+                  ${hasCommunityTreeLink ? "lg:hidden" : ""}
+                `}
+              >
+
+                <CommunityTreeNavLink
+
+                  isActive={isActive}
+
+                  onNavigate={closeAllMenus}
+
+                />
+
+              </div>
+
+
+              {/* ==============================
+                  NEW YEAR GREETING
+
+                  Visible for both authenticated
+                  users and guests.
+
+                  The modal opens automatically
+                  after authentication is ready.
+
+                  Keep this component mounted
+                  during route changes.
+
+                  Independent of Winter mode
+                  and the seasonal gift system.
+              ============================== */}
+
+              <div
+                className="
+                  fs-navbar-new-year
+
+                  flex shrink-0
+                  items-center
+                  justify-center
+                "
+              >
+
+                <NewYearGreeting
+
+                  username={greetingUsername}
+
+                  authReady={isGreetingReady}
+
+                  autoOpen={true}
+
+                />
+
+              </div>
+
             </div>
 
 
@@ -918,7 +1259,9 @@ function Navbar() {
                 lg:ml-0
               "
             >
+
               <NavbarActions
+
                 // AUTH
 
                 isLoggedIn={isLoggedIn}
@@ -981,10 +1324,15 @@ function Navbar() {
                 handleLogout={
                   handleLogout
                 }
+
               />
+
             </div>
+
           </div>
+
         </div>
+
       </header>
 
 
@@ -993,6 +1341,7 @@ function Navbar() {
       ========================================== */}
 
       <MobileNavbarSidebar
+
         isOpen={isMobileMenuOpen}
 
         setIsOpen={
@@ -1012,6 +1361,7 @@ function Navbar() {
         handleLogout={
           handleLogout
         }
+
       />
 
 
@@ -1020,12 +1370,17 @@ function Navbar() {
       ========================================== */}
 
       <WinterSettingsSidebar
+
         isOpen={isWinterSettingsOpen}
 
         onClose={closeWinterSettings}
+
       />
+
     </>
+
   );
+
 }
 
 
